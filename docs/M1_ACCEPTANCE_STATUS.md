@@ -32,13 +32,12 @@ O valor global corresponde à média simples dos sete milestones. O M1 mantém-s
 - Lockfile `package-lock.json` versionado na branch; workflow dedicado confirmou geração e `npm ci` com sucesso (run `50672320471`).
 - CI GitHub Actions no commit `c950e8d97df9816dc85c600185b9b76f8ad72ce8` concluído com sucesso (run `50672677584`): `npm ci`, 8 testes unitários, 3 E2E iniciais, TypeScript, ESLint e build de produção.
 - Os testes E2E foram posteriormente reforçados para submeter formulários e verificar respostas simuladas de login, registo e recuperação. A validação desse reforço está em execução; não é ainda contabilizada como aprovada.
-- A branch de M1 está 35 commits à frente de `main`, sem divergência; ainda não existe Pull Request aberto.
+- A branch de M1 está 35 commits à frente de `main`, sem divergência; ainda não existe Pull Request aberto. A contagem será actualizada após as próximas integrações.
 
 ## Pendências de aceitação nesta fase
 
 1. Validação end-to-end dos fluxos de signup, confirmação, login, recuperação e redefinição com a configuração real de email do Supabase.
-2. Reconciliação documental das migrations: o remoto tem 14 versões e o branch contém 6 ficheiros SQL. Oito definições históricas não foram recuperadas. Não inventar conteúdos, marcar versões históricas artificialmente nem reexecutar migrations remotas.
-3. Completar e aprovar a nova execução E2E reforçada; os testes actuais usam respostas Supabase simuladas e não substituem testes com configuração real.
+2. Completar e aprovar a nova execução E2E reforçada; os testes actuais usam respostas Supabase simuladas e não substituem testes com configuração real.
 4. Validação integrada da aplicação em ambiente de teste, incluindo perfil, workspace, persistência do negócio activo e fluxos de autenticação.
 5. Rever os avisos de qualidade remanescentes, incluindo a versão desactualizada do ESLint e avisos de módulos Node; distinguir avisos da aplicação de avisos do runner/upstream.
 6. Rever e resolver os findings WARN de protecção contra palavras-passe comprometidas na configuração Supabase Auth, sem alterar a configuração de produção sem autorização adequada.
@@ -51,13 +50,12 @@ Até essa fase, manter o teste como **pendente / não executado**. Não criar co
 
 ## Decisão de integração e publicação
 
-O adiamento dos testes multi-tenant não bloqueia a continuação nem a conclusão dos restantes itens técnicos do M1. A integração em `main` e a publicação continuam sujeitas à conclusão e validação dos itens não adiados, bem como aos critérios de qualidade e segurança aplicáveis. O M1 não será declarado 100% enquanto o teste formalmente adiado continuar por executar, salvo revisão explícita dos critérios de aceitação pelo responsável.
+O adiamento dos testes multi-tenant não bloqueia a continuação nem a conclusão dos restantes itens técnicos do M1. A integração em `main` e a publicação continuam sujeitas à conclusão e validação dos itens não adiados, bem como aos critérios de qualidade e segurança aplicáveis. O M1 não será declarado 100% enquanto o teste formalmente adiado continuar por executar. A ausência dos oito ficheiros SQL históricos foi aceite como limitação documental não bloqueante para o desenvolvimento incremental; não será feita recuperação nem reconstrução dessas migrations.
 
 Não foi executada qualquer nova migration nesta revisão. Não foi feito deploy.
 
 ## Próxima intervenção de fecho
 
 - Concluir a execução dos testes E2E reforçados e validar os fluxos integrados da aplicação.
-- Recuperar as oito migrations em falta a partir de fonte verificável ou documentar um baseline novo, sem alterar a história remota.
 - Rever findings de segurança, reexecutar CI e preparar a integração em `main`.
 - Retomar a validação multi-tenant numa fase avançada, com sessões independentes das contas reais já existentes e sem recolher ou armazenar as respectivas palavras-passe.
