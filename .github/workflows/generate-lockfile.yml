@@ -6,6 +6,7 @@ on:
       - feat/m1-auth-core-hardening
     paths:
       - .github/workflows/generate-lockfile.yml
+      - package.json
   workflow_dispatch:
 
 permissions:
