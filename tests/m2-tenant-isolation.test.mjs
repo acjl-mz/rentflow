@@ -82,3 +82,25 @@ test("extension UI is exposed as a business operations tab",async()=>{
  assert.match(s,/Rejeitar/);
  assert.match(s,/reservation-extensions/);
 });
+
+test("availability API requires active business and bounds the requested date window",async()=>{
+ const s=await read("app/api/operations/availability/route.ts");
+ assert.match(s,/getOperationsContext/);
+ assert.match(s,/eq\("business_id",ctx\.business!?\.id\)/);
+ assert.match(s,/end\.getTime\(\)-start\.getTime\(\)>93\*86400000/);
+ assert.match(s,/cancelled,completed/);
+});
+test("customer editor uses an integrated form and tenant-scoped PATCH API",async()=>{
+ const ui=await read("components/operations/operations-workspace.tsx");
+ const api=await read("app/api/operations/customers/[customerId]/route.ts");
+ assert.match(ui,/editCustomerForm/);
+ assert.match(ui,/Cliente actualizado/);
+ assert.doesNotMatch(ui,/window\.prompt/);
+ assert.match(api,/eq\("business_id",ctx\.business!?\.id\)/);
+ assert.match(api,/active.*inactive.*blocked/);
+});
+test("availability calendar tab is reachable from operations navigation",async()=>{
+ const ui=await read("components/operations/operations-workspace.tsx");
+ assert.match(ui,/reservations","availability","extensions/);
+ assert.match(ui,/Calendário de disponibilidade/);
+});
