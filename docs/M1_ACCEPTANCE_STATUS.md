@@ -31,7 +31,8 @@ O valor global corresponde à média simples dos sete milestones. O M1 não sobe
 - Interface de perfil pessoal e endpoint de actualização implementados.
 - Fluxos de signup, confirmação, login, recuperação e redefinição de palavra-passe implementados.
 - Testes unitários de redireccionamento seguro implementados.
-- GitHub Actions para o commit `f8c8012638a9eec859ad9d308adb3baf7502ddc9` concluído com sucesso: instalação de dependências, testes unitários, TypeScript, ESLint e build de produção.
+- Validação centralizada dos payloads das APIs de perfil, criação de negócio e selecção do negócio activo, com testes unitários de campos permitidos, normalização, formatos inválidos e UUID.
+- GitHub Actions para o commit `de9f644fc7c13f471799d44df9e9b14a0a96165f` concluído com sucesso (run `50659808421`): instalação de dependências, testes unitários, TypeScript, ESLint e build de produção.
 
 ## Pendências de aceitação
 
@@ -39,7 +40,7 @@ O valor global corresponde à média simples dos sete milestones. O M1 não sobe
 2. Validação end-to-end dos fluxos de autenticação com configuração real de email no Supabase.
 3. Reconciliação documental das migrations: o remoto tem 14 versões e o branch contém 6 ficheiros SQL. O registo detalhado está em [M1_DATABASE_RECONCILIATION.md](./M1_DATABASE_RECONCILIATION.md). Oito definições históricas não foram recuperadas; não inventar conteúdos nem alterar a história remota para ocultar a diferença.
 4. Lockfile e validação reproduzível da instalação de dependências. O workflow usa actualmente `npm install`; substituir por instalação reproduzível depois de gerar e rever o lockfile.
-5. Execução CI confirmada para o último commit após as próximas alterações.
+5. Execução CI confirmada para o commit `de9f644fc7c13f471799d44df9e9b14a0a96165f`; a confirmação deve ser renovada depois de cada novo conjunto de alterações.
 6. Validação integrada da aplicação, incluindo perfil, workspace, persistência do negócio activo e fluxos de autenticação.
 
 ## Decisão de teste multi-tenant
