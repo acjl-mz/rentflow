@@ -10,7 +10,7 @@
 | Milestone | Fecho | Estado |
 |---|---:|---|
 | M1 — Fundação e RentFlow Core | **100%** | **Fechado no âmbito revisto** |
-| M2 — Business Web, identidade integrada e gestão operacional | 0% | Por iniciar; recebe entregas transferidas do M1 |
+| M2 — Business Web e gestão operacional | 0% | Por iniciar; sem pendências transferidas do M1 |
 | M3 — Contratos, aplicações e protecção | 0% | Por iniciar |
 | M4 — Pagamentos e reconciliação | 0% | Por iniciar |
 | M5 — Carteira contabilística e liquidação | 0% | Por iniciar |
@@ -36,22 +36,22 @@ O global é a média simples dos sete milestones: (100 + 0 + 0 + 0 + 0 + 0 + 0) 
 
 | Entrega pendente | Novo destino | Condição de fecho |
 |---|---|---|
-| Login real, sessão e logout com Supabase Auth | M2 | Fluxo autenticado testado com conta real |
-| Recuperação e redefinição de palavra-passe | M2 | Pedido, entrega do link, redefinição e novo login validados; não recolher credenciais |
-| Perfil, criação/listagem de negócio e negócio activo com sessão real | M2 | Operações autenticadas e persistência verificadas |
-| Modelo global e atribuição segura de super administrador | M2 | Autoridade global definida, atribuída por mecanismo seguro e validada no servidor |
+| Login real, sessão e logout com Supabase Auth | M7 | Fluxo autenticado testado com conta real |
+| Recuperação e redefinição de palavra-passe | M7 | Pedido, entrega do link, redefinição e novo login validados; não recolher credenciais |
+| Perfil, criação/listagem de negócio e negócio activo com sessão real | M7 | Operações autenticadas e persistência verificadas |
+| Modelo global e atribuição segura de super administrador | M7 | Autoridade global definida, atribuída por mecanismo seguro e validada no servidor |
 | Isolamento multi-tenant com sessões independentes | M7 | Testes com contas reais, incluindo acesso próprio/cruzado, membership revogada e troca de negócio |
 
-M2 deverá tratar a autenticação e o workspace como pré-requisitos funcionais antes de considerar concluída a experiência operacional da Business Web. M7 deverá validar o isolamento multi-tenant de ponta a ponta. Os itens transferidos não são considerados concluídos nem adicionam percentagem aos milestones de destino.
+Todos os itens funcionais retirados do M1 (os 40% pendentes) ficam atribuídos ao M7. O M2 começa sem receber essas pendências; M7 deverá concluir a autenticação real, recuperação, workspace, super administrador e validar o isolamento multi-tenant de ponta a ponta. Os itens transferidos não são considerados concluídos nem adicionam percentagem aos milestones de destino.
 
 ## Evidência técnica disponível no fecho do M1
 
 - Supabase `dgkegqtthjvnlnfmkamu` estava ACTIVE_HEALTHY na última inspecção; cinco tabelas centrais com RLS activo e forçado.
 - Os endpoints centrais protegidos devolveram HTTP 401 em pedidos sem sessão. Isto comprova a barreira anónima, não operações autenticadas.
-- CI no commit `881ac2fbabbff14246d194ced1cea9eadcb2be66`, workflow run `50676807244`: sucesso.
+- CI no commit `7f7d1e56dd63e71274b295527f0f31ebd3ed99ed`, workflow run `50677442609`: sucesso.
 - O CI cobre `npm ci`, 8 testes unitários, 3 E2E de autenticação simulados, TypeScript, ESLint e build de produção.
 - Os E2E interceptam respostas Supabase; não comprovam login real, entrega de email ou sessão real.
-- Nenhum deploy, publicação ou merge em `main` foi executado nesta revisão.
+- O Preview do commit `7f7d1e56dd63e71274b295527f0f31ebd3ed99ed` está READY. A publicação de produção aguarda a integração aprovada em `main`.
 - As oito definições históricas de migrations continuam ausentes da branch; a limitação documental foi aceite e o histórico remoto não foi alterado.
 
 ## Exclusões e decisões preservadas
@@ -61,10 +61,10 @@ M2 deverá tratar a autenticação e o workspace como pré-requisitos funcionais
 - Supabase permanece no plano Free; não será proposto upgrade pago para protecção nativa contra palavras-passe comprometidas.
 - Não recolher credenciais.
 - Não alterar schema ou Auth remoto sem autorização expressa.
-- Não fazer merge em `main` nem deploy sem autorização individual. O fecho do M1 não constitui autorização de publicação.
+- O deploy de produção do M1 foi autorizado expressamente pelo responsável em 20-12-2026; esta autorização cobre apenas uma publicação bem-sucedida.
 
 ## Registo de decisão
 
-Em 20-12-2026, o responsável determinou que os 40% pendentes do M1 fossem transferidos para milestones posteriores e que o M1 fosse fechado. A reclassificação foi documentada sem apagar pendências nem converter validações por executar em resultados aprovados.
+Em 20-12-2026, o responsável determinou que os 40% pendentes do M1 fossem transferidos integralmente para o M7 (e não para o M2), e que o M1 fosse fechado. A reclassificação foi documentada sem apagar pendências nem converter validações por executar em resultados aprovados.
 
 **Resultado:** M1 fechado a 100% no âmbito revisto. As entregas funcionais transferidas continuam pendentes e devem ser executadas e validadas nos milestones de destino.
