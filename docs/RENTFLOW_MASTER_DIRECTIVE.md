@@ -626,7 +626,7 @@ O projecto será desenvolvido em sete milestones.
 
 ## M2 — Business Web, identidade integrada e gestão operacional
 
-M2 recebe as entregas funcionais de identidade e workspace que estavam pendentes no M1, antes de avançar para a utilização operacional completa.
+M2 inicia a implementação da experiência Business Web e das capacidades operacionais previstas. As entregas funcionais transferidas do M1 foram integralmente atribuídas ao M7 e não constituem escopo herdado pelo M2.
 
 - Login real, sessão e logout com Supabase Auth.
 - Recuperação e redefinição de palavra-passe, incluindo validação do fluxo de email/link.
@@ -692,6 +692,10 @@ A Business App e a Customer App deverão ser preparadas desde M1 e desenvolvidas
 
 - Testes integrados.
 - Testes de segurança.
+- Login real, sessão e logout com Supabase Auth, transferidos do M1.
+- Recuperação e redefinição de palavra-passe com validação do fluxo de email, transferidas do M1.
+- Perfil, criação/listagem de negócio e negócio activo com sessão real, transferidos do M1.
+- Modelo global e atribuição segura de super administrador, transferidos do M1.
 - Testes de isolamento multi-tenant com sessões independentes e contas reais, transferidos do M1.
 - Testes financeiros.
 - Optimização da experiência.
