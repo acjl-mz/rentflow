@@ -778,3 +778,48 @@ O núcleo do produto deve garantir:
 O Modelo B de liquidação está aprovado e integra a arquitectura-alvo. A sua operação com fundos reais permanece condicionada à validação externa aplicável.
 
 **Este documento constitui a referência consolidada de visão, produto, modelo de negócio e arquitectura do RentFlow. Todas as futuras especificações, decisões de desenvolvimento e intervenções técnicas deverão respeitar esta base, actualizando-a sempre que uma nova decisão seja formalmente aprovada.**
+
+# 14. Directivas permanentes de execução, intervenção e publicação
+
+As regras desta secção são obrigatórias para todas as sessões, tarefas, prompts, agentes e intervenções futuras no RentFlow. Complementam e prevalecem sobre qualquer rotina de trabalho, preferência operacional ou automatismo de ferramentas que lhes seja contrário.
+
+## 14.1. Consulta obrigatória no início de cada sessão e tarefa
+
+- No início de cada nova sessão de trabalho no RentFlow, consultar integralmente este documento e o ficheiro `AGENTS.md` antes de executar qualquer intervenção.
+- Em cada novo prompt/tarefa, voltar a consultar a versão vigente desta directiva no repositório, mesmo que tenha sido consultada noutra tarefa ou sessão.
+- Após a consulta, avançar directamente para a intervenção técnica compatível com o pedido e com o roadmap. Não apresentar relatórios, resumos, diagnósticos introdutórios ou recapitulações iniciais ao responsável do projecto.
+- Se faltar uma decisão essencial ou existir conflito material que impeça uma execução segura, colocar apenas a pergunta de aprovação/clarificação estritamente necessária; não preencher lacunas com suposições.
+
+## 14.2. Autorização de deploy Vercel — controlo explícito e unitário
+
+- É expressamente proibido criar, iniciar, promover, atribuir alias, publicar ou executar qualquer deploy no Vercel sem autorização explícita, prévia e inequívoca do responsável do projecto.
+- Esta proibição aplica-se a deploys de produção, preview, staging, deployments automáticos iniciados por ferramentas/agentes, CLI, API, integração Git e qualquer outro mecanismo de publicação.
+- A autorização para deploy deve ser solicitada separadamente depois de a intervenção de código estar concluída e validada. A aprovação de uma intervenção, de alterações no GitHub, de uma build local ou de uma tarefa técnica não constitui autorização de deploy.
+- Cada autorização explícita concede permissão para **um único deploy que alcance estado de sucesso/READY**. Não constitui autorização permanente, recorrente, geral, nem autorização para deploys futuros.
+- A autorização é consumida quando um deploy autorizado alcança sucesso. Depois desse sucesso, qualquer novo deploy exige nova autorização explícita, mesmo que seja para publicar alterações pequenas, corrigir um defeito, actualizar documentação ou republicar o mesmo código.
+- Se um deploy autorizado falhar antes de alcançar sucesso, essa autorização não se converte em autorização permanente: qualquer nova tentativa deve ser submetida novamente à aprovação explícita, salvo se o responsável tiver autorizado inequivocamente uma tentativa adicional.
+- Nenhuma alteração desta secção, nem a sua suspensão, revogação ou substituição, pode ser inferida de uma autorização pontual de deploy. Só uma decisão posterior, explícita e inequívoca do responsável, destinada especificamente a alterar esta directiva, poderá modificar esta regra.
+- Os deploy hooks, auto-deploy por Git e mecanismos equivalentes devem permanecer desactivados ou controlados de modo a impedir publicações sem autorização individual. Se não for possível garantir esse controlo, não ligar o mecanismo automático.
+- É permitido editar, testar, validar e fazer commits no repositório sem deploy, desde que não se inicie publicação no Vercel.
+
+## 14.3. Padrão obrigatório de intervenção técnica
+
+- Não executar micro-intervenções, correcções avulsas sem contexto, alterações fragmentadas, commits de conveniência em série ou tarefas artificialmente divididas para parecer progresso.
+- Agrupar o trabalho por intervenção coerente, robusta, extensa e transversal, cobrindo todas as camadas e dependências necessárias ao resultado solicitado.
+- Cada intervenção deve ser executada end-to-end: análise da directiva e do estado real do repositório, desenho, implementação integrada, documentação, testes pertinentes, verificação de segurança, validação e consolidação dos resultados no GitHub.
+- Uma intervenção pode conter vários ficheiros, módulos e commits tecnicamente necessários, mas deve representar uma unidade funcional completa e coerente. Não deixar conscientemente metades funcionais ou componentes órfãos para uma intervenção posterior.
+- Não iniciar uma intervenção que dependa de uma decisão essencial não aprovada. Isolar a dependência e pedir aprovação antes de implementar essa parte.
+- A robustez não autoriza alargar o âmbito sem controlo: a intervenção deve ser transversal dentro do domínio aprovado e respeitar milestones, exclusões e dependências da directiva.
+
+## 14.4. Comunicação e aprovação entre intervenções
+
+- Durante a execução, não enviar relatórios intermédios, actualizações de progresso, resumos parciais, listas de commits ou perguntas de aprovação para etapas internas.
+- Executar a intervenção de ponta a ponta e só depois apresentar uma mensagem final concisa de conclusão técnica e, quando aplicável, o resultado das validações.
+- No final, apresentar apenas o pedido de aprovação da próxima intervenção ou a única decisão que efectivamente bloqueie a continuidade. Não apresentar menus de opções ou relatórios extensos não solicitados.
+- A aprovação de uma intervenção autoriza a execução dessa intervenção; não autoriza deploy. A autorização de deploy é sempre independente e unitária, conforme a secção 14.2.
+
+## 14.5. Continuidade operacional
+
+- Em cada nova sessão, depois de consultar estas regras, retomar directamente a próxima intervenção coerente ainda não concluída, sem pedir ao responsável que repita decisões já documentadas.
+- Manter a directiva e o `AGENTS.md` sincronizados. Toda alteração aprovada a estas regras deve ser registada nos dois ficheiros no mesmo conjunto de alterações.
+- A directiva permanece vigente até ser formalmente alterada por decisão explícita do responsável do projecto.
