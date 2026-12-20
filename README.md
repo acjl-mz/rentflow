@@ -10,7 +10,7 @@ A aplicação usa Next.js App Router, Supabase Auth com sessões SSR via `@supab
 
 1. Copie `.env.example` para `.env.local`.
 2. Confirme `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` no projecto Supabase RentFlow.
-3. Instale dependências com `npm install`.
+3. Instale dependências de forma reproduzível com `npm ci`.
 4. Execute `npm run dev`.
 
 A chave publishable/anon pode ser usada no browser em conjunto com RLS. Nunca colocar chaves secret ou service_role em variáveis `NEXT_PUBLIC_*`.
