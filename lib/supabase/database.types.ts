@@ -36,7 +36,10 @@ export type Database = {
         Row: { id:string; business_id:string; vehicle_id:string; customer_id:string; start_at:string; end_at:string; status:string; daily_rate:number; total_amount:number; currency_code:string; notes:string|null; created_by:string; created_at:string; updated_at:string }
         Insert: { id?:string; business_id:string; vehicle_id:string; customer_id:string; start_at:string; end_at:string; status?:string; daily_rate:number; total_amount:number; currency_code?:string; notes?:string|null; created_by:string; created_at?:string; updated_at?:string }
         Update: Partial<Database["public"]["Tables"]["reservations"]["Insert"]>
-        Relationships: []
+        Relationships: [
+          { foreignKeyName:"reservations_business_id_vehicle_id_fkey"; columns:["business_id","vehicle_id"]; isOneToOne:false; referencedRelation:"vehicles"; referencedColumns:["business_id","id"] },
+          { foreignKeyName:"reservations_business_id_customer_id_fkey"; columns:["business_id","customer_id"]; isOneToOne:false; referencedRelation:"customers"; referencedColumns:["business_id","id"] }
+        ]
       }
       reservation_extensions: {
         Row: { id:string; business_id:string; reservation_id:string; requested_end_at:string; status:string; reason:string|null; decision_note:string|null; requested_by:string; decided_by:string|null; decided_at:string|null; created_at:string; updated_at:string }
