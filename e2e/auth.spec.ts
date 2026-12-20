@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("login submits credentials and displays a safe authentication error", async ({ page }) => {
+test("login submits credentials and displays the mapped authentication error", async ({ page }) => {
   let submitted = false;
   await page.route("https://example.supabase.co/auth/v1/token**", async (route) => {
     submitted = true;
