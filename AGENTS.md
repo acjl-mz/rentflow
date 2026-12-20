@@ -33,3 +33,11 @@ Antes de qualquer prompt, sessão, tarefa, alteração de código, revisão, tes
 
 ## Continuidade
 Em cada nova sessão, consultar as directivas e avançar logo para a próxima intervenção pendente, sem relatórios iniciais e sem pedir ao responsável para repetir decisões documentadas. Manter este ficheiro sincronizado com a directiva primária.
+
+
+## Estado e validação do projecto
+
+- Em cada comunicação de conclusão, apresentar o percentual de fecho global e os percentuais individuais de M1 a M7. O cálculo global é a média simples dos sete milestones, salvo decisão formal diferente.
+- Percentuais representam fecho funcional comprovado; não contar trabalho iniciado, validações pendentes ou testes adiados como concluídos.
+- Os testes funcionais multi-tenant com utilizadores reais ficam adiados até existirem pelo menos duas contas registadas no RentFlow. Não criar utilizadores fictícios nem declarar o isolamento aprovado antes desses testes.
+- O adiamento dos testes multi-tenant não impede a continuação dos restantes trabalhos do M1, mas mantém esse critério de aceitação pendente.

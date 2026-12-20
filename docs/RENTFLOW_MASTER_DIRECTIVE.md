@@ -824,3 +824,21 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 - Em cada nova sessão, depois de consultar estas regras, retomar directamente a próxima intervenção coerente ainda não concluída, sem pedir ao responsável que repita decisões já documentadas.
 - Manter a directiva e o `AGENTS.md` sincronizados. Toda alteração aprovada a estas regras deve ser registada nos dois ficheiros no mesmo conjunto de alterações.
 - A directiva permanece vigente até ser formalmente alterada por decisão explícita do responsável do projecto.
+
+
+## 14.6. Acompanhamento percentual obrigatório do projecto e milestones
+
+- Em cada comunicação de conclusão de uma intervenção RentFlow, apresentar o percentual de fecho global do projecto e o percentual individual de cada milestone (M1 a M7).
+- Os percentuais representam fecho funcional verificável, não volume de código, commits, horas ou tarefas iniciadas.
+- O progresso de um milestone só pode aumentar quando existirem entregáveis implementados e evidência de validação correspondente. Itens bloqueados, pendentes ou adiados devem permanecer identificados e não podem ser contabilizados como concluídos.
+- O percentual global deve ser calculado pela média simples dos sete milestones, salvo se o responsável aprovar formalmente outro método de ponderação.
+- Não declarar um milestone a 100% enquanto subsistirem critérios de aceitação, integração, segurança ou validação pertinentes por concluir.
+- A comunicação de estado deve distinguir validação executada, validação pendente e validação expressamente adiada.
+
+## 14.7. Validação multi-tenant com contas reais registadas
+
+- A validação funcional de isolamento multi-tenant entre utilizadores reais será executada numa fase posterior, depois de existirem pelo menos duas contas de utilizador registadas no RentFlow.
+- Não criar contas fictícias, não inserir utilizadores artificiais em `auth.users` e não declarar o isolamento multi-tenant funcionalmente aprovado com base apenas em inspecção de políticas, privilégios ou testes SQL estáticos.
+- Até à execução com contas reais, manter o teste multi-tenant como critério pendente de aceitação do M1, sem bloquear a continuação dos restantes trabalhos do M1 que não dependam dessa validação.
+- Quando existirem contas registadas, testar com sessões independentes: visibilidade dos negócios, memberships, settings e eventos de auditoria; acesso cruzado por ID directo/API; selecção do negócio activo; alteração de sessão e logout; e tentativa de acesso a negócio sem membership activa.
+- Registar evidência dos resultados por conta e por cenário, sem expor dados pessoais ou credenciais.
