@@ -28,6 +28,26 @@ test("M2 migration enforces tenant-aware foreign keys and RLS",async()=>{
  assert.match(s,/foreign key \(business_id, customer_id\)/);
  assert.match(s,/private\.has_business_role/);
 });
+test("M2 history API is restricted to the selected tenant",async()=>{
+ const s=await read("app/api/operations/history/route.ts");
+ assert.match(s,/getOperationsContext/);
+ assert.match(s,/eq\("business_id",ctx\.business!?\.id\)/);
+ assert.match(s,/audit_events/);
+});
+test("vehicle document API validates membership, vehicle tenant, file type and size",async()=>{
+ const s=await read("app/api/operations/vehicles/documents/route.ts");
+ assert.match(s,/getOperationsContext/);
+ assert.match(s,/eq\("business_id",ctx\.business!?\.id\)/);
+ assert.match(s,/eq\("id",vehicleId\)/);
+ assert.match(s,/file\.size>10485760/);
+ assert.match(s,/application\/pdf/);
+ assert.match(s,/createSignedUrl/);
+});
+test("vehicle updates are constrained to active tenant and approved status values",async()=>{
+ const s=await read("app/api/operations/vehicles/[vehicleId]/route.ts");
+ assert.match(s,/eq\("business_id",ctx\.business!?\.id\)/);
+ for(const status of ["available","reserved","rented","maintenance","inactive"])assert.ok(s.includes(status));
+});
 test("vehicle document storage is private and tenant-folder scoped",async()=>{
  const s=await read("supabase/migrations/20261220213000_rentflow_m2_storage_and_operational_audit.sql");
  assert.match(s,/values \('rentflow-vehicle-documents','rentflow-vehicle-documents',false/);
