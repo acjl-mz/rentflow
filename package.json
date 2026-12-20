@@ -1,22 +1,32 @@
 {
   "name": "rentflow",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.1",
     "next": "15.5.9",
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },
   "devDependencies": {
-    "@types/node": "^22.15.30",
-    "@types/react": "^19.1.8",
-    "@types/react-dom": "^19.1.7",
-    "typescript": "^5.8.3"
-  }
+    "@types/node": "22.15.30",
+    "@types/react": "19.1.8",
+    "@types/react-dom": "19.1.7",
+    "eslint": "9.30.1",
+    "eslint-config-next": "15.5.9",
+    "typescript": "5.8.3",
+    "@eslint/eslintrc": "3.3.1",
+    "@playwright/test": "1.57.0"
+  },
+  "type": "module"
 }

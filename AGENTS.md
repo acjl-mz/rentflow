@@ -33,3 +33,26 @@ Antes de qualquer prompt, sessão, tarefa, alteração de código, revisão, tes
 
 ## Continuidade
 Em cada nova sessão, consultar as directivas e avançar logo para a próxima intervenção pendente, sem relatórios iniciais e sem pedir ao responsável para repetir decisões documentadas. Manter este ficheiro sincronizado com a directiva primária.
+
+
+## Reclassificação formal do M1 — 20-12-2026
+
+Por decisão expressa do responsável, o M1 foi reespecificado e fechado a 100% no âmbito técnico/estrutural revisto. Não declarar como concluídos os itens transferidos:
+- M7: todos os 40% transferidos do M1 — login real/sessão/logout; recuperação e redefinição de palavra-passe; perfil, negócio e negócio activo com sessão real; modelo e atribuição segura de super administrador; testes multi-tenant com sessões independentes e contas reais.
+- M2: inicia sem receber pendências do M1.
+M2 deve avançar com o âmbito próprio de Business Web e gestão operacional. M7 deve concluir as entregas transferidas do M1 e validar isolamento multi-tenant. A transferência não equivale a conclusão funcional, não altera o estado das entregas pendentes e não autoriza merge ou deploy.
+O estado e a média global devem seguir `docs/M1_ACCEPTANCE_STATUS.md` e a directiva principal.
+
+## Estado e validação do projecto
+
+- Em cada comunicação de conclusão, apresentar o percentual de fecho global e os percentuais individuais de M1 a M7. O cálculo global é a média simples dos sete milestones, salvo decisão formal diferente.
+- Percentuais representam fecho funcional comprovado; não contar trabalho iniciado, validações pendentes ou testes adiados como concluídos.
+- Os testes funcionais multi-tenant com utilizadores reais ficam adiados até existirem pelo menos duas contas registadas no RentFlow. Não criar utilizadores fictícios nem declarar o isolamento aprovado antes desses testes.
+- O adiamento dos testes multi-tenant não impede a continuação dos restantes trabalhos do M1, mas mantém esse critério de aceitação pendente.
+
+
+## Âmbito de autenticação — decisões do responsável
+- Confirmação de email excluída do âmbito actual; não a tratar como bloqueio de M1.
+- Não implementar nem contabilizar políticas locais de palavra-passe forte ou bloqueio local de palavras-passe comuns.
+- Manter Supabase no plano Free; não propor upgrade pago para protecção nativa contra palavras-passe comprometidas.
+- Não recolher credenciais. Atribuição de super administrador requer fonte global de autoridade validada no servidor.

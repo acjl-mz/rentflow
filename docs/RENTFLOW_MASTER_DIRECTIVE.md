@@ -612,18 +612,21 @@ O projecto será desenvolvido em sete milestones.
 
 ## M1 — Fundação e RentFlow Core
 
-- Estrutura do projecto.
-- Autenticação.
-- Perfis.
-- Multi-tenant.
-- RLS.
-- Segurança.
-- Auditoria.
-- Estrutura de dados.
-- RentFlow Core API.
-- Preparação das três interfaces.
+**Âmbito de fecho revisto por decisão expressa do responsável em 20-12-2026.** Este milestone fecha a fundação técnica e estrutural do RentFlow Core, sem declarar como concluídos os fluxos de autenticação e workspace que ainda não foram validados com sessões reais.
+
+- Estrutura do projecto e pipeline de validação.
+- Schema central inicial e estrutura de dados.
+- RLS activo e forçado nas tabelas centrais, com políticas base.
+- Auditoria e triggers centrais.
+- RentFlow Core API e barreiras de autenticação para pedidos anónimos.
+- Preparação estrutural das três interfaces.
+- Lockfile, instalação determinística e CI automatizado aprovado.
+
+**Estado:** concluído a 100% dentro deste âmbito revisto. As validações funcionais reais explicitamente transferidas permanecem pendentes nos milestones de destino.
 
 ## M2 — Business Web e gestão operacional
+
+M2 inicia a implementação da experiência Business Web e das capacidades operacionais previstas. As entregas funcionais transferidas do M1 foram integralmente atribuídas ao M7 e não constituem escopo herdado pelo M2.
 
 - Dashboard.
 - Gestão de frota.
@@ -685,7 +688,11 @@ A Business App e a Customer App deverão ser preparadas desde M1 e desenvolvidas
 
 - Testes integrados.
 - Testes de segurança.
-- Testes de isolamento multi-tenant.
+- Login real, sessão e logout com Supabase Auth, transferidos do M1.
+- Recuperação e redefinição de palavra-passe com validação do fluxo de email, transferidas do M1.
+- Perfil, criação/listagem de negócio e negócio activo com sessão real, transferidos do M1.
+- Modelo global e atribuição segura de super administrador, transferidos do M1.
+- Testes de isolamento multi-tenant com sessões independentes e contas reais, transferidos do M1.
 - Testes financeiros.
 - Optimização da experiência.
 - Validação operacional.
@@ -824,3 +831,31 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 - Em cada nova sessão, depois de consultar estas regras, retomar directamente a próxima intervenção coerente ainda não concluída, sem pedir ao responsável que repita decisões já documentadas.
 - Manter a directiva e o `AGENTS.md` sincronizados. Toda alteração aprovada a estas regras deve ser registada nos dois ficheiros no mesmo conjunto de alterações.
 - A directiva permanece vigente até ser formalmente alterada por decisão explícita do responsável do projecto.
+
+
+## 14.6. Acompanhamento percentual obrigatório do projecto e milestones
+
+- Em cada comunicação de conclusão de uma intervenção RentFlow, apresentar o percentual de fecho global do projecto e o percentual individual de cada milestone (M1 a M7).
+- Os percentuais representam fecho funcional verificável, não volume de código, commits, horas ou tarefas iniciadas.
+- O progresso de um milestone só pode aumentar quando existirem entregáveis implementados e evidência de validação correspondente. Itens bloqueados, pendentes ou adiados devem permanecer identificados e não podem ser contabilizados como concluídos.
+- O percentual global deve ser calculado pela média simples dos sete milestones, salvo se o responsável aprovar formalmente outro método de ponderação.
+- Não declarar um milestone a 100% enquanto subsistirem critérios de aceitação, integração, segurança ou validação pertinentes por concluir dentro do âmbito vigente. Uma alteração expressa do responsável pode rever o âmbito e transferir critérios para outro milestone; nesse caso, documentar os itens, destinos e dependências, e não os apresentar como concluídos.
+- A comunicação de estado deve distinguir validação executada, validação pendente e validação expressamente adiada.
+
+## 14.7. Validação multi-tenant com contas reais registadas
+
+- A validação funcional de isolamento multi-tenant entre utilizadores reais será executada numa fase posterior, depois de existirem pelo menos duas contas de utilizador registadas no RentFlow.
+- Não criar contas fictícias, não inserir utilizadores artificiais em `auth.users` e não declarar o isolamento multi-tenant funcionalmente aprovado com base apenas em inspecção de políticas, privilégios ou testes SQL estáticos.
+- Por decisão expressa de 20-12-2026, o M1 foi reespecificado e fechado a 100% no âmbito técnico/estrutural revisto. Todos os 40% de trabalho funcional pendente — autenticação real, recuperação, workspace, super administrador e testes multi-tenant — foram transferidos integralmente para M7. M2 não recebe pendências do M1. Nenhuma destas entregas pode ser reportada como concluída antes da respectiva validação.
+- Quando existirem contas registadas, testar com sessões independentes: visibilidade dos negócios, memberships, settings e eventos de auditoria; acesso cruzado por ID directo/API; selecção do negócio activo; alteração de sessão e logout; e tentativa de acesso a negócio sem membership activa.
+- Registar evidência dos resultados por conta e por cenário, sem expor dados pessoais ou credenciais.
+
+
+## 14.8. Âmbito de autenticação e limitações aceites (20-12-2026)
+
+- A confirmação de email está excluída do âmbito de aceitação actual por decisão expressa do responsável. Não a tratar como bloqueio nem reintroduzir no fluxo de fecho do M1 sem nova decisão.
+- Não implementar nem contabilizar como pendentes políticas locais de palavra-passe forte ou bloqueio de palavras-passe comuns. Aplicar os requisitos mínimos técnicos do fornecedor sem inventar regras adicionais locais.
+- Manter Supabase no plano Free. Não propor upgrade pago para activar a protecção nativa contra palavras-passe comprometidas; registar a limitação como risco aceite, sem alterar a configuração.
+- O acesso à versão de produção não substitui a validação da branch de trabalho. Usar apenas o Preview existente para verificações públicas; não criar deploys adicionais nem publicar sem autorização individual e cumprimento da regra de 100%.
+- Não pedir nem armazenar palavras-passe, tokens ou códigos de recuperação do responsável. Os testes reais autenticados devem ser realizados com um mecanismo seguro de sessão, sem exposição de credenciais.
+- A atribuição de super administrador deve usar uma fonte de autoridade global, controlada no servidor e não editável pelo próprio utilizador. Não inferir esse papel de membership de negócio nem confiar em metadata editável pelo cliente. A atribuição efectiva aguarda mecanismo validado e autorização técnica apropriada.
