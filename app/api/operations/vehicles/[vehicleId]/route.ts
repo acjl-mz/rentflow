@@ -6,7 +6,7 @@ export async function PATCH(request:NextRequest,{params}:{params:Promise<{vehicl
  const {vehicleId}=await params;
  let body:unknown;try{body=await request.json();}catch{return NextResponse.json({error:"Pedido inválido."},{status:400});}
  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Dados inválidos."},{status:422});
- const v=body as Record<string,unknown>, update:Record<string,unknown>={};
+ const v=body as Record<string,unknown>, const update: {registration_number?:string;make?:string;model?:string;model_year?:number|null;daily_rate?:number;status?:string;notes?:string|null}={};
  if(typeof v.registration_number==="string")update.registration_number=v.registration_number.trim().toUpperCase();
  if(typeof v.make==="string")update.make=v.make.trim();
  if(typeof v.model==="string")update.model=v.model.trim();
