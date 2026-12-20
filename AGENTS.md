@@ -41,3 +41,10 @@ Em cada nova sessão, consultar as directivas e avançar logo para a próxima in
 - Percentuais representam fecho funcional comprovado; não contar trabalho iniciado, validações pendentes ou testes adiados como concluídos.
 - Os testes funcionais multi-tenant com utilizadores reais ficam adiados até existirem pelo menos duas contas registadas no RentFlow. Não criar utilizadores fictícios nem declarar o isolamento aprovado antes desses testes.
 - O adiamento dos testes multi-tenant não impede a continuação dos restantes trabalhos do M1, mas mantém esse critério de aceitação pendente.
+
+
+## Âmbito de autenticação — decisões do responsável
+- Confirmação de email excluída do âmbito actual; não a tratar como bloqueio de M1.
+- Não implementar nem contabilizar políticas locais de palavra-passe forte ou bloqueio local de palavras-passe comuns.
+- Manter Supabase no plano Free; não propor upgrade pago para protecção nativa contra palavras-passe comprometidas.
+- Não recolher credenciais. Atribuição de super administrador requer fonte global de autoridade validada no servidor.
