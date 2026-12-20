@@ -842,3 +842,13 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 - Até à execução com contas reais, manter o teste multi-tenant como critério pendente de aceitação do M1, sem bloquear a continuação dos restantes trabalhos do M1 que não dependam dessa validação.
 - Quando existirem contas registadas, testar com sessões independentes: visibilidade dos negócios, memberships, settings e eventos de auditoria; acesso cruzado por ID directo/API; selecção do negócio activo; alteração de sessão e logout; e tentativa de acesso a negócio sem membership activa.
 - Registar evidência dos resultados por conta e por cenário, sem expor dados pessoais ou credenciais.
+
+
+## 14.8. Âmbito de autenticação e limitações aceites (20-12-2026)
+
+- A confirmação de email está excluída do âmbito de aceitação actual por decisão expressa do responsável. Não a tratar como bloqueio nem reintroduzir no fluxo de fecho do M1 sem nova decisão.
+- Não implementar nem contabilizar como pendentes políticas locais de palavra-passe forte ou bloqueio de palavras-passe comuns. Aplicar os requisitos mínimos técnicos do fornecedor sem inventar regras adicionais locais.
+- Manter Supabase no plano Free. Não propor upgrade pago para activar a protecção nativa contra palavras-passe comprometidas; registar a limitação como risco aceite, sem alterar a configuração.
+- O acesso à versão de produção não substitui a validação da branch de trabalho. Usar apenas o Preview existente para verificações públicas; não criar deploys adicionais nem publicar sem autorização individual e cumprimento da regra de 100%.
+- Não pedir nem armazenar palavras-passe, tokens ou códigos de recuperação do responsável. Os testes reais autenticados devem ser realizados com um mecanismo seguro de sessão, sem exposição de credenciais.
+- A atribuição de super administrador deve usar uma fonte de autoridade global, controlada no servidor e não editável pelo próprio utilizador. Não inferir esse papel de membership de negócio nem confiar em metadata editável pelo cliente. A atribuição efectiva aguarda mecanismo validado e autorização técnica apropriada.
