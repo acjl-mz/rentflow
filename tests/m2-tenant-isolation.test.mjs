@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+
+const read=(p)=>readFile(new URL("../"+p,import.meta.url),"utf8");
+
+test("M2 operations APIs scope reads and writes to active business",async()=>{
+ for(const p of ["app/api/operations/vehicles/route.ts","app/api/operations/customers/route.ts","app/api/operations/reservations/route.ts","app/api/operations/vehicles/[vehicleId]/route.ts","app/api/operations/customers/[customerId]/route.ts","app/api/operations/reservations/[reservationId]/route.ts"]){
+  const s=await read(p);
+  assert.match(s,/getOperationsContext/ ,p+" must require operations context");
+  assert.match(s,/business_id/ ,p+" must scope by tenant");
+  assert.match(s,/ctx\.business!?\.id/ ,p+" must use server-selected active business");
+ }
+});
+test("M2 context requires an authenticated member with an operational role",async()=>{
+ const s=await read("lib/operations/context.ts");
+ assert.match(s,/auth\.getUser/);
+ assert.match(s,/getActiveBusiness/);
+ assert.match(s,/owner.*admin.*manager.*operations/);
+});
+test("M2 migration enforces tenant-aware foreign keys and RLS",async()=>{
+ const s=await read("supabase/migrations/20261220205000_rentflow_m2_operations_foundation.sql");
+ for(const table of ["vehicles","vehicle_documents","customers","reservations","reservation_extensions"]){
+  assert.match(s,new RegExp("alter table public\\."+table+" enable row level security"));
+  assert.match(s,new RegExp("alter table public\\."+table+" force row level security"));
+ }
+ assert.match(s,/foreign key \(business_id, vehicle_id\)/);
+ assert.match(s,/foreign key \(business_id, customer_id\)/);
+ assert.match(s,/private\.has_business_role/);
+});
+test("vehicle document storage is private and tenant-folder scoped",async()=>{
+ const s=await read("supabase/migrations/20261220213000_rentflow_m2_storage_and_operational_audit.sql");
+ assert.match(s,/values \('rentflow-vehicle-documents','rentflow-vehicle-documents',false/);
+ assert.match(s,/private\.is_business_member/);
+ assert.match(s,/private\.has_business_role/);
+});
