@@ -6,7 +6,8 @@ import { FleetVehicleTools } from "@/components/operations/fleet-vehicle-tools";
 type Vehicle={id:string;registration_number:string;make:string;model:string;model_year:number|null;status:string;daily_rate:number;currency_code:string};
 type Customer={id:string;full_name:string;phone:string|null;email:string|null;status:string};
 type Reservation={id:string;vehicle_id:string;customer_id:string;start_at:string;end_at:string;status:string;daily_rate:number;total_amount:number;currency_code:string;vehicles?:{registration_number:string;make:string;model:string}|null;customers?:{full_name:string}|null};
-type Tab="overview"|"vehicles"|"customers"|"reservations"|"history";
+type Tab="overview"|"vehicles"|"customers"|"reservations"|"extensions"|"history";
+type Extension={id:string;reservation_id:string;requested_end_at:string;status:string;reason:string|null;decision_note:string|null;created_at:string};
 type AuditEvent={id:number;action:string;entity_type:string;entity_id:string|null;occurred_at:string;metadata:Record<string,unknown>};
 
 const money=(value:number)=>new Intl.NumberFormat("pt-MZ",{style:"currency",currency:"MZN",maximumFractionDigits:0}).format(value||0);
@@ -18,6 +19,7 @@ export function OperationsWorkspace({businessName}:{businessName:string}){
  const [customers,setCustomers]=useState<Customer[]>([]);
  const [reservations,setReservations]=useState<Reservation[]>([]);
  const [history,setHistory]=useState<AuditEvent[]>([]);
+ const [extensions,setExtensions]=useState<Extension[]>([]);
  const [selectedVehicle,setSelectedVehicle]=useState<string|null>(null);
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
@@ -34,12 +36,13 @@ export function OperationsWorkspace({businessName}:{businessName:string}){
     fetch("/api/operations/vehicles",{cache:"no-store"}),
     fetch("/api/operations/customers",{cache:"no-store"}),
     fetch("/api/operations/reservations",{cache:"no-store"}),
-    fetch("/api/operations/history",{cache:"no-store"})
+    fetch("/api/operations/history",{cache:"no-store"}),
+    fetch("/api/operations/reservation-extensions",{cache:"no-store"})
    ]);
    const payloads=await Promise.all(responses.map(r=>r.json()));
    const failed=responses.findIndex(r=>!r.ok);
    if(failed>=0)throw new Error(payloads[failed]?.error||"Não foi possível carregar a operação.");
-   setVehicles(payloads[0].vehicles||[]);setCustomers(payloads[1].customers||[]);setReservations(payloads[2].reservations||[]);setHistory(payloads[3].events||[]);
+   setVehicles(payloads[0].vehicles||[]);setCustomers(payloads[1].customers||[]);setReservations(payloads[2].reservations||[]);setHistory(payloads[3].events||[]);setExtensions(payloads[4].extensions||[]);
   }catch(e){setError(e instanceof Error?e.message:"Erro de comunicação.");}
   finally{setLoading(false);}
  },[]);
@@ -72,7 +75,7 @@ export function OperationsWorkspace({businessName}:{businessName:string}){
    <button className="ops-refresh" onClick={()=>void load()} disabled={loading}>↻ Actualizar</button>
   </div>
   <nav className="ops-tabs" aria-label="Secções operacionais">
-   {(["overview","vehicles","customers","reservations","history"] as Tab[]).map(item=><button key={item} className={tab===item?"active":""} onClick={()=>setTab(item)}>{({overview:"Visão geral",vehicles:"Frota",customers:"Clientes",reservations:"Reservas",history:"Histórico"})[item]}</button>)}
+   {(["overview","vehicles","customers","reservations","extensions","history"] as Tab[]).map(item=><button key={item} className={tab===item?"active":""} onClick={()=>setTab(item)}>{({overview:"Visão geral",vehicles:"Frota",customers:"Clientes",reservations:"Reservas",history:"Histórico",extensions:"Extensões"})[item]}</button>)}
   </nav>
   {error&&<p className="ops-alert" role="alert">{error}</p>}{notice&&<p className="ops-notice" role="status">{notice}</p>}
   {loading?<section className="ops-panel ops-loading">A carregar dados operacionais…</section>:<>
@@ -98,8 +101,9 @@ export function OperationsWorkspace({businessName}:{businessName:string}){
     <label>Email<input type="email" maxLength={254} value={customerForm.email} onChange={e=>setCustomerForm({...customerForm,email:e.target.value})}/></label>
     <button className="ops-primary" disabled={saving}>{saving?"A guardar…":"Guardar cliente"}</button>
    </form></article></section>}
+   {tab==="extensions"&&<section className="ops-panel"><div className="ops-panel-title"><div><h2>Extensões de reservas</h2><p>Pedidos de prolongamento e decisões do negócio activo.</p></div></div>{extensions.length?<div className="ops-table-wrap"><table><thead><tr><th>Reserva</th><th>Nova data final</th><th>Motivo</th><th>Estado</th><th>Decisão</th></tr></thead><tbody>{extensions.map(x=><tr key={x.id}><td>{x.reservation_id.slice(0,8)}</td><td>{date(x.requested_end_at)}</td><td>{x.reason||"—"}</td><td>{x.status}</td><td>{x.status==="requested"? <><button type="button" disabled={saving} onClick={()=>void patch("/api/operations/reservation-extensions/"+x.id,{status:"approved"},"Extensão aprovada.")}>Aprovar</button> <button type="button" disabled={saving} onClick={()=>void patch("/api/operations/reservation-extensions/"+x.id,{status:"rejected"},"Extensão rejeitada.")}>Rejeitar</button></> : x.decision_note||"—"}</td></tr>)}</tbody></table></div>:<div className="ops-empty">Ainda não existem pedidos de extensão.</div>}</section>}
    {tab==="history"&&<section className="ops-panel"><div className="ops-panel-title"><div><h2>Histórico operacional</h2><p>Registos de alterações efectuadas no negócio activo.</p></div></div>{history.length?<div className="ops-table-wrap"><table><thead><tr><th>Data</th><th>Evento</th><th>Entidade</th><th>Referência</th></tr></thead><tbody>{history.map(h=><tr key={h.id}><td>{date(h.occurred_at)}</td><td>{h.action}</td><td>{h.entity_type}</td><td>{h.entity_id||"—"}</td></tr>)}</tbody></table></div>:<div className="ops-empty">Ainda não existem eventos operacionais.</div>}</section>}
-   {tab==="reservations"&&<section className="ops-columns"><article className="ops-panel"><div className="ops-panel-title"><div><h2>Reservas</h2><p>{reservations.length} reserva(s) registada(s)</p></div></div>{reservations.length?<div className="ops-table-wrap"><table><thead><tr><th>Viatura</th><th>Cliente</th><th>Início</th><th>Fim</th><th>Total</th><th>Estado</th></tr></thead><tbody>{reservations.map(r=><tr key={r.id}><td><b>{r.vehicles?.registration_number||"—"}</b><small>{r.vehicles?.make} {r.vehicles?.model}</small></td><td>{r.customers?.full_name||"—"}</td><td>{date(r.start_at)}</td><td>{date(r.end_at)}</td><td>{money(r.total_amount)}</td><td><span className={"ops-status "+r.status}>{r.status}</span></td></tr>)}</tbody></table></div>:<div className="ops-empty"><b>Sem reservas registadas.</b><span>Crie a primeira reserva quando existirem viaturas e clientes.</span></div>}</article>
+   {tab==="reservations"&&<section className="ops-columns"><article className="ops-panel"><div className="ops-panel-title"><div><h2>Reservas</h2><p>{reservations.length} reserva(s) registada(s)</p></div></div>{reservations.length?<div className="ops-table-wrap"><table><thead><tr><th>Viatura</th><th>Cliente</th><th>Início</th><th>Fim</th><th>Total</th><th>Estado</th></tr></thead><tbody>{reservations.map(r=><tr key={r.id}><td><b>{r.vehicles?.registration_number||"—"}</b><small>{r.vehicles?.make} {r.vehicles?.model}</small></td><td>{r.customers?.full_name||"—"}</td><td>{date(r.start_at)}</td><td>{date(r.end_at)}</td><td>{money(r.total_amount)}</td><td><span className={"ops-status "+r.status}>{r.status}</span> <button type="button" onClick={()=>{const value=window.prompt("Nova data final (AAAA-MM-DDTHH:mm)");if(!value)return;void submit(new Event("submit") as unknown as FormEvent<HTMLFormElement>,"/api/operations/reservation-extensions",{reservation_id:r.id,requested_end_at:new Date(value).toISOString(),reason:"Pedido registado pela operação"},"Pedido de extensão criado.");}}>Pedir extensão</button></td></tr>)}</tbody></table></div>:<div className="ops-empty"><b>Sem reservas registadas.</b><span>Crie a primeira reserva quando existirem viaturas e clientes.</span></div>}</article>
    <article className="ops-panel"><h2>Criar reserva</h2><p className="ops-subtitle">O sistema rejeita períodos sobrepostos para a mesma viatura.</p>{(!activeVehicles.length||!customers.length)&&<p className="ops-hint">Registe pelo menos uma viatura e um cliente antes de criar reservas.</p>}
     <form className="ops-form" onSubmit={e=>void submit(e,"/api/operations/reservations",{...reservationForm,start_at:new Date(reservationForm.start_at).toISOString(),end_at:new Date(reservationForm.end_at).toISOString(),daily_rate:Number(reservationForm.daily_rate)}, "Reserva criada com sucesso.")}>
      <label>Viatura<select required value={reservationForm.vehicle_id} onChange={e=>{const v=activeVehicles.find(x=>x.id===e.target.value);setReservationForm({...reservationForm,vehicle_id:e.target.value,daily_rate:String(v?.daily_rate??0)});}}><option value="">Seleccione uma viatura</option>{activeVehicles.map(v=><option key={v.id} value={v.id}>{v.registration_number} · {v.make} {v.model}</option>)}</select></label>
