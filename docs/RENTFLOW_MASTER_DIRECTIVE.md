@@ -624,14 +624,10 @@ O projecto será desenvolvido em sete milestones.
 
 **Estado:** concluído a 100% dentro deste âmbito revisto. As validações funcionais reais explicitamente transferidas permanecem pendentes nos milestones de destino.
 
-## M2 — Business Web, identidade integrada e gestão operacional
+## M2 — Business Web e gestão operacional
 
 M2 inicia a implementação da experiência Business Web e das capacidades operacionais previstas. As entregas funcionais transferidas do M1 foram integralmente atribuídas ao M7 e não constituem escopo herdado pelo M2.
 
-- Login real, sessão e logout com Supabase Auth.
-- Recuperação e redefinição de palavra-passe, incluindo validação do fluxo de email/link.
-- Integração autenticada de perfil, workspace, criação/listagem de negócio e persistência do negócio activo.
-- Modelo global de super administrador, atribuição segura e autorização validada no servidor.
 - Dashboard.
 - Gestão de frota.
 - Documentação.
@@ -850,7 +846,7 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 
 - A validação funcional de isolamento multi-tenant entre utilizadores reais será executada numa fase posterior, depois de existirem pelo menos duas contas de utilizador registadas no RentFlow.
 - Não criar contas fictícias, não inserir utilizadores artificiais em `auth.users` e não declarar o isolamento multi-tenant funcionalmente aprovado com base apenas em inspecção de políticas, privilégios ou testes SQL estáticos.
-- Por decisão expressa de 20-12-2026, o M1 foi reespecificado e fechado a 100% no âmbito técnico/estrutural revisto. Os fluxos reais de autenticação, recuperação, workspace e super administrador foram transferidos para M2; os testes multi-tenant com sessões independentes foram transferidos para M7. Nenhuma destas entregas pode ser reportada como concluída antes da respectiva validação.
+- Por decisão expressa de 20-12-2026, o M1 foi reespecificado e fechado a 100% no âmbito técnico/estrutural revisto. Todos os 40% de trabalho funcional pendente — autenticação real, recuperação, workspace, super administrador e testes multi-tenant — foram transferidos integralmente para M7. M2 não recebe pendências do M1. Nenhuma destas entregas pode ser reportada como concluída antes da respectiva validação.
 - Quando existirem contas registadas, testar com sessões independentes: visibilidade dos negócios, memberships, settings e eventos de auditoria; acesso cruzado por ID directo/API; selecção do negócio activo; alteração de sessão e logout; e tentativa de acesso a negócio sem membership activa.
 - Registar evidência dos resultados por conta e por cenário, sem expor dados pessoais ou credenciais.
 
