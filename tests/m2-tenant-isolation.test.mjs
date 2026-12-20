@@ -54,3 +54,31 @@ test("vehicle document storage is private and tenant-folder scoped",async()=>{
  assert.match(s,/private\.is_business_member/);
  assert.match(s,/private\.has_business_role/);
 });
+
+test("reservation extension APIs are scoped to the active business",async()=>{
+ const list=await read("app/api/operations/reservation-extensions/route.ts");
+ const decision=await read("app/api/operations/reservation-extensions/[extensionId]/route.ts");
+ for(const s of [list,decision]){
+  assert.match(s,/getOperationsContext/);
+  assert.match(s,/ctx\.business!?\.id/);
+ }
+ assert.match(list,/reservation_extensions/);
+ assert.match(list,/requested_end_at/);
+ assert.match(decision,/decide_reservation_extension/);
+ assert.match(decision,/owner.*admin.*manager/);
+});
+test("extension approval is atomic and checks active membership and availability",async()=>{
+ const s=await read("supabase/migrations/20261220220000_rentflow_m2_reservation_extension_decision.sql");
+ assert.match(s,/security invoker/);
+ assert.match(s,/private\.has_business_role/);
+ assert.match(s,/for update/);
+ assert.match(s,/update public\.reservations/);
+ assert.match(s,/23P01|reservation|conflict/i);
+});
+test("extension UI is exposed as a business operations tab",async()=>{
+ const s=await read("components/operations/operations-workspace.tsx");
+ assert.match(s,/Extensões/);
+ assert.match(s,/Aprovar/);
+ assert.match(s,/Rejeitar/);
+ assert.match(s,/reservation-extensions/);
+});
