@@ -17,29 +17,29 @@
 | M7 — Consolidação e lançamento | 0% | Por iniciar |
 | **RentFlow global** | **8,6%** | **Em desenvolvimento** |
 
-O valor global corresponde à média simples dos sete milestones. O percentual do M1 mantém-se inalterado até existir execução CI confirmada e validação integrada das alterações desta intervenção.
+O valor global corresponde à média simples dos sete milestones. O M1 não sobe nesta revisão porque o CI passou, mas persistem critérios de aceitação de integração e configuração real por validar.
 
 ## Evidência técnica disponível
 
 - Projecto Supabase activo com PostgreSQL 17.
 - Núcleo de identidade, perfis, negócios, memberships, settings e auditoria criado.
-- RLS activado e forçado nas cinco tabelas centrais.
-- Políticas, privilégios e triggers inspeccionados.
-- RPC `create_business` disponível para utilizadores autenticados.
+- RLS activado e forçado nas cinco tabelas centrais; políticas inspeccionadas.
+- RPC `create_business` disponível para utilizadores autenticados e observada como SECURITY INVOKER.
 - Workspace permite listar, criar e seleccionar negócios.
 - Contexto do negócio activo é validado contra membership activa no servidor.
 - Logout limpa o cookie do negócio activo.
 - Interface de perfil pessoal e endpoint de actualização implementados.
 - Fluxos de signup, confirmação, login, recuperação e redefinição de palavra-passe implementados.
-- Testes unitários de redireccionamento seguro adicionados; execução CI ainda por confirmar.
+- Testes unitários de redireccionamento seguro implementados.
+- GitHub Actions para o commit `f8c8012638a9eec859ad9d308adb3baf7502ddc9` concluído com sucesso: instalação de dependências, testes unitários, TypeScript, ESLint e build de produção.
 
 ## Pendências de aceitação
 
 1. Testes multi-tenant funcionais com pelo menos duas contas reais registadas. **Adiados por decisão do responsável até existirem utilizadores registados.**
 2. Validação end-to-end dos fluxos de autenticação com configuração real de email no Supabase.
-3. Reconciliação documental das migrations: a base de dados tem 14 versões registadas, enquanto o branch contém 6 ficheiros SQL. Os oito ficheiros históricos intermédios não foram recuperados; não inventar conteúdos nem alterar a história remota para ocultar a diferença.
-4. Lockfile e validação reproduzível da instalação de dependências.
-5. Execução CI confirmada para o último commit.
+3. Reconciliação documental das migrations: o remoto tem 14 versões e o branch contém 6 ficheiros SQL. O registo detalhado está em [M1_DATABASE_RECONCILIATION.md](./M1_DATABASE_RECONCILIATION.md). Oito definições históricas não foram recuperadas; não inventar conteúdos nem alterar a história remota para ocultar a diferença.
+4. Lockfile e validação reproduzível da instalação de dependências. O workflow usa actualmente `npm install`; substituir por instalação reproduzível depois de gerar e rever o lockfile.
+5. Execução CI confirmada para o último commit após as próximas alterações.
 6. Validação integrada da aplicação, incluindo perfil, workspace, persistência do negócio activo e fluxos de autenticação.
 
 ## Decisão de teste multi-tenant
