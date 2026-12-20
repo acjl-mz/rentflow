@@ -26,7 +26,7 @@ function authMessage(message: string) {
   const normalized = message.toLowerCase();
   if (normalized.includes("invalid login credentials")) return "Email ou palavra-passe incorrectos.";
   if (normalized.includes("email not confirmed")) return "Confirme o seu email antes de iniciar sessão.";
-  if (normalized.includes("user already registered")) return "Este email já tem uma conta. Inicie sessão ou recupere a palavra-passe.";
+  if (normalized.includes("user already registered")) return "Se este endereço puder ser utilizado, receberá instruções por email.";
   if (normalized.includes("password should be at least")) return "A palavra-passe não cumpre os requisitos mínimos.";
   if (normalized.includes("same password")) return "A nova palavra-passe deve ser diferente da anterior.";
   if (normalized.includes("expired") || normalized.includes("invalid")) return "O link expirou ou já não é válido. Solicite um novo link.";
