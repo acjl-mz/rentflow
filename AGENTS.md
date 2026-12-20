@@ -1,27 +1,33 @@
 # Instruções obrigatórias para agentes — RentFlow
 
 ## Directiva primária
-Antes de executar qualquer prompt, tarefa, alteração de código, revisão, teste, decisão técnica ou documentação neste repositório, consultar integralmente `docs/RENTFLOW_MASTER_DIRECTIVE.md`.
+Antes de qualquer prompt, sessão, tarefa, alteração de código, revisão, teste, decisão técnica ou documentação, consultar integralmente `docs/RENTFLOW_MASTER_DIRECTIVE.md`. Consultar novamente em cada novo prompt, sem excepção. Esta directiva é a fonte primária de verdade do projecto.
 
-Esta directiva é a fonte primária de verdade para visão, produto, modelo de negócio, arquitectura, âmbito, decisões aprovadas, exclusões, dependências e roadmap do RentFlow.
+## Protocolo de execução
+1. No início de cada nova sessão, ler integralmente a directiva e este ficheiro; em cada novo prompt, reconsultar a directiva vigente.
+2. Após a consulta, avançar directamente para a próxima intervenção técnica compatível. Não apresentar relatórios, resumos ou diagnósticos introdutórios.
+3. Não inventar preços, comissões, limites, integrações, estados, requisitos ou decisões comerciais não aprovadas.
+4. Preservar o Modelo B de distribuição e liquidação, distinguindo cobrança, distribuição e liquidação.
+5. Manter Business Web, Business App e Customer App integradas no mesmo RentFlow Core, dados, autenticação e regras de negócio.
+6. Implementar regras financeiras no backend; nunca confiar às interfaces os cálculos ou valores financeiros definitivos.
+7. Respeitar multi-tenant, isolamento por negócio, RLS, segurança por defeito, auditoria e protecção documental.
+8. Tratar dependências regulatórias, jurídicas e de prestadores como pendentes até validação formal. Não activar fluxos de fundos reais sem as aprovações previstas na directiva.
+9. Não executar micro-intervenções nem alterações fragmentadas. Agrupar o trabalho em intervenções robustas, extensas e transversais, executadas end-to-end, cobrindo desenho, implementação, documentação, testes, segurança e validação.
+10. Não enviar relatórios intermédios, progresso parcial ou pedidos de aprovação para etapas internas. Concluir a intervenção antes de comunicar; no final, apresentar apenas conclusão concisa e pedido de aprovação da próxima intervenção, quando aplicável.
 
-## Protocolo obrigatório por tarefa
-1. Ler `docs/RENTFLOW_MASTER_DIRECTIVE.md` na branch e versão actualmente alvo.
-2. Identificar as secções que governam a tarefa solicitada.
-3. Confirmar compatibilidade com as decisões aprovadas e com os limites do produto.
-4. Não inventar preços, comissões, limites de planos, integrações, estados ou regras comerciais que estejam por definir.
-5. Não alterar decisões aprovadas implicitamente. Em particular, preservar o Modelo B de distribuição e liquidação, distinguindo cobrança, distribuição e liquidação.
-6. Manter as três experiências (Business Web, Business App e Customer App) integradas no mesmo RentFlow Core, dados, autenticação e regras de negócio.
-7. Implementar regras financeiras no backend; nunca confiar às interfaces o cálculo ou alteração dos valores financeiros definitivos.
-8. Respeitar multi-tenant, isolamento por negócio, RLS, segurança por defeito, auditoria e protecção documental.
-9. Tratar dependências regulatórias, jurídicas e de prestadores como pendentes até validação formal. Não activar fluxos de fundos reais sem as aprovações indicadas na directiva.
-10. Quando uma nova decisão for expressamente aprovada, actualizar primeiro a documentação aplicável e manter histórico claro da alteração. Não reescrever decisões anteriores sem registar a decisão substituta.
-11. No fim de cada tarefa, reportar o que foi feito, o que foi validado, o que permanece pendente e qualquer divergência relativamente à directiva.
+## Proibição de deploy sem autorização individual
+- É proibido iniciar, criar, promover, publicar, atribuir alias ou executar qualquer deploy Vercel (produção, preview ou outro) sem autorização explícita, prévia e inequívoca do responsável.
+- Aprovação de código, commits, intervenção ou testes não é autorização de deploy.
+- Cada autorização explícita permite apenas um deploy que alcance sucesso/READY. Depois desse sucesso, a autorização fica consumida e qualquer novo deploy exige nova autorização explícita.
+- Se o deploy falhar antes de sucesso, não se presume autorização para nova tentativa; pedir nova autorização antes de repetir, salvo autorização adicional expressa.
+- Uma autorização pontual nunca revoga, suspende ou altera esta directiva, nem autoriza deploys futuros. Só uma decisão expressa destinada especificamente a alterar esta regra pode fazê-lo.
+- Evitar/desactivar auto-deploy, deploy hooks ou publicação automática por Git/API/CLI se puderem causar deploy sem autorização individual.
+- Alterações e commits no GitHub, testes locais e validações sem publicação são permitidos.
 
-## Hierarquia de decisões
-- A directiva primária prevalece sobre suposições, padrões de implementação, sugestões automáticas e instruções antigas não formalizadas.
-- Uma instrução explícita e posterior do responsável do projecto pode alterar uma decisão; nesse caso, registar a nova decisão na documentação antes ou juntamente com a implementação.
-- Se existir conflito material ou ambiguidade que não possa ser resolvida pela directiva, parar apenas a parte afectada e pedir esclarecimento, sem inventar uma decisão.
+## Hierarquia e conflitos
+- A directiva prevalece sobre suposições, padrões automáticos e instruções antigas não formalizadas.
+- Uma instrução posterior explícita do responsável pode alterar uma decisão; registar a substituição na directiva antes ou juntamente com a implementação.
+- Se uma decisão essencial estiver em falta ou houver conflito material, parar apenas a parte afectada e pedir a clarificação estritamente necessária.
 
-## Regra de continuidade
-Estas instruções aplicam-se a todos os trabalhos futuros neste repositório. A directiva deve ser reconsultada em cada novo prompt, mesmo que já tenha sido consultada numa tarefa anterior.
+## Continuidade
+Em cada nova sessão, consultar as directivas e avançar logo para a próxima intervenção pendente, sem relatórios iniciais e sem pedir ao responsável para repetir decisões documentadas. Manter este ficheiro sincronizado com a directiva primária.
