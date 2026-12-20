@@ -40,7 +40,7 @@ Em cada nova sessão, consultar as directivas e avançar logo para a próxima in
 Por decisão expressa do responsável, o M1 foi reespecificado e fechado a 100% no âmbito técnico/estrutural revisto. Não declarar como concluídos os itens transferidos:
 - M7: todos os 40% transferidos do M1 — login real/sessão/logout; recuperação e redefinição de palavra-passe; perfil, negócio e negócio activo com sessão real; modelo e atribuição segura de super administrador; testes multi-tenant com sessões independentes e contas reais.
 - M2: inicia sem receber pendências do M1.
-M2 deve validar identidade e workspace antes de dar por concluída a experiência operacional. M7 deve validar isolamento multi-tenant. A transferência não equivale a conclusão funcional, não altera o estado das entregas pendentes e não autoriza merge ou deploy.
+M2 deve avançar com o âmbito próprio de Business Web e gestão operacional. M7 deve concluir as entregas transferidas do M1 e validar isolamento multi-tenant. A transferência não equivale a conclusão funcional, não altera o estado das entregas pendentes e não autoriza merge ou deploy.
 O estado e a média global devem seguir `docs/M1_ACCEPTANCE_STATUS.md` e a directiva principal.
 
 ## Estado e validação do projecto
