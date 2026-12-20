@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 
 type Business = {
   id: string;
@@ -12,6 +13,7 @@ type Business = {
 };
 
 export function BusinessWorkspace({ greeting }: { greeting: string }) {
+  const router = useRouter();
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
@@ -31,6 +33,7 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Não foi possível seleccionar o negócio.");
       setSelected(businessId);
+      router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Erro de comunicação.");
     }
@@ -38,18 +41,29 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
 
   async function load() {
     setLoading(true);
+    setError("");
     try {
-      const response = await fetch("/api/core/businesses", { cache: "no-store" });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Não foi possível consultar os negócios.");
-      const rows = payload.businesses as Business[];
+      const [businessResponse, activeResponse] = await Promise.all([
+        fetch("/api/core/businesses", { cache: "no-store" }),
+        fetch("/api/core/active-business", { cache: "no-store" }),
+      ]);
+      const [businessPayload, activePayload] = await Promise.all([
+        businessResponse.json(),
+        activeResponse.json(),
+      ]);
+      if (!businessResponse.ok) throw new Error(businessPayload.error || "Não foi possível consultar os negócios.");
+      if (!activeResponse.ok) throw new Error(activePayload.error || "Não foi possível consultar o workspace activo.");
+
+      const rows = businessPayload.businesses as Business[];
       setBusinesses(rows);
-      if (selected && rows.some((business) => business.id === selected)) {
-        await selectBusiness(selected);
-      } else if (rows[0]) {
-        await selectBusiness(rows[0].id);
+      const activeId = activePayload.active_business_id as string | null;
+      const target = rows.find((business) => business.id === activeId) ?? rows[0];
+
+      if (target) {
+        await selectBusiness(target.id);
       } else {
         setSelected("");
+        await fetch("/api/core/active-business", { method: "DELETE" });
       }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Erro de comunicação.");
@@ -72,12 +86,13 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Não foi possível criar o negócio.");
+
       setName("");
       const listResponse = await fetch("/api/core/businesses", { cache: "no-store" });
       const listPayload = await listResponse.json();
       if (!listResponse.ok) throw new Error(listPayload.error || "Negócio criado, mas não foi possível actualizar a lista.");
-      setBusinesses(listPayload.businesses);
-      await selectBusiness(payload.business_id);
+      setBusinesses(listPayload.businesses as Business[]);
+      await selectBusiness(payload.business_id as string);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Não foi possível criar o negócio.");
     } finally {
