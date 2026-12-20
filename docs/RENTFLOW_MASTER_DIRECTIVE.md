@@ -1,0 +1,780 @@
+# RENTFLOW
+## Documento consolidado de visão, produto, modelo de negócio e arquitectura
+
+**Versão:** 2.0 — Dezembro de 2026  
+**Entidade promotora:** ALINVEST  
+**Mercado inicial:** Moçambique  
+**Estado:** Visão consolidada e decisões de produto aprovadas
+
+---
+
+# 1. Visão geral
+
+O **RentFlow** é uma plataforma digital de gestão, microgestão, controlo financeiro e protecção de negócios de aluguer de viaturas.
+
+A solução integra gestão operacional, frota, clientes, reservas, contratos, pagamentos, distribuição financeira, liquidação, controlo de riscos e inteligência de negócio numa única plataforma.
+
+O RentFlow destina-se inicialmente a:
+
+- Proprietários particulares com uma ou várias viaturas para aluguer.
+- Pequenas e médias empresas de rent-a-car.
+- Operadores de aluguer com estruturas operacionais mais desenvolvidas.
+
+O mercado inicial é Moçambique, com foco de entrada em Maputo e Matola.
+
+A proposta central é permitir que um proprietário ou operador consiga controlar o seu negócio de aluguer de viaturas, desde a aquisição e gestão de clientes até à rentabilidade de cada veículo, sem depender de processos dispersos, registos manuais ou sistemas independentes.
+
+## 1.1. Definição institucional
+
+> RentFlow é uma plataforma de gestão, microgestão e protecção de negócios de aluguer de viaturas, que integra gestão operacional, contratos, pagamentos, distribuição financeira e inteligência de negócio numa única solução digital.
+
+## 1.2. Posicionamento
+
+O RentFlow não é apenas um sistema de reservas ou de controlo de frota. É um instrumento de gestão do negócio de aluguer.
+
+A sua diferenciação assenta em quatro pilares:
+
+1. **Gestão:** frota, clientes, reservas, contratos e operações.
+2. **Mobilidade:** aplicações para locadores e locatários, complementadas por uma plataforma web.
+3. **Segurança:** identificação, legitimidade documental, evidências e gestão de ocorrências.
+4. **Finanças e inteligência:** cobranças, distribuição, liquidação, reconciliação, rentabilidade e relatórios.
+
+---
+
+# 2. Modelo de produto: três experiências integradas
+
+O RentFlow terá três interfaces distintas, partilhando um único núcleo funcional e uma única estrutura de dados.
+
+## 2.1. RentFlow Business Web — Locador
+
+É o centro de comando do negócio.
+
+Deverá permitir uma gestão aprofundada, administrativa, financeira e estratégica.
+
+Principais funcionalidades:
+
+- Dashboard executivo.
+- Gestão de viaturas e documentação.
+- Gestão de clientes.
+- Reservas e calendário de disponibilidade.
+- Gestão de extensões e cancelamentos.
+- Contratos e arquivo documental.
+- Entregas e devoluções.
+- Cobranças e pagamentos.
+- Reconciliação financeira.
+- Carteira contabilística do locador.
+- Registo de despesas.
+- Rentabilidade por viatura.
+- Relatórios e Business Intelligence.
+- Gestão de subscrições e configurações.
+
+## 2.2. RentFlow Business App — Locador
+
+É a extensão móvel da plataforma empresarial.
+
+Não deverá ser apenas uma aplicação de consulta. Deve permitir executar as principais operações do negócio fora do escritório.
+
+Funcionalidades:
+
+- Dashboard resumido.
+- Consulta da frota e disponibilidade.
+- Aprovação e acompanhamento de reservas.
+- Consulta de clientes e contratos.
+- Confirmação de entregas e devoluções.
+- Recolha de fotografias e evidências.
+- Registo de despesas.
+- Registo de ocorrências.
+- Acompanhamento de cobranças e pagamentos.
+- Consulta de valores calculados e liquidações.
+- Notificações de atrasos e riscos.
+- Indicadores financeiros essenciais.
+
+## 2.3. RentFlow Customer App — Locatário
+
+É a aplicação gratuita destinada à pessoa que aluga a viatura.
+
+Deve ser simples, intuitiva e orientada para as tarefas do aluguer.
+
+Funcionalidades:
+
+- Registo e identificação.
+- Submissão de documentos.
+- Consulta de reservas.
+- Consulta e confirmação de contratos.
+- Consulta de condições e valores.
+- Pagamentos e submissão de comprovativos.
+- Pedidos de extensão.
+- Confirmação de entrega e devolução.
+- Submissão de fotografias e evidências.
+- Notificações.
+- Histórico de alugueres.
+
+Deve ser possível iniciar o relacionamento com o locatário através de um link seguro enviado pelo locador, sem obrigar à instalação imediata da aplicação.
+
+## 2.4. Princípio de integração
+
+As três interfaces partilham:
+
+- RentFlow Core.
+- Base de dados central.
+- Regras de negócio.
+- Autenticação e permissões.
+- Motor financeiro.
+- Sistema de notificações.
+- Auditoria e histórico.
+
+Não devem existir três sistemas independentes.
+
+---
+
+# 3. Âmbito funcional
+
+O RentFlow será organizado em dez domínios funcionais.
+
+## 3.1. Identidade, utilizadores e segurança
+
+- Registo e autenticação.
+- Autenticação por telefone e outros métodos suportados.
+- Perfis de locadores e locatários.
+- Gestão de sessões.
+- Recuperação de acesso.
+- Multi-tenant.
+- Isolamento dos dados por negócio.
+- Permissões e controlo de acesso.
+- Auditoria de operações relevantes.
+
+## 3.2. Gestão de viaturas
+
+Cada viatura deverá possuir um registo próprio, contendo, conforme aplicável:
+
+- Matrícula.
+- Marca e modelo.
+- Ano.
+- VIN/chassis.
+- Fotografias.
+- Documentação.
+- Proprietário legal.
+- Autorização de representação, quando aplicável.
+- Estado operacional.
+- Disponibilidade.
+- Histórico de alugueres.
+- Histórico de despesas e ocorrências.
+
+## 3.3. Clientes, reservas e alugueres
+
+- Registo de clientes.
+- Histórico de relacionamento.
+- Criação de reservas.
+- Calendário de disponibilidade.
+- Períodos de aluguer.
+- Extensões.
+- Cancelamentos.
+- Acompanhamento de estados.
+- Associação entre locador, locatário, viatura e contrato.
+
+## 3.4. Contratos e documentação
+
+- Geração de contratos.
+- Modelos profissionais.
+- Personalização com identidade visual.
+- Associação entre viatura e locatário.
+- Condições de aluguer.
+- Arquivo documental.
+- Consulta e confirmação pelo locatário.
+- Histórico de versões e alterações.
+
+## 3.5. Entregas, devoluções e evidências
+
+- Registo da entrega.
+- Registo da devolução.
+- Fotografias.
+- Quilometragem.
+- Nível de combustível.
+- Acessórios e equipamentos.
+- Estado da viatura.
+- Data e hora.
+- Confirmação das partes.
+- Registo de divergências.
+
+A recolha de evidências deve fazer parte do processo normal de entrega e devolução.
+
+## 3.6. Pagamentos e cobranças
+
+- Cobranças de alugueres.
+- Pagamentos por M-Pesa.
+- Transferências bancárias.
+- Submissão de comprovativos.
+- Validação de pagamentos.
+- Pagamentos de garantias, quando exigidas.
+- Cobranças de extensões e adicionais.
+- Histórico financeiro por contrato.
+- Notificações de vencimento e atraso.
+
+## 3.7. Carteira contabilística do locador
+
+A carteira será um painel contabilístico que apresenta:
+
+- Valores calculados.
+- Valores por liquidar.
+- Valores em processamento.
+- Valores liquidados.
+- Valores com falhas.
+- Comissões e deduções aplicáveis.
+- Histórico de movimentos.
+
+Não deverá ser apresentada como uma carteira electrónica ou serviço de custódia de dinheiro electrónico.
+
+## 3.8. Distribuição e liquidação financeira
+
+O RentFlow terá um motor central para calcular, registar e acompanhar os valores devidos aos diferentes beneficiários.
+
+A arquitectura aprovada é o **Modelo B**, descrito na secção financeira deste documento.
+
+## 3.9. Protecção e gestão de ocorrências
+
+O produto deverá permitir registar e acompanhar riscos associados à viatura, ao cliente e à execução do contrato.
+
+O âmbito proposto para o RentFlow Vehicle Protection inclui:
+
+- Verificação documental do locatário.
+- Verificação da legitimidade da viatura.
+- Registo da propriedade ou autorização de representação.
+- Certificado digital e QR Code de consulta.
+- Registo de contratos e relações de aluguer.
+- Alertas de atrasos e situações de risco.
+- Registo de ocorrências.
+- Preservação de evidências.
+- Histórico de verificações.
+
+O QR Code não substitui documentos oficiais nem constitui prova autónoma de propriedade. As verificações externas e integrações institucionais dependerão de acordos e permissões adequadas.
+
+**Estado:** proposta estratégica de âmbito a formalizar como decisão de implementação.
+
+## 3.10. Relatórios e Business Intelligence
+
+- Receitas por período.
+- Despesas por período.
+- Rentabilidade por viatura.
+- Utilização da frota.
+- Taxa de ocupação.
+- Períodos de inactividade.
+- Cobranças em atraso.
+- Histórico dos alugueres.
+- Desempenho operacional.
+- Exportação de relatórios financeiros.
+
+---
+
+# 4. Modelo financeiro e de liquidação
+
+## 4.1. Decisão aprovada: Modelo B
+
+O modelo de liquidação do RentFlow será baseado na recepção inicial dos pagamentos no fluxo/conta de liquidação da ALINVEST, seguida do cálculo e da liquidação dos valores devidos aos locadores.
+
+O fluxo será:
+
+1. O locatário efectua o pagamento.
+2. O pagamento é recebido através do mecanismo C2B ou de outro canal suportado.
+3. Os fundos entram no fluxo/conta de liquidação da ALINVEST.
+4. O RentFlow identifica a cobrança e associa-a à reserva ou contrato.
+5. O motor financeiro calcula os valores devidos aos beneficiários.
+6. O sistema regista a distribuição.
+7. O RentFlow instrui a liquidação ao locador através de B2C, quando aplicável.
+8. O sistema confirma o resultado e executa a reconciliação.
+
+## 4.2. Separação dos três objectos financeiros
+
+A arquitectura deve distinguir três objectos:
+
+**A. Cobrança**
+
+Representa o valor que o locatário deve pagar e o pagamento efectivamente recebido.
+
+**B. Distribuição**
+
+Representa o cálculo do valor devido a cada beneficiário, de acordo com as regras comerciais e contratuais.
+
+**C. Liquidação**
+
+Representa a execução do pagamento ao beneficiário e a respectiva confirmação.
+
+Esta separação é essencial para garantir rastreabilidade, controlo e reconciliação.
+
+## 4.3. Integração M-Pesa
+
+A arquitectura deverá contemplar:
+
+- C2B para recepção de pagamentos.
+- B2C para liquidação aos locadores.
+- Referências únicas de transacção.
+- Associação entre pagamento, reserva e contrato.
+- Controlo de duplicações.
+- Confirmação de transacções.
+- Tratamento de falhas.
+- Registo de tentativas.
+- Reconciliação automática.
+- Auditoria.
+
+Os segredos e credenciais da integração devem permanecer exclusivamente no backend.
+
+## 4.4. Transferências bancárias
+
+O sistema deverá permitir pagamentos por transferência bancária.
+
+O processo será:
+
+1. O locatário recebe os dados bancários aplicáveis.
+2. Efectua a transferência.
+3. Submete o comprovativo.
+4. O sistema regista o comprovativo como pendente de validação.
+5. O locador valida os pagamentos que recebe directamente.
+6. A confirmação é associada à reserva ou contrato.
+
+A submissão de um comprovativo não significa que o pagamento esteja confirmado.
+
+A ALINVEST valida apenas pagamentos que lhe sejam devidos. Não intervém na validação de pagamentos privados entre locador e locatário.
+
+## 4.5. Estados financeiros
+
+O sistema deverá suportar estados distintos para cobranças, distribuição e liquidação.
+
+Estados de cobrança:
+
+- Por pagar.
+- Comprovativo submetido.
+- Em verificação.
+- Confirmado.
+- Rejeitado.
+- Cancelado.
+- Expirado.
+
+Estados de liquidação:
+
+- Calculado.
+- A liquidar.
+- Em processamento.
+- Liquidado.
+- Falhado.
+- Em reconciliação.
+
+Devem existir mecanismos de controlo de reprocessamento, prevenção de duplicações e registo de reversões ou reembolsos, quando suportados.
+
+## 4.6. Carteira contabilística
+
+A carteira do locador deve apresentar os movimentos e a posição financeira do negócio.
+
+Não deverá prometer disponibilidade imediata de fundos se a liquidação ainda não ocorreu.
+
+A interface deve distinguir claramente:
+
+- Valor calculado.
+- Valor a liquidar.
+- Valor em processamento.
+- Valor liquidado.
+- Valor em falha ou reconciliação.
+
+## 4.7. Remoção da taxa MP07
+
+A taxa por Cash-Out identificada como MP07 foi removida do catálogo de receitas.
+
+A funcionalidade de liquidação continua a existir.
+
+Eventuais custos cobrados pelo prestador de pagamentos não devem ser confundidos com uma taxa própria do RentFlow.
+
+## 4.8. Dependências de conformidade
+
+A aprovação do Modelo B é uma decisão de arquitectura do produto.
+
+A operação com fundos reais depende de confirmação formal da Vodacom e da validação do enquadramento regulatório aplicável, incluindo, quando necessário, consulta ao Banco de Moçambique ou a um parceiro autorizado.
+
+Devem ser confirmados:
+
+- Titularidade e natureza da conta de liquidação.
+- Admissibilidade da recepção de pagamentos de terceiros.
+- Condições de utilização do C2B.
+- Condições de utilização do B2C.
+- Pagamentos a múltiplos beneficiários.
+- Identificação dos locadores como beneficiários.
+- Requisitos de reconciliação e prestação de contas.
+
+A arquitectura não deverá ser descrita como custódia ou carteira electrónica.
+
+---
+
+# 5. Garantias e cauções
+
+A exigência de garantia será **opcional**.
+
+O locador decide, em cada reserva ou contrato, se exige uma garantia.
+
+Quando exigida:
+
+- O locador define o valor.
+- Define as condições aplicáveis.
+- O locatário visualiza as condições antes de confirmar.
+- A aceitação fica associada ao contrato.
+- O pagamento é registado.
+- Eventuais deduções são documentadas.
+- O encerramento deve registar a devolução, aplicação ou retenção do valor, conforme o contrato.
+
+A aplicação da garantia à última prestação só poderá ocorrer quando estiver expressamente acordada e for juridicamente adequada.
+
+É necessário distinguir caução reembolsável, adiantamento de renda e crédito contratual. A estrutura contratual deverá ser validada por profissional jurídico em Moçambique.
+
+---
+
+# 6. Modelo de receitas
+
+O RentFlow combina receitas transaccionais, serviços premium e licenciamento.
+
+## 6.1. Catálogo de receitas aprovado
+
+O catálogo original contém 34 componentes.
+
+Após as decisões comerciais, a situação é:
+
+| Situação | Quantidade |
+|---|---:|
+| Aprovados | 20 |
+| Rejeitados | 9 |
+| Adiados | 4 |
+| Removidos | 1 |
+| Total | 34 |
+
+Dos 20 componentes aprovados:
+
+- 13 são monetizáveis.
+- 7 passam a estar incluídos gratuitamente na licença.
+
+## 6.2. Componentes monetizáveis
+
+**Transaccionais — 5**
+
+- MP01
+- MP02
+- MP03
+- MP04
+- MP06
+
+**Serviços premium — 3**
+
+- SV01
+- SV04
+- SV05
+
+**Gestão de extensões — 1**
+
+- OP01
+
+**Licenciamento — 4**
+
+- SU01
+- SU02
+- SU03
+- SU04
+
+Os preços, percentagens, limites e incidência das comissões permanecem por definir.
+
+## 6.3. Funcionalidades gratuitas incluídas na licença
+
+As seguintes funcionalidades passam a estar incluídas nos planos:
+
+| Código | Funcionalidade |
+|---|---|
+| SV02 | Pacote de contratos profissionais |
+| SV03 | Relatório de rentabilidade por veículo |
+| SV06 | Exportação de relatórios financeiros |
+| SV07 | Gestão avançada de cobranças em atraso |
+| SV09 | Relatórios de histórico dos alugueres |
+| SV10 | Personalização de contratos com identidade visual |
+| MP08 | Reconciliação financeira avançada |
+
+Estas funcionalidades não serão cobradas individualmente.
+
+## 6.4. Componentes rejeitados
+
+- MP05 — Taxa de conveniência por pagamento.
+- SV08 — Notificações SMS adicionais.
+- OP02 — Gestão de entregas/recolhas como serviço pago.
+- OP03 — Limpeza extraordinária como serviço pago.
+- OP04 — Gestão de manutenção/reparações como serviço pago.
+- OP05 — Assistência em viagem como serviço pago.
+- OP06 — Inspecções avançadas como serviço pago.
+- OP07 — Relatório fotográfico profissional como serviço pago.
+- OP08 — Gestão de multas/ocorrências como serviço pago.
+
+A rejeição de serviços pagos não elimina funcionalidades operacionais básicas, como fotografias e inspecções de entrega e devolução.
+
+## 6.5. Componentes adiados
+
+- SU05 — Plano anual por volume transaccional.
+- SU06 — Suporte prioritário.
+- SU07 — Integrações empresariais especiais.
+- SU08 — Relatórios de desempenho premium.
+
+## 6.6. Componente removido
+
+- MP07 — Taxa por Cash-Out.
+
+Não deverá ser reintroduzido no modelo de receitas sem nova decisão expressa.
+
+---
+
+# 7. Licenciamento
+
+O modelo de referência prevê três planos:
+
+**Individual:** destinado a proprietários particulares.
+
+**Professional:** destinado a pequenas empresas de rent-a-car.
+
+**Business:** destinado a operadores de maior dimensão.
+
+Uma licença dá acesso à RentFlow Business Web e à RentFlow Business App.
+
+A RentFlow Customer App será gratuita para os locatários.
+
+A diferenciação dos planos deverá considerar:
+
+- Capacidade de gestão da frota.
+- Volume operacional.
+- Armazenamento.
+- Capacidades adicionais.
+- Profundidade de gestão e análise.
+- Necessidades empresariais.
+
+Não estão aprovados preços ou limites específicos.
+
+---
+
+# 8. Arquitectura tecnológica
+
+## 8.1. Componentes
+
+**Business Web**
+- React / Next.js.
+
+**Business App**
+- React Native / Expo.
+
+**Customer App**
+- React Native / Expo.
+
+**Backend**
+- RentFlow Core API.
+- Regras de negócio centralizadas.
+- Motor financeiro.
+- Integrações externas.
+
+**Dados e serviços**
+- Supabase.
+- PostgreSQL.
+- Supabase Auth.
+- Supabase Storage.
+- Row Level Security (RLS).
+
+## 8.2. Princípios arquitecturais
+
+- Arquitectura modular.
+- Separação entre interfaces e regras de negócio.
+- Multi-tenant.
+- Isolamento rigoroso dos dados.
+- Segurança por defeito.
+- APIs reutilizáveis.
+- Auditoria de operações financeiras e contratuais.
+- Gestão segura de documentos.
+- Sincronização entre aplicações.
+- Preparação para utilização offline em operações seleccionadas.
+- Testes automatizados.
+- Protecção de credenciais e segredos.
+
+## 8.3. Arquitectura financeira
+
+O motor financeiro deverá ser centralizado no backend.
+
+Deverá manter registos separados para:
+
+- Cobranças.
+- Distribuições.
+- Liquidações.
+- Comissões.
+- Movimentos contabilísticos.
+- Reconciliações.
+- Falhas e reprocessamentos.
+
+As interfaces não devem calcular ou alterar directamente os valores financeiros definitivos.
+
+---
+
+# 9. Roadmap de desenvolvimento
+
+O projecto será desenvolvido em sete milestones.
+
+## M1 — Fundação e RentFlow Core
+
+- Estrutura do projecto.
+- Autenticação.
+- Perfis.
+- Multi-tenant.
+- RLS.
+- Segurança.
+- Auditoria.
+- Estrutura de dados.
+- RentFlow Core API.
+- Preparação das três interfaces.
+
+## M2 — Business Web e gestão operacional
+
+- Dashboard.
+- Gestão de frota.
+- Documentação.
+- Clientes.
+- Reservas.
+- Disponibilidade.
+- Extensões.
+- Gestão operacional.
+
+## M3 — Contratos, aplicações e protecção
+
+- Contratos.
+- Modelos documentais.
+- Business App.
+- Customer App.
+- Entregas e devoluções.
+- Evidências.
+- Garantias opcionais.
+- QR e verificações essenciais.
+- Gestão de ocorrências.
+
+A Business App e a Customer App deverão ser preparadas desde M1 e desenvolvidas progressivamente, não apenas nesta fase.
+
+## M4 — Pagamentos e reconciliação
+
+- M-Pesa C2B.
+- Transferências bancárias.
+- Comprovativos.
+- Validação.
+- Cobranças.
+- Motor de cálculo.
+- Distribuição financeira.
+- Reconciliação.
+
+## M5 — Carteira contabilística e liquidação
+
+- Painel financeiro do locador.
+- Estados de liquidação.
+- M-Pesa B2C.
+- Verificação de beneficiários.
+- Processamento de pagamentos.
+- Tratamento de falhas.
+- Auditoria.
+- Reconciliação de liquidações.
+
+## M6 — Microgestão, BI e comercialização
+
+- Despesas.
+- Rentabilidade por viatura.
+- Relatórios financeiros.
+- Business Intelligence.
+- Licenciamento.
+- Planos.
+- Serviços premium.
+- Funcionalidades gratuitas incluídas.
+
+## M7 — Consolidação e lançamento
+
+- Testes integrados.
+- Testes de segurança.
+- Testes de isolamento multi-tenant.
+- Testes financeiros.
+- Optimização da experiência.
+- Validação operacional.
+- Preparação de publicação.
+- Lançamento.
+
+---
+
+# 10. Exclusões e limites do produto
+
+O RentFlow não será, na sua primeira versão:
+
+- Um marketplace público de aluguer de viaturas.
+- Uma plataforma de transporte de passageiros.
+- Um sistema de gestão de motoristas de transporte.
+- Um ERP genérico.
+- Uma carteira electrónica generalista.
+- Uma plataforma de gestão de terceiros ou convidados com contas operacionais adicionais.
+- Um sistema integrado com o INATRO.
+
+O núcleo do relacionamento operacional será o **locador ↔ locatário**.
+
+Integrações institucionais e serviços externos poderão ser avaliados futuramente, mediante acordos e validação.
+
+---
+
+# 11. Riscos e dependências estratégicas
+
+| Tema | Estado | Implicação |
+|---|---|---|
+| Modelo B de liquidação | Aprovado | Orienta a arquitectura financeira |
+| Autorização operacional do fluxo de fundos | Pendente | Necessária antes de operar com fundos reais |
+| Integração C2B/B2C | Prevista | Depende de confirmação técnica e contratual |
+| Preços e comissões | Por definir | Não implementar valores comerciais presumidos |
+| Planos e limites | Por definir | Definir antes da comercialização |
+| Contratos e garantias | Validação jurídica pendente | Rever enquadramento em Moçambique |
+| Vehicle Protection | Proposta estratégica | Formalizar âmbito antes da implementação integral |
+| Integrações institucionais | Futuras | Dependem de acordos e permissões |
+
+---
+
+# 12. Critério de conclusão do produto
+
+O RentFlow deverá ser considerado funcionalmente consolidado quando um locador conseguir:
+
+1. Registar o seu negócio.
+2. Registar e gerir viaturas.
+3. Registar clientes.
+4. Criar e acompanhar reservas.
+5. Gerar contratos.
+6. Executar entregas e devoluções com evidências.
+7. Receber e acompanhar pagamentos.
+8. Consultar a distribuição financeira.
+9. Acompanhar as liquidações.
+10. Registar despesas.
+11. Consultar a rentabilidade por viatura.
+12. Gerir o negócio pela Web e pela aplicação móvel.
+
+O locatário deverá conseguir:
+
+1. Aceder ao processo de aluguer.
+2. Submeter documentos.
+3. Consultar e aceitar contratos.
+4. Efectuar pagamentos.
+5. Acompanhar o aluguer.
+6. Pedir extensões.
+7. Confirmar entregas e devoluções.
+8. Consultar o histórico.
+
+O sistema deverá assegurar que todas as operações relevantes são rastreáveis, seguras e associadas ao respectivo negócio, cliente, viatura e contrato.
+
+---
+
+# 13. Directriz final
+
+O RentFlow deve ser desenvolvido como um **ecossistema digital integrado para a gestão profissional de negócios de aluguer de viaturas**.
+
+A prioridade não é construir funcionalidades isoladas, mas assegurar que todas as áreas operacionais, financeiras e administrativas funcionam de forma coerente.
+
+O núcleo do produto deve garantir:
+
+- Uma única fonte de dados.
+- Regras de negócio centralizadas.
+- Três experiências integradas.
+- Gestão operacional completa.
+- Distribuição e liquidação financeira rastreáveis.
+- Microgestão e inteligência de negócio.
+- Segurança e protecção documental.
+
+O Modelo B de liquidação está aprovado e integra a arquitectura-alvo. A sua operação com fundos reais permanece condicionada à validação externa aplicável.
+
+**Este documento constitui a referência consolidada de visão, produto, modelo de negócio e arquitectura do RentFlow. Todas as futuras especificações, decisões de desenvolvimento e intervenções técnicas deverão respeitar esta base, actualizando-a sempre que uma nova decisão seja formalmente aprovada.**
