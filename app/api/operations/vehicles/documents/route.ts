@@ -31,6 +31,7 @@ export async function POST(request:NextRequest) {
 }
 export async function DELETE(request:NextRequest) {
  const ctx=await getOperationsContext();if(ctx.response)return NextResponse.json({error:ctx.response.error},{status:ctx.response.status});
+ if(!["owner","admin"].includes(ctx.business!.role))return NextResponse.json({error:"Apenas proprietários e administradores podem remover documentos."},{status:403});
  const id=request.nextUrl.searchParams.get("id");if(!id)return NextResponse.json({error:"Indique o documento."},{status:400});
  const {data:doc,error}=await ctx.supabase.from("vehicle_documents").select("id,storage_path").eq("business_id",ctx.business!.id).eq("id",id).maybeSingle();
  if(error||!doc)return NextResponse.json({error:"Documento não encontrado."},{status:404});
