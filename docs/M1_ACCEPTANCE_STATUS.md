@@ -22,14 +22,14 @@ O valor global é a média simples dos sete milestones. A percentagem do M1 mant
 
 ## Evidência confirmada
 
-- Branch inspeccionada: `feat/m1-auth-core-hardening`, HEAD `0351b78e3d79a2f7b6f6ec11cbe139a4227447a3`.
+- Branch inspeccionada: `feat/m1-auth-core-hardening`, HEAD `a1032cad3528472663e542453f80feb3608de73b`.
 - Comparação GitHub: 61 commits à frente de `main`, 0 atrás; `main` não foi alterada.
 - Supabase `dgkegqtthjvnlnfmkamu`: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
 - Cinco tabelas centrais presentes: `profiles`, `businesses`, `business_memberships`, `business_settings` e `audit_events`; RLS activo e forçado nas cinco; dez políticas registadas.
 - Contrato SQL de segurança anteriormente executado no projecto remoto sem falhas. Função `public.create_business` confirmada como SECURITY INVOKER; privilégios internos inspeccionados.
 - Advisor de saúde: sem findings. Advisor de segurança: um WARN, `auth_leaked_password_protection` (protecção contra palavras-passe comprometidas desactivada). Esta configuração não foi alterada. Advisor de performance: quatro INFO de índices ainda não utilizados; não foram removidos sem evidência de carga real.
 - `package-lock.json` versionado e instalação limpa `npm ci` confirmada no workflow `50674071165` (sucesso).
-- CI M1 no commit actual, workflow run `50674627601`: sucesso em todas as etapas — `npm ci`, 8 testes unitários, 3 E2E de autenticação, TypeScript, ESLint e build de produção.
+- CI M1 no commit actual, workflow run `50674627601`: sucesso no commit `daa4a35` (documentação posterior aguarda CI) em todas as etapas — `npm ci`, 8 testes unitários, 3 E2E de autenticação, TypeScript, ESLint e build de produção.
 - Os três E2E submetem formulários e validam respostas, mas interceptam/mocam as respostas Supabase. São testes automatizados de interface/integração simulada, não prova de funcionamento com o serviço real.
 - Não houve deploy, publicação, merge em `main` nem nova migration nesta revisão.
 
@@ -51,7 +51,7 @@ O remoto tem 14 versões aplicadas e a branch contém seis ficheiros SQL corresp
 
 ## Decisão de fecho e publicação
 
-**M1 não está fechado e permanece em 60%.** O CI verde fecha apenas o critério de validação automatizada do código. Os testes reais de autenticação/email, a validação integrada do workspace e a revisão da configuração de segurança ainda não estão concluídos. A validação multi-tenant permanece adiada e explicitamente pendente.
+**M1 não está fechado e permanece em 60%.** O CI verde fecha apenas o critério de validação automatizada do código. Os testes reais de autenticação/email e a validação integrada do workspace ainda não estão concluídos. A protecção nativa contra palavras-passe comprometidas é uma limitação aceite do plano Free, fora do âmbito actual. A validação multi-tenant permanece adiada e explicitamente pendente.
 
 Não fazer merge em `main`, deploy ou publicação sem autorização e sem cumprir os critérios de aceitação aplicáveis. A directiva de não publicar antes de 100% mantém-se.
 
@@ -75,3 +75,5 @@ Não fazer merge em `main`, deploy ou publicação sem autorização e sem cumpr
 - Manter o projecto Supabase no plano Free; não propor upgrade pago para resolver o aviso de protecção nativa contra palavras-passe comprometidas.
 - Acesso à versão de produção não é critério de teste desta branch. A validação pública foi feita no deployment Preview existente, sem publicação adicional.
 - Os testes com sessão real continuam pendentes; não recolher credenciais do responsável nem declarar login real testado.
+
+- Acesso ao Preview: os testes HTTP sem sessão confirmaram que `/api/core/profile`, `/api/core/businesses` e `/api/core/active-business` devolvem HTTP 401 para chamadas anónimas. Os pedidos GET às páginas `/app` e `/app/account` foram seguidos pelo cliente HTTP até HTML de resposta; não foram contabilizados como prova de sessão autenticada.
