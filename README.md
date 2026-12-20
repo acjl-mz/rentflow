@@ -2,33 +2,33 @@
 
 Plataforma integrada para gestão, microgestão, controlo financeiro e protecção de negócios de aluguer de viaturas.
 
-## Directiva obrigatória
+## M1 — Fundação e RentFlow Core
 
-Antes de qualquer tarefa, consultar integralmente [docs/RENTFLOW_MASTER_DIRECTIVE.md](docs/RENTFLOW_MASTER_DIRECTIVE.md). As instruções permanentes para agentes estão em [AGENTS.md](AGENTS.md).
+A aplicação usa Next.js App Router, Supabase Auth com sessões SSR via `@supabase/ssr`, PostgreSQL e RLS.
 
-## Protótipo UI/UX
+### Configuração local
 
-O protótipo inicial apresenta três experiências integradas:
-- **Business Web** — centro de comando do locador, com dashboard, frota, reservas, clientes, contratos e financeiro.
-- **Business App** — experiência móvel de operação do locador.
-- **Customer App** — experiência móvel do locatário para acompanhar o aluguer.
+1. Copie `.env.example` para `.env.local`.
+2. Confirme `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` no projecto Supabase RentFlow.
+3. Instale dependências com `npm install`.
+4. Execute `npm run dev`.
 
-Os dados apresentados são exclusivamente ilustrativos. O protótipo não está ligado a autenticação, Supabase, pagamentos ou serviços reais.
+A chave publishable/anon pode ser usada no browser em conjunto com RLS. Nunca colocar chaves secret ou service_role em variáveis `NEXT_PUBLIC_*`.
 
-## Stack
+### Rotas principais
 
-- Next.js App Router
-- React
-- TypeScript
-- CSS responsivo
+- `/login` — início de sessão.
+- `/signup` — criação de conta com confirmação por email.
+- `/forgot-password` e `/reset-password` — recuperação de acesso.
+- `/app` — workspace autenticado e registo/consulta de negócios.
+- `/preview` — protótipo conceptual, com dados fictícios.
+- `/api/core/businesses` — API tenant-aware de negócios.
+- `/api/core/profile` — consulta e actualização do perfil.
 
-## Desenvolvimento local
+### Base de dados
 
-```bash
-npm install
-npm run dev
-```
+As migrations em `supabase/migrations` definem identidade, memberships, negócios, configurações, auditoria, RLS e criação transaccional de negócios. A migration `rentflow_core_audit_triggers` acrescenta auditoria automática às alterações de negócio e configuração.
 
-## Estado
+### Estado
 
-Protótipo visual inicial para validação de layout e navegação. Não representa a conclusão do M1 nem funcionalidades de produção.
+A integração de Auth e workspace está em implementação no M1. A pré-visualização não representa funcionalidades operacionais de frota, reservas, contratos ou pagamentos.
