@@ -57,9 +57,10 @@ Os nomes e a ordem constam do histórico remoto, mas não são suficientes para 
 - Não criar ficheiros SQL fictícios para preencher os oito espaços.
 - Não inserir versões artificiais na tabela de histórico.
 - Não executar `migration repair` nem alterar o histórico remoto como forma de ocultar a divergência.
-- Procurar os SQL originais nos commits, branches, artefactos de CI ou backups verificáveis.
-- Se os originais não forem recuperáveis, preparar um baseline de referência separado e documentado, validado contra o schema remoto e aprovado antes de qualquer alteração ao histórico ou ao processo de deploy.
+- Por decisão expressa do responsável do projecto, não recuperar, reconstruir ou repor as oito migrations históricas.
+- A divergência fica registada como limitação documental aceite e não bloqueia o desenvolvimento incremental.
+- Qualquer alteração futura à base de dados deve ser entregue como nova migration incremental, baseada no schema remoto actualmente existente, validada em ambiente apropriado e sem reescrever o histórico.
 
 ## Estado
 
-**Reconciliação pendente.** O schema remoto e os testes SQL de segurança já foram verificados, mas a reprodutibilidade histórica das migrations ainda não está demonstrada.
+**Limitação documental aceite — não bloqueante para o desenvolvimento.** O histórico remoto permanece intacto; as oito definições históricas não serão recuperadas nem reconstruídas. Novas alterações serão exclusivamente incrementais.
