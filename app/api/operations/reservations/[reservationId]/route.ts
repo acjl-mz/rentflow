@@ -5,7 +5,7 @@ export async function PATCH(request:NextRequest,{params}:{params:Promise<{reserv
  const ctx=await getOperationsContext();if(ctx.response)return NextResponse.json({error:ctx.response.error},{status:ctx.response.status});
  const {reservationId}=await params;let body:unknown;try{body=await request.json();}catch{return NextResponse.json({error:"Pedido inválido."},{status:400});}
  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Dados inválidos."},{status:422});
- const v=body as Record<string,unknown>,update:Record<string,unknown>={};
+ const v=body as Record<string,unknown>,const update: {status?:string;notes?:string|null;start_at?:string;end_at?:string}={};
  if(typeof v.status==="string"&&["draft","pending","confirmed","active","completed","cancelled"].includes(v.status))update.status=v.status;
  if(typeof v.notes==="string"||v.notes===null)update.notes=v.notes;
  if(typeof v.start_at==="string"&&Number.isFinite(Date.parse(v.start_at)))update.start_at=new Date(v.start_at).toISOString();
