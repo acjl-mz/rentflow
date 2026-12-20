@@ -262,6 +262,15 @@ export type Database = {
           p_name: string
         }
         Returns: string
+      },
+      decide_reservation_extension: {
+        Args: {
+          p_business_id: string
+          p_extension_id: string
+          p_status: string
+          p_decision_note?: string | null
+        }
+        Returns: Database["public"]["Tables"]["reservation_extensions"]["Row"]
       }
     }
     Enums: {
