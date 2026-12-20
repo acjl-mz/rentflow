@@ -824,3 +824,15 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 - Em cada nova sessão, depois de consultar estas regras, retomar directamente a próxima intervenção coerente ainda não concluída, sem pedir ao responsável que repita decisões já documentadas.
 - Manter a directiva e o `AGENTS.md` sincronizados. Toda alteração aprovada a estas regras deve ser registada nos dois ficheiros no mesmo conjunto de alterações.
 - A directiva permanece vigente até ser formalmente alterada por decisão explícita do responsável do projecto.
+
+
+## 14.6. Reporte obrigatório de progresso percentual do projecto e dos milestones
+
+- Em toda comunicação de estado, conclusão de intervenção, checkpoint solicitado ou resposta de acompanhamento do RentFlow, apresentar o progresso percentual global do projecto e o progresso percentual individual de cada milestone (M1 a M7).
+- Os percentuais devem reflectir trabalho efectivamente implementado e validado no repositório e nos serviços integrados. Não atribuir progresso com base apenas em planeamento, intenção, tarefas iniciadas ou código não testado.
+- Calcular o progresso de cada milestone a partir de critérios verificáveis e ponderados, incluindo, conforme aplicável: requisitos e desenho aprovados, implementação, integração, testes, segurança, documentação e validação funcional. Definir e manter critérios consistentes; não alterar pesos para inflacionar o progresso.
+- O progresso global deve resultar da agregação transparente dos milestones, respeitando o peso e o âmbito de cada milestone no roadmap. Se os pesos ainda não estiverem formalmente definidos, usar ponderação igual entre M1–M7 e identificar essa convenção, sem ocultar a metodologia.
+- Distinguir claramente percentagem de execução, percentagem validada e estado de conclusão. Um milestone só pode ser declarado 100% quando todos os seus critérios aplicáveis estiverem concluídos e validados; código existente, build bem-sucedida ou deploy, isoladamente, não bastam.
+- Quando não houver evidência suficiente para estimar uma dimensão, assinalá-la como não avaliada e não inventar um valor. Indicar brevemente a base de cálculo ou a principal pendência que impede maior precisão.
+- Manter o estado percentual actualizado após cada intervenção concluída e sempre que uma alteração material afecte o âmbito, os critérios ou a validação. Preservar coerência entre relatórios, documentação e estado real do repositório.
+- A apresentação do progresso é obrigatória, mas não substitui as regras de comunicação concisa, nem autoriza relatórios intermédios durante a execução de uma intervenção.
