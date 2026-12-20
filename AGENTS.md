@@ -33,11 +33,3 @@ Antes de qualquer prompt, sessão, tarefa, alteração de código, revisão, tes
 
 ## Continuidade
 Em cada nova sessão, consultar as directivas e avançar logo para a próxima intervenção pendente, sem relatórios iniciais e sem pedir ao responsável para repetir decisões documentadas. Manter este ficheiro sincronizado com a directiva primária.
-
-
-## Reporte obrigatório de progresso
-- Em cada comunicação de estado ou conclusão, apresentar a percentagem global de fecho do RentFlow e as percentagens individuais de M1, M2, M3, M4, M5, M6 e M7.
-- Basear os valores em evidência verificável de implementação e validação; não contar planeamento ou trabalho não testado como concluído.
-- Usar critérios ponderados e consistentes que cubram requisitos, implementação, integração, testes, segurança, documentação e validação, conforme aplicável. O progresso global é a agregação dos milestones; enquanto não houver pesos aprovados, usar ponderação igual e declarar essa convenção.
-- Distinguir execução de validação. Só declarar um milestone a 100% quando todos os critérios aplicáveis estiverem concluídos e validados. Não inventar percentagens quando faltarem evidências; assinalar a dimensão como não avaliada.
-- Actualizar os percentuais após cada intervenção concluída e manter a directiva e este ficheiro sincronizados.
