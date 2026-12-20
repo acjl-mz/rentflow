@@ -35,6 +35,14 @@ Antes de qualquer prompt, sessão, tarefa, alteração de código, revisão, tes
 Em cada nova sessão, consultar as directivas e avançar logo para a próxima intervenção pendente, sem relatórios iniciais e sem pedir ao responsável para repetir decisões documentadas. Manter este ficheiro sincronizado com a directiva primária.
 
 
+## Reclassificação formal do M1 — 20-12-2026
+
+Por decisão expressa do responsável, o M1 foi reespecificado e fechado a 100% no âmbito técnico/estrutural revisto. Não declarar como concluídos os itens transferidos:
+- M2: login real/sessão/logout; recuperação e redefinição de palavra-passe; perfil, negócio e negócio activo com sessão real; modelo e atribuição segura de super administrador.
+- M7: testes multi-tenant com sessões independentes e contas reais.
+M2 deve validar identidade e workspace antes de dar por concluída a experiência operacional. M7 deve validar isolamento multi-tenant. A transferência não equivale a conclusão funcional, não altera o estado das entregas pendentes e não autoriza merge ou deploy.
+O estado e a média global devem seguir `docs/M1_ACCEPTANCE_STATUS.md` e a directiva principal.
+
 ## Estado e validação do projecto
 
 - Em cada comunicação de conclusão, apresentar o percentual de fecho global e os percentuais individuais de M1 a M7. O cálculo global é a média simples dos sete milestones, salvo decisão formal diferente.
