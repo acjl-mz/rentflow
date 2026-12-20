@@ -11,24 +11,59 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("login form is available and rejects unsafe redirect target", async ({ page }) => {
+test("login submits credentials and displays a safe authentication error", async ({ page }) => {
+  let submitted = false;
+  await page.route("https://example.supabase.co/auth/v1/token**", async (route) => {
+    submitted = true;
+    await route.fulfill({
+      status: 400,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "Invalid login credentials" }),
+    });
+  });
+
   await page.goto("/login?next=https://attacker.example");
-  await expect(page.getByRole("heading", { name: "Entre no seu RentFlow." })).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
-  await expect(page.getByLabel("Palavra-passe")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Entrar" })).toBeEnabled();
+  await page.getByLabel("Email").fill("client@example.com");
+  await page.getByLabel("Palavra-passe").fill("incorrect-password");
+  await page.getByRole("button", { name: "Entrar" }).click();
+
+  await expect(page.getByRole("alert")).toHaveText("Email ou palavra-passe incorrectos.");
+  expect(submitted).toBe(true);
+  await expect(page).toHaveURL(/next=https%3A%2F%2Fattacker\.example/);
 });
 
-test("signup form requests name, email and password", async ({ page }) => {
+test("signup submits details and maps duplicate-account errors", async ({ page }) => {
+  let submitted = false;
+  await page.route("https://example.supabase.co/auth/v1/signup", async (route) => {
+    submitted = true;
+    await route.fulfill({
+      status: 422,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "User already registered" }),
+    });
+  });
+
   await page.goto("/signup");
-  await expect(page.getByRole("heading", { name: "Crie a sua conta." })).toBeVisible();
-  await expect(page.getByLabel("Nome completo")).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
-  await expect(page.getByLabel("Palavra-passe")).toBeVisible();
+  await page.getByLabel("Nome completo").fill("Cliente de Teste");
+  await page.getByLabel("Email").fill("client@example.com");
+  await page.getByLabel("Palavra-passe").fill("StrongTestPass123!");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+
+  await expect(page.getByRole("alert")).toHaveText("Este email já tem uma conta. Inicie sessão ou recupere a palavra-passe.");
+  expect(submitted).toBe(true);
 });
 
-test("forgot-password form does not reveal account existence", async ({ page }) => {
+test("forgot-password submits request with a non-enumerating confirmation", async ({ page }) => {
+  let submitted = false;
+  await page.route("https://example.supabase.co/auth/v1/recover", async (route) => {
+    submitted = true;
+    await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+  });
+
   await page.goto("/forgot-password");
-  await expect(page.getByRole("heading", { name: "Recupere o acesso." })).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
+  await page.getByLabel("Email").fill("client@example.com");
+  await page.getByRole("button", { name: "Enviar link" }).click();
+
+  await expect(page.getByRole("status")).toHaveText("Se existir uma conta associada, receberá instruções de recuperação.");
+  expect(submitted).toBe(true);
 });
