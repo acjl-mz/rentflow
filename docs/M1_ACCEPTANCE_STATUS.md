@@ -1,79 +1,70 @@
-# RentFlow — Estado de aceitação do M1
+# RentFlow — Estado de aceitação e fecho do M1
 
-**Última revisão:** 20 de Dezembro de 2026, após CI do commit `daa4a357073e3be8b61a33d27ac682b31613c067`  
+**Revisão:** 20 de Dezembro de 2026  
 **Branch de trabalho:** `feat/m1-auth-core-hardening`  
-**Comparação com main:** 63 commits à frente, 0 atrás  
-**Projecto Supabase:** `dgkegqtthjvnlnfmkamu`
+**HEAD de referência antes desta actualização:** `881ac2fbabbff14246d194ced1cea9eadcb2be66`  
+**Decisão:** âmbito do M1 revisto por instrução expressa do responsável.
 
-## Estado percentual
+## Estado percentual após reespecificação
 
 | Milestone | Fecho | Estado |
 |---|---:|---|
-| M1 — Fundação e RentFlow Core | 60% | Em desenvolvimento — não fechado |
-| M2 — Business Web e gestão operacional | 0% | Por iniciar |
+| M1 — Fundação e RentFlow Core | **100%** | **Fechado no âmbito revisto** |
+| M2 — Business Web, identidade integrada e gestão operacional | 0% | Por iniciar; recebe entregas transferidas do M1 |
 | M3 — Contratos, aplicações e protecção | 0% | Por iniciar |
 | M4 — Pagamentos e reconciliação | 0% | Por iniciar |
 | M5 — Carteira contabilística e liquidação | 0% | Por iniciar |
 | M6 — Microgestão, BI e comercialização | 0% | Por iniciar |
-| M7 — Consolidação e lançamento | 0% | Por iniciar |
-| **RentFlow global** | **8,6%** | **Em desenvolvimento** |
+| M7 — Consolidação e lançamento | 0% | Por iniciar; recebe testes multi-tenant transferidos |
+| **RentFlow global** | **14,3%** | **Em desenvolvimento** |
 
-O valor global é a média simples dos sete milestones. A percentagem do M1 mantém-se em 60%: a aprovação do CI fecha a validação automatizada do código, mas não substitui os testes integrados com Supabase real nem os critérios de aceitação ainda pendentes. A confirmação de email foi retirada do âmbito actual por decisão do responsável. A política local de palavras-passe fortes e o bloqueio local de palavras-passe comuns também foram excluídos do âmbito. A limitação nativa de verificação de palavras-passe comprometidas no plano Free fica registada, sem upgrade nem alteração de configuração. A validação multi-tenant com sessões reais foi expressamente adiada para fase avançada e não será reportada como aprovada.
+O global é a média simples dos sete milestones: (100 + 0 + 0 + 0 + 0 + 0 + 0) / 7 = 14,3%. A alteração de 8,6% para 14,3% resulta exclusivamente da revisão formal do âmbito e do fecho do M1; não representa a conclusão das funcionalidades transferidas.
 
-## Evidência confirmada
+## Âmbito considerado concluído no M1
 
-- Branch inspeccionada: `feat/m1-auth-core-hardening`, HEAD `a1032cad3528472663e542453f80feb3608de73b`.
-- Comparação GitHub: 61 commits à frente de `main`, 0 atrás; `main` não foi alterada.
-- Supabase `dgkegqtthjvnlnfmkamu`: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
-- Cinco tabelas centrais presentes: `profiles`, `businesses`, `business_memberships`, `business_settings` e `audit_events`; RLS activo e forçado nas cinco; dez políticas registadas.
-- Contrato SQL de segurança anteriormente executado no projecto remoto sem falhas. Função `public.create_business` confirmada como SECURITY INVOKER; privilégios internos inspeccionados.
-- Advisor de saúde: sem findings. Advisor de segurança: um WARN, `auth_leaked_password_protection` (protecção contra palavras-passe comprometidas desactivada). Esta configuração não foi alterada. Advisor de performance: quatro INFO de índices ainda não utilizados; não foram removidos sem evidência de carga real.
-- `package-lock.json` versionado e instalação limpa `npm ci` confirmada no workflow `50674071165` (sucesso).
-- CI M1 no commit actual, workflow run `50674627601`: sucesso no commit `daa4a35` (documentação posterior aguarda CI) em todas as etapas — `npm ci`, 8 testes unitários, 3 E2E de autenticação, TypeScript, ESLint e build de produção.
-- Os três E2E submetem formulários e validam respostas, mas interceptam/mocam as respostas Supabase. São testes automatizados de interface/integração simulada, não prova de funcionamento com o serviço real.
-- Não houve deploy, publicação, merge em `main` nem nova migration nesta revisão.
+- Estrutura do projecto e branch de trabalho.
+- Schema central inicial: perfis, negócios, memberships, configurações e auditoria.
+- RLS activo e forçado nas cinco tabelas centrais, com políticas registadas.
+- Triggers centrais de criação de perfil e bootstrap do negócio.
+- RentFlow Core API com protecção de pedidos anónimos.
+- Preparação estrutural das interfaces.
+- Lockfile e instalação determinística com `npm ci`.
+- CI automatizado aprovado, incluindo testes unitários, E2E simulados, TypeScript, ESLint e build de produção.
+- Limitações documentais do histórico de migrations aceites e registadas, sem reconstrução ou alteração do histórico remoto.
 
-## Critérios ainda por fechar
+## Trabalho transferido — não concluído
 
-1. Executar e documentar login real, sessão, recuperação e redefinição com a configuração Supabase Auth. A entrega real do email e o uso do link dependem de acesso à caixa de correio; não foram simulados como sucesso.
-2. Validar a aplicação integrada com sessão real: perfil, workspace, listagem/criação de negócio e persistência do negócio activo. Os endpoints protegidos foram verificados sem sessão e devolveram HTTP 401; isso valida a barreira anónima, não a operação autenticada.
-3. Confirmar com evidência a atribuição e aplicação de permissões de super administrador. O utilizador indicado está criado, mas a leitura de `raw_app_meta_data` não revelou `role` e a tabela `profiles` não tem campo de função global. Não atribuir privilégios por inferência.
-4. Manter os avisos INFO de índices sob observação até existir tráfego representativo; não remover índices apenas por estarem sem utilização observada.
-5. Testes funcionais multi-tenant com sessões independentes ficam adiados para fase avançada, por decisão do responsável. Não podem ser marcados como aprovados nem usados para declarar isolamento validado.
-
-## Validação multi-tenant adiada
-
-Quando retomada, deve cobrir acesso ao próprio negócio, negação de acesso cruzado por ID/API, membership revogada, settings, auditoria, troca de negócio activo, logout/login e acesso sem membership activa. Não criar utilizadores artificiais nem recolher/armazenar palavras-passe. A ausência destes testes é uma pendência declarada, não uma aprovação implícita.
-
-## Histórico de migrations
-
-O remoto tem 14 versões aplicadas e a branch contém seis ficheiros SQL correspondentes. A divergência das oito definições históricas foi aceite como limitação documental não bloqueante. Por decisão expressa, não recuperar, reconstruir, repor nem inventar essas migrations. O histórico remoto permanece intacto. Alterações futuras à base de dados serão exclusivamente incrementais, baseadas no schema remoto actual e devidamente validadas.
-
-## Decisão de fecho e publicação
-
-**M1 não está fechado e permanece em 60%.** O CI verde fecha apenas o critério de validação automatizada do código. Os testes reais de autenticação/email e a validação integrada do workspace ainda não estão concluídos. A protecção nativa contra palavras-passe comprometidas é uma limitação aceite do plano Free, fora do âmbito actual. A validação multi-tenant permanece adiada e explicitamente pendente.
-
-Não fazer merge em `main`, deploy ou publicação sem autorização e sem cumprir os critérios de aceitação aplicáveis. A directiva de não publicar antes de 100% mantém-se.
-
-## Registo de trabalho — revisão de 20-12-2026
-
-| Actividade | Estado | Evidência / próximo passo |
+| Entrega pendente | Novo destino | Condição de fecho |
 |---|---|---|
-| Lockfile e instalação determinística | Concluído | Workflow `50674071165` — success |
-| Unit tests, E2E simulados, TypeScript, ESLint e build | Concluído | Workflow `50674071091` — success, HEAD `daa4a35` |
-| Login e recuperação com Supabase/email reais | Pendente | Necessita sessão real e confirmação de entrega do link; confirmação de email excluída |
-| Integração real perfil/workspace/negócio activo | Pendente | Executar em ambiente de teste autenticado |
-| Protecção nativa contra palavras-passe comprometidas | Limitação aceite do plano Free | Sem upgrade ou mudança de configuração; fora do âmbito de fecho actual |
-| Testes multi-tenant com sessões independentes | Adiado | Retomar em fase avançada |
-| Merge / deploy / publicação | Não iniciado | Não autorizado; regra de 100% mantém-se |
+| Login real, sessão e logout com Supabase Auth | M2 | Fluxo autenticado testado com conta real |
+| Recuperação e redefinição de palavra-passe | M2 | Pedido, entrega do link, redefinição e novo login validados; não recolher credenciais |
+| Perfil, criação/listagem de negócio e negócio activo com sessão real | M2 | Operações autenticadas e persistência verificadas |
+| Modelo global e atribuição segura de super administrador | M2 | Autoridade global definida, atribuída por mecanismo seguro e validada no servidor |
+| Isolamento multi-tenant com sessões independentes | M7 | Testes com contas reais, incluindo acesso próprio/cruzado, membership revogada e troca de negócio |
 
+M2 deverá tratar a autenticação e o workspace como pré-requisitos funcionais antes de considerar concluída a experiência operacional da Business Web. M7 deverá validar o isolamento multi-tenant de ponta a ponta. Os itens transferidos não são considerados concluídos nem adicionam percentagem aos milestones de destino.
 
-## Decisões posteriores incorporadas — 20-12-2026
+## Evidência técnica disponível no fecho do M1
 
-- Confirmação de email excluída do âmbito de aceitação actual, por instrução expressa.
-- Não implementar nem contabilizar como pendentes políticas locais de palavra-passe forte ou bloqueio de palavras-passe comuns.
-- Manter o projecto Supabase no plano Free; não propor upgrade pago para resolver o aviso de protecção nativa contra palavras-passe comprometidas.
-- Acesso à versão de produção não é critério de teste desta branch. A validação pública foi feita no deployment Preview existente, sem publicação adicional.
-- Os testes com sessão real continuam pendentes; não recolher credenciais do responsável nem declarar login real testado.
+- Supabase `dgkegqtthjvnlnfmkamu` estava ACTIVE_HEALTHY na última inspecção; cinco tabelas centrais com RLS activo e forçado.
+- Os endpoints centrais protegidos devolveram HTTP 401 em pedidos sem sessão. Isto comprova a barreira anónima, não operações autenticadas.
+- CI no commit `881ac2fbabbff14246d194ced1cea9eadcb2be66`, workflow run `50676807244`: sucesso.
+- O CI cobre `npm ci`, 8 testes unitários, 3 E2E de autenticação simulados, TypeScript, ESLint e build de produção.
+- Os E2E interceptam respostas Supabase; não comprovam login real, entrega de email ou sessão real.
+- Nenhum deploy, publicação ou merge em `main` foi executado nesta revisão.
+- As oito definições históricas de migrations continuam ausentes da branch; a limitação documental foi aceite e o histórico remoto não foi alterado.
 
-- Acesso ao Preview: os testes HTTP sem sessão confirmaram que `/api/core/profile`, `/api/core/businesses` e `/api/core/active-business` devolvem HTTP 401 para chamadas anónimas. Os pedidos GET às páginas `/app` e `/app/account` foram seguidos pelo cliente HTTP até HTML de resposta; não foram contabilizados como prova de sessão autenticada.
+## Exclusões e decisões preservadas
+
+- Confirmação de email excluída do âmbito actual.
+- Sem política local de palavra-passe forte ou bloqueio local de palavras-passe comuns.
+- Supabase permanece no plano Free; não será proposto upgrade pago para protecção nativa contra palavras-passe comprometidas.
+- Não recolher credenciais.
+- Não alterar schema ou Auth remoto sem autorização expressa.
+- Não fazer merge em `main` nem deploy sem autorização individual. O fecho do M1 não constitui autorização de publicação.
+
+## Registo de decisão
+
+Em 20-12-2026, o responsável determinou que os 40% pendentes do M1 fossem transferidos para milestones posteriores e que o M1 fosse fechado. A reclassificação foi documentada sem apagar pendências nem converter validações por executar em resultados aprovados.
+
+**Resultado:** M1 fechado a 100% no âmbito revisto. As entregas funcionais transferidas continuam pendentes e devem ser executadas e validadas nos milestones de destino.
