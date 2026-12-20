@@ -38,7 +38,7 @@ test("login submits credentials and displays a mapped authentication error", asy
   expect(submitted).toBe(true);
 });
 
-test("signup submits details and maps duplicate-account errors", async ({ page }) => {
+test("signup submits details and does not reveal duplicate-account status", async ({ page }) => {
   let submitted = false;
   page.on("request", (request) => {
     if (new URL(request.url()).pathname.endsWith("/auth/v1/signup")) submitted = true;
@@ -50,7 +50,7 @@ test("signup submits details and maps duplicate-account errors", async ({ page }
   await page.getByLabel("Palavra-passe").fill("StrongTestPass123!");
   await page.getByRole("button", { name: "Criar conta" }).click();
 
-  await expect(page.locator(".auth-error")).toHaveText("Este email já tem uma conta. Inicie sessão ou recupere a palavra-passe.");
+  await expect(page.locator(".auth-error")).toHaveText("Se este endereço puder ser utilizado, receberá instruções por email.");
   expect(submitted).toBe(true);
 });
 
