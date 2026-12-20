@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type Business = {
@@ -22,7 +22,7 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState("");
 
-  async function selectBusiness(businessId: string) {
+  const selectBusiness = useCallback(async (businessId: string) => {
     setError("");
     try {
       const response = await fetch("/api/core/active-business", {
@@ -37,9 +37,9 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Erro de comunicação.");
     }
-  }
+  }, [router]);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -70,9 +70,9 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [selectBusiness]);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
