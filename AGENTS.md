@@ -16,12 +16,14 @@ Antes de qualquer prompt, sessão, tarefa, alteração de código, revisão, tes
 10. Não enviar relatórios intermédios, progresso parcial ou pedidos de aprovação para etapas internas. Concluir a intervenção antes de comunicar; no final, apresentar apenas conclusão concisa e pedido de aprovação da próxima intervenção, quando aplicável.
 
 ## Proibição de deploy sem autorização individual
-- É proibido iniciar, criar, promover, publicar, atribuir alias ou executar qualquer deploy Vercel (produção, preview ou outro) sem autorização explícita, prévia e inequívoca do responsável.
-- Aprovação de código, commits, intervenção ou testes não é autorização de deploy.
+- Regra normal: só propor/executar deploy quando o milestone estiver a 100% (implementação, integração, testes e validação concluídos). Não propor nem executar por iniciativa própria deploy de milestone incompleto.
+- Excepção: uma ordem expressa e inequívoca do responsável pode autorizar deploy de milestone ainda incompleto; essa excepção não altera a directiva.
+- Em qualquer cenário, cada deploy exige autorização prévia, explícita e inequívoca. Aprovação de código, commits, intervenção ou testes não é autorização de deploy.
 - Cada autorização explícita permite apenas um deploy que alcance sucesso/READY. Depois desse sucesso, a autorização fica consumida e qualquer novo deploy exige nova autorização explícita.
 - Se o deploy falhar antes de sucesso, não se presume autorização para nova tentativa; pedir nova autorização antes de repetir, salvo autorização adicional expressa.
 - Uma autorização pontual nunca revoga, suspende ou altera esta directiva, nem autoriza deploys futuros. Só uma decisão expressa destinada especificamente a alterar esta regra pode fazê-lo.
-- Evitar/desactivar auto-deploy, deploy hooks ou publicação automática por Git/API/CLI se puderem causar deploy sem autorização individual.
+- Não modificar as configurações da conta/projecto Vercel para bloquear a integração Git ou auto-deploy; cumprir a autorização individual sem impor limitações técnicas.
+- Não alterar configurações Vercel para bloquear integração Git, auto-deploy ou deploy hooks. O agente deve respeitar a autorização individual sem impor limitações técnicas à conta.
 - Alterações e commits no GitHub, testes locais e validações sem publicação são permitidos.
 
 ## Hierarquia e conflitos

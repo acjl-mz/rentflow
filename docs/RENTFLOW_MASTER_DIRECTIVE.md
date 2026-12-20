@@ -790,17 +790,18 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 - Após a consulta, avançar directamente para a intervenção técnica compatível com o pedido e com o roadmap. Não apresentar relatórios, resumos, diagnósticos introdutórios ou recapitulações iniciais ao responsável do projecto.
 - Se faltar uma decisão essencial ou existir conflito material que impeça uma execução segura, colocar apenas a pergunta de aprovação/clarificação estritamente necessária; não preencher lacunas com suposições.
 
-## 14.2. Autorização de deploy Vercel — controlo explícito e unitário
+## 14.2. Autorização de deploy Vercel — maturidade e controlo unitário
 
-- É expressamente proibido criar, iniciar, promover, atribuir alias, publicar ou executar qualquer deploy no Vercel sem autorização explícita, prévia e inequívoca do responsável do projecto.
-- Esta proibição aplica-se a deploys de produção, preview, staging, deployments automáticos iniciados por ferramentas/agentes, CLI, API, integração Git e qualquer outro mecanismo de publicação.
-- A autorização para deploy deve ser solicitada separadamente depois de a intervenção de código estar concluída e validada. A aprovação de uma intervenção, de alterações no GitHub, de uma build local ou de uma tarefa técnica não constitui autorização de deploy.
-- Cada autorização explícita concede permissão para **um único deploy que alcance estado de sucesso/READY**. Não constitui autorização permanente, recorrente, geral, nem autorização para deploys futuros.
-- A autorização é consumida quando um deploy autorizado alcança sucesso. Depois desse sucesso, qualquer novo deploy exige nova autorização explícita, mesmo que seja para publicar alterações pequenas, corrigir um defeito, actualizar documentação ou republicar o mesmo código.
-- Se um deploy autorizado falhar antes de alcançar sucesso, essa autorização não se converte em autorização permanente: qualquer nova tentativa deve ser submetida novamente à aprovação explícita, salvo se o responsável tiver autorizado inequivocamente uma tentativa adicional.
-- Nenhuma alteração desta secção, nem a sua suspensão, revogação ou substituição, pode ser inferida de uma autorização pontual de deploy. Só uma decisão posterior, explícita e inequívoca do responsável, destinada especificamente a alterar esta directiva, poderá modificar esta regra.
-- Os deploy hooks, auto-deploy por Git e mecanismos equivalentes devem permanecer desactivados ou controlados de modo a impedir publicações sem autorização individual. Se não for possível garantir esse controlo, não ligar o mecanismo automático.
-- É permitido editar, testar, validar e fazer commits no repositório sem deploy, desde que não se inicie publicação no Vercel.
+- A regra normal de publicação é concluir integralmente o milestone correspondente antes de propor ou executar o deploy. Um milestone só está a 100% quando a implementação, integração entre componentes, testes pertinentes e validação funcional e técnica estiverem concluídos; uma interface visual, módulo isolado ou build bem-sucedida não constitui conclusão.
+- Não propor nem executar, por iniciativa própria, deploy de um milestone abaixo de 100%.
+- Excepção expressa do responsável: o responsável pode ordenar inequivocamente a publicação de um milestone ainda aberto, incompleto ou em fase intermédia. Essa ordem prevalece sobre a regra normal de maturidade e autoriza apenas o deploy expressamente solicitado, sem alterar nem revogar esta directiva.
+- Em qualquer cenário — milestone concluído ou excepção expressamente ordenada — é obrigatória autorização prévia, explícita e inequívoca para cada deploy.
+- A autorização aplica-se a um único deploy e apenas fica consumida quando esse deploy alcança estado de sucesso/READY. Não é autorização permanente, recorrente ou extensível a publicações futuras.
+- Se um deploy autorizado falhar antes de alcançar sucesso, não se presume autorização para nova tentativa. É necessária nova autorização explícita, salvo se o responsável tiver autorizado inequivocamente uma tentativa adicional.
+- Aprovação de código, commits, intervenção, milestone ou testes não constitui, por si só, autorização de deploy.
+- Uma autorização pontual nunca altera, suspende ou revoga esta directiva. Só uma decisão posterior, explícita e especificamente destinada a alterar a regra poderá fazê-lo.
+- Não alterar configurações da conta ou do projecto Vercel para bloquear a integração Git, auto-deploy, deploy hooks ou mecanismos equivalentes. A gestão e o respeito pela autorização de publicação são responsabilidade do agente, não devendo ser impostas limitações técnicas à conta.
+- É permitido editar, testar, validar e fazer commits no repositório sem autorização de deploy, desde que não seja iniciada uma publicação no Vercel.
 
 ## 14.3. Padrão obrigatório de intervenção técnica
 
