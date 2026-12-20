@@ -15,7 +15,7 @@
 | M4 — Pagamentos e reconciliação | 0% | Por iniciar |
 | M5 — Carteira contabilística e liquidação | 0% | Por iniciar |
 | M6 — Microgestão, BI e comercialização | 0% | Por iniciar |
-| M7 — Consolidação e lançamento | 0% | Por iniciar; recebe testes multi-tenant transferidos |
+| M7 — Consolidação e lançamento | 0% | Por iniciar; recebe integralmente os 40% transferidos do M1 |
 | **RentFlow global** | **14,3%** | **Em desenvolvimento** |
 
 O global é a média simples dos sete milestones: (100 + 0 + 0 + 0 + 0 + 0 + 0) / 7 = 14,3%. A alteração de 8,6% para 14,3% resulta exclusivamente da revisão formal do âmbito e do fecho do M1; não representa a conclusão das funcionalidades transferidas.
