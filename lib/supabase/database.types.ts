@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      vehicles: {
+        Row: { id:string; business_id:string; registration_number:string; make:string; model:string; model_year:number|null; vin:string|null; color:string|null; category:string|null; status:string; daily_rate:number; currency_code:string; notes:string|null; created_by:string; created_at:string; updated_at:string; archived_at:string|null }
+        Insert: { id?:string; business_id:string; registration_number:string; make:string; model:string; model_year?:number|null; vin?:string|null; color?:string|null; category?:string|null; status?:string; daily_rate?:number; currency_code?:string; notes?:string|null; created_by:string; created_at?:string; updated_at?:string; archived_at?:string|null }
+        Update: Partial<Database["public"]["Tables"]["vehicles"]["Insert"]>
+        Relationships: []
+      }
+      vehicle_documents: {
+        Row: { id:string; business_id:string; vehicle_id:string; document_type:string; original_filename:string; storage_path:string; mime_type:string; byte_size:number; issued_at:string|null; expires_at:string|null; notes:string|null; created_by:string; created_at:string; updated_at:string }
+        Insert: { id?:string; business_id:string; vehicle_id:string; document_type:string; original_filename:string; storage_path:string; mime_type:string; byte_size:number; issued_at?:string|null; expires_at?:string|null; notes?:string|null; created_by:string; created_at?:string; updated_at?:string }
+        Update: Partial<Database["public"]["Tables"]["vehicle_documents"]["Insert"]>
+        Relationships: []
+      }
+      customers: {
+        Row: { id:string; business_id:string; full_name:string; phone:string|null; email:string|null; identity_document_type:string|null; identity_document_number:string|null; address:string|null; notes:string|null; status:string; created_by:string; created_at:string; updated_at:string; archived_at:string|null }
+        Insert: { id?:string; business_id:string; full_name:string; phone?:string|null; email?:string|null; identity_document_type?:string|null; identity_document_number?:string|null; address?:string|null; notes?:string|null; status?:string; created_by:string; created_at?:string; updated_at?:string; archived_at?:string|null }
+        Update: Partial<Database["public"]["Tables"]["customers"]["Insert"]>
+        Relationships: []
+      }
+      reservations: {
+        Row: { id:string; business_id:string; vehicle_id:string; customer_id:string; start_at:string; end_at:string; status:string; daily_rate:number; total_amount:number; currency_code:string; notes:string|null; created_by:string; created_at:string; updated_at:string }
+        Insert: { id?:string; business_id:string; vehicle_id:string; customer_id:string; start_at:string; end_at:string; status?:string; daily_rate:number; total_amount:number; currency_code?:string; notes?:string|null; created_by:string; created_at?:string; updated_at?:string }
+        Update: Partial<Database["public"]["Tables"]["reservations"]["Insert"]>
+        Relationships: []
+      }
+      reservation_extensions: {
+        Row: { id:string; business_id:string; reservation_id:string; requested_end_at:string; status:string; reason:string|null; decision_note:string|null; requested_by:string; decided_by:string|null; decided_at:string|null; created_at:string; updated_at:string }
+        Insert: { id?:string; business_id:string; reservation_id:string; requested_end_at:string; status?:string; reason?:string|null; decision_note?:string|null; requested_by:string; decided_by?:string|null; decided_at?:string|null; created_at?:string; updated_at?:string }
+        Update: Partial<Database["public"]["Tables"]["reservation_extensions"]["Insert"]>
+        Relationships: []
+      }
       audit_events: {
         Row: {
           action: string
