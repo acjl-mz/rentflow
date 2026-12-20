@@ -64,3 +64,18 @@
 .ops-loading{padding:32px;text-align:center;color:#82909b;font-size:11px}
 @media(max-width:850px){.ops-columns{grid-template-columns:1fr}.ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.ops-shell{padding:25px 14px 45px}.ops-heading{align-items:flex-start}.ops-heading h1{font-size:24px}.ops-refresh{padding:9px}.ops-metrics{gap:8px}.ops-metrics article{padding:13px}.ops-metrics strong{font-size:23px}.ops-form-row{grid-template-columns:1fr}.app-header nav{display:flex;flex-wrap:wrap}.app-header nav a{font-size:10px}}
+
+.fleet-tools{padding:14px 10px;background:#f8f9f9;border:1px solid #e8ecee;border-radius:7px}
+.fleet-tools-head{display:flex;justify-content:space-between;align-items:center}
+.fleet-tools-head button,.fleet-doc-list button,.fleet-doc-list a{border:1px solid #dfe5e8;background:white;border-radius:5px;padding:7px 10px;color:#42596a;font-size:10px;text-decoration:none}
+.fleet-tools-head span{font-size:9px;color:#8b7652;font-weight:700}
+.fleet-edit{padding:12px 0}
+.ops-form-label textarea{min-height:70px;padding:8px;border:1px solid #e1e6e9;border-radius:6px;font:11px 'DM Sans'}
+.fleet-docs{border-top:1px solid #e4e9eb;margin-top:14px;padding-top:14px}
+.fleet-docs h3{font:800 12px Manrope;color:var(--navy);margin:0}
+.fleet-doc-list{list-style:none;padding:0;margin:12px 0 0}
+.fleet-doc-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e8ecee}
+.fleet-doc-list li b,.fleet-doc-list li small{display:block}
+.fleet-doc-list li b{font-size:10px;color:#43596a}
+.fleet-doc-list li small{font-size:9px;color:#8c989f;margin-top:3px}
+.fleet-doc-list li>div:last-child{display:flex;gap:5px}
