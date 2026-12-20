@@ -1,14 +1,15 @@
 # RentFlow — Estado de aceitação do M1
 
-**Última revisão:** 20 de Dezembro de 2026 (actualização após CI e reforço dos testes E2E)  
+**Última revisão:** 20 de Dezembro de 2026, após CI do commit `0351b78e3d79a2f7b6f6ec11cbe139a4227447a3`  
 **Branch de trabalho:** `feat/m1-auth-core-hardening`  
+**Comparação com main:** 61 commits à frente, 0 atrás  
 **Projecto Supabase:** `dgkegqtthjvnlnfmkamu`
 
 ## Estado percentual
 
 | Milestone | Fecho | Estado |
 |---|---:|---|
-| M1 — Fundação e RentFlow Core | 60% | Em desenvolvimento |
+| M1 — Fundação e RentFlow Core | 60% | Em desenvolvimento — não fechado |
 | M2 — Business Web e gestão operacional | 0% | Por iniciar |
 | M3 — Contratos, aplicações e protecção | 0% | Por iniciar |
 | M4 — Pagamentos e reconciliação | 0% | Por iniciar |
@@ -17,45 +18,51 @@
 | M7 — Consolidação e lançamento | 0% | Por iniciar |
 | **RentFlow global** | **8,6%** | **Em desenvolvimento** |
 
-O valor global corresponde à média simples dos sete milestones. O M1 mantém-se em 60% até à conclusão dos itens técnicos que podem ser validados nesta fase. A validação multi-tenant com sessões reais fica expressamente adiada para uma fase avançada, conforme decisão do responsável, e não bloqueia a continuação dos restantes trabalhos do M1. O teste continuará identificado como pendente e não será reportado como aprovado.
+O valor global é a média simples dos sete milestones. A percentagem do M1 mantém-se em 60%: a aprovação do CI fecha a validação automatizada do código, mas não substitui os testes integrados com Supabase real nem os critérios de aceitação ainda pendentes. A validação multi-tenant com sessões reais foi expressamente adiada para fase avançada e não será reportada como aprovada.
 
-## Evidência técnica confirmada nesta revisão
+## Evidência confirmada
 
-- Projecto Supabase `dgkegqtthjvnlnfmkamu` activo e saudável, PostgreSQL 17.12.
-- Cinco tabelas centrais presentes: `profiles`, `businesses`, `business_memberships`, `business_settings` e `audit_events`.
-- RLS activo e forçado nas cinco tabelas; dez políticas registadas.
-- Contrato SQL de segurança `supabase/tests/rentflow_core_security_contract.sql` executado no projecto remoto sem falhas.
-- Função `public.create_business` confirmada como SECURITY INVOKER; execução autorizada a `authenticated` e negada a `anon`.
-- Funções internas SECURITY DEFINER observadas no schema `private` com `search_path=pg_catalog`; privilégios de execução inspeccionados.
-- Advisor de segurança e advisor de saúde sem findings. O advisor de performance apresenta apenas avisos informativos de índices ainda não utilizados num ambiente sem tráfego representativo.
-- Três contas indicadas para os testes foram encontradas em Supabase Auth, confirmadas por email e com perfil associado. A existência das contas não prova, por si só, o isolamento multi-tenant.
-- Lockfile `package-lock.json` versionado na branch; workflow dedicado confirmou geração e `npm ci` com sucesso (run `50672320471`).
-- CI GitHub Actions no commit `c950e8d97df9816dc85c600185b9b76f8ad72ce8` concluído com sucesso (run `50672677584`): `npm ci`, 8 testes unitários, 3 E2E iniciais, TypeScript, ESLint e build de produção.
-- Os testes E2E foram posteriormente reforçados para submeter formulários e verificar respostas simuladas de login, registo e recuperação. A validação desse reforço está em execução; não é ainda contabilizada como aprovada.
-- A branch de M1 está 35 commits à frente de `main`, sem divergência; ainda não existe Pull Request aberto. A contagem será actualizada após as próximas integrações.
+- Branch inspeccionada: `feat/m1-auth-core-hardening`, HEAD `0351b78e3d79a2f7b6f6ec11cbe139a4227447a3`.
+- Comparação GitHub: 61 commits à frente de `main`, 0 atrás; `main` não foi alterada.
+- Supabase `dgkegqtthjvnlnfmkamu`: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Cinco tabelas centrais presentes: `profiles`, `businesses`, `business_memberships`, `business_settings` e `audit_events`; RLS activo e forçado nas cinco; dez políticas registadas.
+- Contrato SQL de segurança anteriormente executado no projecto remoto sem falhas. Função `public.create_business` confirmada como SECURITY INVOKER; privilégios internos inspeccionados.
+- Advisor de saúde: sem findings. Advisor de segurança: um WARN, `auth_leaked_password_protection` (protecção contra palavras-passe comprometidas desactivada). Esta configuração não foi alterada. Advisor de performance: quatro INFO de índices ainda não utilizados; não foram removidos sem evidência de carga real.
+- `package-lock.json` versionado e instalação limpa `npm ci` confirmada no workflow `50674071165` (sucesso).
+- CI M1 no commit actual, workflow run `50674071091`: sucesso em todas as etapas — `npm ci`, 8 testes unitários, 3 E2E de autenticação, TypeScript, ESLint e build de produção.
+- Os três E2E submetem formulários e validam respostas, mas interceptam/mocam as respostas Supabase. São testes automatizados de interface/integração simulada, não prova de funcionamento com o serviço real.
+- Não houve deploy, publicação, merge em `main` nem nova migration nesta revisão.
 
-## Pendências de aceitação nesta fase
+## Critérios ainda por fechar
 
-1. Validação end-to-end dos fluxos de signup, confirmação, login, recuperação e redefinição com a configuração real de email do Supabase.
-2. Completar e aprovar a nova execução E2E reforçada; os testes actuais usam respostas Supabase simuladas e não substituem testes com configuração real.
-4. Validação integrada da aplicação em ambiente de teste, incluindo perfil, workspace, persistência do negócio activo e fluxos de autenticação.
-5. Rever os avisos de qualidade remanescentes, incluindo a versão desactualizada do ESLint e avisos de módulos Node; distinguir avisos da aplicação de avisos do runner/upstream.
-6. Rever e resolver os findings WARN de protecção contra palavras-passe comprometidas na configuração Supabase Auth, sem alterar a configuração de produção sem autorização adequada.
+1. Executar e documentar os fluxos signup, confirmação de email, login, recuperação e redefinição com a configuração real do Supabase Auth e entrega real de email.
+2. Validar a aplicação integrada em ambiente de teste com sessão real: perfil, workspace, listagem/criação de negócio e persistência do negócio activo.
+3. Rever a configuração WARN de protecção contra palavras-passe comprometidas. A alteração de Auth permanece pendente de autorização explícita; não foi feita.
+4. Manter os avisos INFO de índices sob observação até existir tráfego representativo; não remover índices apenas por estarem sem utilização observada.
+5. Testes funcionais multi-tenant com sessões independentes ficam adiados para fase avançada, por decisão do responsável. Não podem ser marcados como aprovados nem usados para declarar isolamento validado.
 
-## Validação adiada para fase avançada
+## Validação multi-tenant adiada
 
-Os testes multi-tenant funcionais com sessões independentes das contas reais ficam adiados por decisão do responsável. Quando forem retomados, devem cobrir: acesso permitido ao próprio negócio; negação de acesso cruzado por ID/API; membership revogada; settings; auditoria; troca de negócio activo; logout/login; e tentativa de acesso a negócio sem membership activa.
+Quando retomada, deve cobrir acesso ao próprio negócio, negação de acesso cruzado por ID/API, membership revogada, settings, auditoria, troca de negócio activo, logout/login e acesso sem membership activa. Não criar utilizadores artificiais nem recolher/armazenar palavras-passe. A ausência destes testes é uma pendência declarada, não uma aprovação implícita.
 
-Até essa fase, manter o teste como **pendente / não executado**. Não criar contas fictícias, não inserir utilizadores artificiais em `auth.users` e não declarar o isolamento multi-tenant funcionalmente aprovado com base apenas em inspecção de políticas ou testes SQL estáticos.
+## Histórico de migrations
 
-## Decisão de integração e publicação
+O remoto tem 14 versões aplicadas e a branch contém seis ficheiros SQL correspondentes. A divergência das oito definições históricas foi aceite como limitação documental não bloqueante. Por decisão expressa, não recuperar, reconstruir, repor nem inventar essas migrations. O histórico remoto permanece intacto. Alterações futuras à base de dados serão exclusivamente incrementais, baseadas no schema remoto actual e devidamente validadas.
 
-O adiamento dos testes multi-tenant não bloqueia a continuação nem a conclusão dos restantes itens técnicos do M1. A integração em `main` e a publicação continuam sujeitas à conclusão e validação dos itens não adiados, bem como aos critérios de qualidade e segurança aplicáveis. O M1 não será declarado 100% enquanto o teste formalmente adiado continuar por executar. A ausência dos oito ficheiros SQL históricos foi aceite como limitação documental não bloqueante para o desenvolvimento incremental; não será feita recuperação nem reconstrução dessas migrations.
+## Decisão de fecho e publicação
 
-Não foi executada qualquer nova migration nesta revisão. Não foi feito deploy.
+**M1 não está fechado e permanece em 60%.** O CI verde fecha apenas o critério de validação automatizada do código. Os testes reais de autenticação/email, a validação integrada do workspace e a revisão da configuração de segurança ainda não estão concluídos. A validação multi-tenant permanece adiada e explicitamente pendente.
 
-## Próxima intervenção de fecho
+Não fazer merge em `main`, deploy ou publicação sem autorização e sem cumprir os critérios de aceitação aplicáveis. A directiva de não publicar antes de 100% mantém-se.
 
-- Concluir a execução dos testes E2E reforçados e validar os fluxos integrados da aplicação.
-- Rever findings de segurança, reexecutar CI e preparar a integração em `main`.
-- Retomar a validação multi-tenant numa fase avançada, com sessões independentes das contas reais já existentes e sem recolher ou armazenar as respectivas palavras-passe.
+## Registo de trabalho — revisão de 20-12-2026
+
+| Actividade | Estado | Evidência / próximo passo |
+|---|---|---|
+| Lockfile e instalação determinística | Concluído | Workflow `50674071165` — success |
+| Unit tests, E2E simulados, TypeScript, ESLint e build | Concluído | Workflow `50674071091` — success, HEAD `0351b78` |
+| Testes Auth com Supabase e email reais | Pendente | Requer configuração/execução real sem simulação |
+| Integração real perfil/workspace/negócio activo | Pendente | Executar em ambiente de teste autenticado |
+| Revisão do WARN de password protection | Bloqueado por autorização | Não alterar Auth sem autorização |
+| Testes multi-tenant com sessões independentes | Adiado | Retomar em fase avançada |
+| Merge / deploy / publicação | Não iniciado | Não autorizado; regra de 100% mantém-se |
