@@ -22,6 +22,17 @@ const SUBMIT_LABELS: Record<AuthMode, string> = {
   reset: "Actualizar palavra-passe",
 };
 
+function authMessage(message: string) {
+  const normalized = message.toLowerCase();
+  if (normalized.includes("invalid login credentials")) return "Email ou palavra-passe incorrectos.";
+  if (normalized.includes("email not confirmed")) return "Confirme o seu email antes de iniciar sessão.";
+  if (normalized.includes("user already registered")) return "Este email já tem uma conta. Inicie sessão ou recupere a palavra-passe.";
+  if (normalized.includes("password should be at least")) return "A palavra-passe não cumpre os requisitos mínimos.";
+  if (normalized.includes("same password")) return "A nova palavra-passe deve ser diferente da anterior.";
+  if (normalized.includes("expired") || normalized.includes("invalid")) return "O link expirou ou já não é válido. Solicite um novo link.";
+  return "Não foi possível concluir a operação. Verifique os dados e tente novamente.";
+}
+
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const router = useRouter();
   const search = useSearchParams();
@@ -73,10 +84,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       } else {
         const { error: authError } = await supabase.auth.updateUser({ password });
         if (authError) throw authError;
+        setPassword("");
         setMessage("Palavra-passe actualizada. Já pode entrar.");
+        window.setTimeout(() => {
+          router.replace("/login");
+          router.refresh();
+        }, 900);
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Não foi possível concluir a operação.");
+      setError(authMessage(caught instanceof Error ? caught.message : ""));
     } finally {
       setBusy(false);
     }

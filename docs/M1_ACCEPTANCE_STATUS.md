@@ -17,7 +17,7 @@
 | M7 — Consolidação e lançamento | 0% | Por iniciar |
 | **RentFlow global** | **8,6%** | **Em desenvolvimento** |
 
-O valor global corresponde à média simples dos sete milestones. O percentual do M1 não foi aumentado nesta intervenção porque as alterações mais recentes ainda não dispõem de execução CI confirmada nem de validação integrada.
+O valor global corresponde à média simples dos sete milestones. O percentual do M1 mantém-se inalterado até existir execução CI confirmada e validação integrada das alterações desta intervenção.
 
 ## Evidência técnica disponível
 
@@ -26,16 +26,17 @@ O valor global corresponde à média simples dos sete milestones. O percentual d
 - RLS activado e forçado nas cinco tabelas centrais.
 - Políticas, privilégios e triggers inspeccionados.
 - RPC `create_business` disponível para utilizadores autenticados.
-- CI já confirmou TypeScript, ESLint e build numa execução anterior; commits posteriores precisam de execução CI confirmada.
 - Workspace permite listar, criar e seleccionar negócios.
 - Contexto do negócio activo é validado contra membership activa no servidor.
 - Logout limpa o cookie do negócio activo.
-- Interface de perfil pessoal e endpoint de actualização implementados, ainda sem validação integrada confirmada.
+- Interface de perfil pessoal e endpoint de actualização implementados.
+- Fluxos de signup, confirmação, login, recuperação e redefinição de palavra-passe implementados.
+- Testes unitários de redireccionamento seguro adicionados; execução CI ainda por confirmar.
 
 ## Pendências de aceitação
 
 1. Testes multi-tenant funcionais com pelo menos duas contas reais registadas. **Adiados por decisão do responsável até existirem utilizadores registados.**
-2. Testes completos de signup, confirmação de email, login, recuperação de palavra-passe e logout.
+2. Validação end-to-end dos fluxos de autenticação com configuração real de email no Supabase.
 3. Reconciliação documental das migrations: a base de dados tem 14 versões registadas, enquanto o branch contém 6 ficheiros SQL. Os oito ficheiros históricos intermédios não foram recuperados; não inventar conteúdos nem alterar a história remota para ocultar a diferença.
 4. Lockfile e validação reproduzível da instalação de dependências.
 5. Execução CI confirmada para o último commit.

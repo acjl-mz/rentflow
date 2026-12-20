@@ -7,8 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Signup() {
   const supabase = await createClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error) redirect("/login?reason=session");
+  const { data: { user } } = await supabase.auth.getUser();
   if (user) redirect("/app");
-  return <Suspense><AuthForm mode="signup" /></Suspense>;
+  return <Suspense fallback={null}><AuthForm mode="signup" /></Suspense>;
 }
