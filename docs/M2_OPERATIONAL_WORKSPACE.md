@@ -28,7 +28,8 @@
 - Testes unitários M2: validadores de frota/clientes, datas, calendário e transições de reservas.
 - Testes de contrato SQL M2: RLS/force RLS, grants, políticas Storage, bucket, RPCs, índices e triggers.
 - CI M2: testes de domínio, TypeScript, ESLint e build.
-- Testes com sessões humanas independentes, upload/download de ficheiros reais e isolamento transversal entre negócios permanecem no M7; não são necessários para concluir as verificações próprias do domínio M2.
+- Regressão transaccional remota (com rollback): duplicação de pedido pendente bloqueada; aprovação com sobreposição rejeitada sem alterar reserva/pedido; aprovação sem conflito recalcula dias/valor e regista auditoria da reserva e extensão. Script em supabase/tests/rentflow_m2_extension_regression.sql.
+- Testes com sessões humanas independentes, upload/download/remoção de ficheiros reais e isolamento transversal entre negócios permanecem por executar no M7. Os três utilizadores Auth e dois negócios existentes foram confirmados; não foram obtidos tokens de sessão nem executadas chamadas de browser autenticadas.
 - Nenhum teste de catálogo altera dados ou schema remoto. Não criar registos de teste no projecto de produção.
 
 ## Achado de segurança de privilégios
@@ -38,6 +39,7 @@ A inspecção efectiva identificou grants SQL excessivos para `anon` em `vehicle
 ## Limites conhecidos
 
 - As oito migrations históricas sem ficheiros SQL permanecem reconciliadas por efeitos observáveis, sem reconstrução ou reexecução.
-- O estado remoto não foi alterado nesta intervenção; foram executadas apenas consultas de catálogo e o contrato SQL em transacção com rollback.
+- A regressão de extensões foi executada em transacção com rollback; não deixou dados de teste no projecto remoto.
+- Não foi possível executar upload/download/remoção de bytes reais no Storage, porque o ambiente de execução disponível não disponibiliza uma sessão Auth de browser nem um cliente Storage autenticado. Não confundir a confirmação das políticas com teste funcional de ficheiro.
 - O contrato SQL M2 ampliado, incluindo grants de `anon` e privilégios estruturais de `authenticated`, foi executado no projecto remoto sem excepções após a migration `20261221184643`.
 - Não foi feito merge para `main` nem deploy.

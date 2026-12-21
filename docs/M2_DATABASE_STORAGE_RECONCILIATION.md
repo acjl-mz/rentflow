@@ -91,14 +91,19 @@ A migration `20261221184643_m2_least_privilege_operational_grants.sql` foi aplic
 - [x] Aplicar a migration de least privilege (`20261221184643`) e executar novamente o contrato SQL M2 ampliado sem excepções.
 - [x] Criação dos oito índices de suporte às FKs M2 (`20261221170135`).
 - [x] Refinamento da auditoria de reservas, distinguindo alterações de estado e actualizações operacionais, com snapshots completos (`20261221170328`).
-- [ ] Validação transversal com sessões humanas independentes, isolamento entre negócios e ficheiros reais — M7.
+- [x] Regressão transaccional de extensões executada no Supabase remoto dentro de BEGIN/ROLLBACK: rejeição de pedidos pendentes duplicados, conflito temporal na aprovação, preservação do estado após conflito, aprovação sem conflito, recálculo de 4 dias × 3.200 MZN = 12.800 MZN e auditoria de reserva/extensão.
+- [ ] Upload/download/remoção de ficheiros reais e fluxos autenticados de browser com sessões humanas — M7; não executados por falta de acesso a sessões/tokens de browser neste contexto.
 
 A reconciliação documental não é confundida com validação funcional. Nenhum cenário E2E é declarado concluído neste documento.
 
 
-## 6. Limite de validação funcional
+## 6. Regressão transaccional de extensões
 
-A verificação feita nesta intervenção incluiu catálogo, configuração, definição de funções e execução do contrato SQL read-only. Não foram criadas reservas ou documentos de teste no ambiente real, nem foram utilizadas sessões humanas para simular uploads, downloads, aprovações ou conflitos. Por decisão permanente do responsável, esses testes integrados pertencem exclusivamente à campanha M7. Assim, o schema e as políticas estão instalados e estruturalmente confirmados; o comportamento E2E real continua por validar no M7.
+A suite supabase/tests/rentflow_m2_extension_regression.sql foi executada no projecto remoto com dados temporários e ROLLBACK. Confirmou: índice único de um pedido pendente por reserva; rejeição de aprovação quando a extensão colide com outra reserva; nenhuma alteração à reserva nem ao estado do pedido quando há conflito; aprovação sem conflito; recálculo de dias e valor no servidor; auditoria da reserva e da decisão da extensão. O teste não deixou registos persistentes.
+
+## 7. Limite de validação funcional
+
+A verificação incluiu catálogo, configuração, definições de funções e testes transaccionais com rollback. Não foram usados tokens/sessões de browser para testar endpoints autenticados, nem foram enviados bytes reais ao Storage. O projecto tem três utilizadores Auth e dois negócios, mas o conector disponível não expõe sessões de browser nem permite operar o Storage como cliente autenticado. Por isso, não se declara upload/download/remoção real nem E2E com sessões humanas como concluídos.
 
 
 A aplicação remota das quatro migrations M2 foi confirmada pelo ledger do Supabase: `20261221170001`, `20261221170014`, `20261221170135` e `20261221170328`. A migration de grants `20261221184643` foi aplicada e confirmada no ledger remoto. A validação do domínio M2 é distribuída e inclui testes unitários e contratos de catálogo; a aceitação E2E transversal, com sessões humanas independentes e isolamento entre negócios, permanece no M7.
