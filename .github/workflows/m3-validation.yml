@@ -28,7 +28,7 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: M3 contract unit and API contract tests
+      - name: M3 contract and template unit/API contract tests
         run: node --experimental-strip-types --test tests/m3-contract-domain.test.mjs
       - name: TypeScript
         run: npm run typecheck

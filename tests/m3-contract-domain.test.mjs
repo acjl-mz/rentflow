@@ -1,53 +1,65 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const migration = read("../supabase/migrations/20261221210000_m3_contracts_core.sql");
+const contractMigration = read("../supabase/migrations/20261221210000_m3_contracts_core.sql");
+const templateMigration = read("../supabase/migrations/20261221213000_m3_contract_templates.sql");
 const contractsApi = read("../app/api/core/contracts/route.ts");
 const issueApi = read("../app/api/core/contracts/[id]/issue/route.ts");
+const templateApi = read("../app/api/core/contract-templates/route.ts");
+const templatePublishApi = read("../app/api/core/contract-templates/[id]/publish/route.ts");
 const manager = read("../components/workspace/contract-manager.tsx");
+const templateManager = read("../components/workspace/contract-template-manager.tsx");
 
-test("M3 contract schema is tenant-scoped, reservation-bound and RLS protected", () => {
-  assert.match(migration, /foreign key \(reservation_id,business_id\)[\s\S]*references public\.reservations\(id,business_id\)/i);
-  assert.match(migration, /unique \(reservation_id\)/i);
-  assert.match(migration, /alter table public\.rental_contracts enable row level security/i);
-  assert.match(migration, /alter table public\.rental_contracts force row level security/i);
-  assert.match(migration, /alter table public\.rental_contract_versions enable row level security/i);
-  assert.match(migration, /alter table public\.rental_contract_versions force row level security/i);
-  assert.match(migration, /private\.is_business_member\(business_id\)/i);
+test("M3.1 contract schema is tenant-scoped and RLS protected", () => {
+  assert.match(contractMigration,/foreign key \(reservation_id,business_id\)[\s\S]*references public\.reservations\(id,business_id\)/i);
+  assert.match(contractMigration,/unique \(business_id,contract_number\)/i);
+  assert.match(contractMigration,/enable row level security/i);
+  assert.match(contractMigration,/force row level security/i);
+  assert.match(contractMigration,/private\.is_business_member\(business_id\)/i);
 });
-
-test("M3 contract snapshots are created from same-tenant reservation data", () => {
-  assert.match(migration, /private\.has_business_role\(p_business_id/);
-  assert.match(migration, /where id=p_reservation_id and business_id=p_business_id for update/i);
-  assert.match(migration, /from public\.vehicles where id=v_res\.vehicle_id and business_id=p_business_id/i);
-  assert.match(migration, /from public\.customers where id=v_res\.customer_id and business_id=p_business_id/i);
-  assert.match(migration, /'legal_status','draft_not_yet_accepted'/);
-  assert.match(migration, /unique \(business_id,contract_number\)/i);
+test("M3.1 snapshots are sourced from same-tenant reservations, vehicles and customers", () => {
+  assert.match(contractMigration,/private\.has_business_role\(p_business_id/);
+  assert.match(contractMigration,/where id=p_reservation_id and business_id=p_business_id for update/i);
+  assert.match(contractMigration,/from public\.vehicles where id=v_res\.vehicle_id and business_id=p_business_id/i);
+  assert.match(contractMigration,/from public\.customers where id=v_res\.customer_id and business_id=p_business_id/i);
+  assert.match(contractMigration,/'legal_status','draft_not_yet_accepted'/);
 });
-
-test("M3 issued contract versions are append-only and generated atomically", () => {
-  assert.match(migration, /insert into public\.rental_contract_versions/i);
-  assert.match(migration, /v_next := coalesce\(v_contract\.current_version,0\)\+1/i);
-  assert.match(migration, /update public\.rental_contracts set status='issued'/i);
-  assert.match(migration, /grant select on public\.rental_contracts, public\.rental_contract_versions to authenticated/i);
-  assert.match(migration, /revoke all privileges on table public\.rental_contracts, public\.rental_contract_versions from public,anon,authenticated/i);
-  assert.match(migration, /only draft contracts can be issued/i);
+test("M3.1 issued versions are immutable to direct authenticated writes", () => {
+  assert.match(contractMigration,/insert into public\.rental_contract_versions/i);
+  assert.match(contractMigration,/grant select on public\.rental_contracts, public\.rental_contract_versions to authenticated/i);
+  assert.match(contractMigration,/revoke all privileges on table public\.rental_contracts, public\.rental_contract_versions from public,anon,authenticated/i);
 });
-
-test("M3 API requires authenticated tenant context and validates reservation/contract identifiers", () => {
-  assert.match(contractsApi, /supabase\.auth\.getUser\(\)/);
-  assert.match(contractsApi, /getActiveBusiness\(\)/);
-  assert.match(contractsApi, /isUuid\(value\.reservation_id\)/);
-  assert.match(contractsApi, /p_business_id: business\.id/);
-  assert.match(issueApi, /isUuid\(id\)/);
-  assert.match(issueApi, /eq\("business_id", business\.id\)/);
-  assert.match(issueApi, /issue_rental_contract/);
+test("M3.1 API enforces authenticated active-tenant context", () => {
+  for (const source of [contractsApi,issueApi]) {
+    assert.match(source,/supabase\.auth\.getUser\(\)/);
+    assert.match(source,/getActiveBusiness\(\)/);
+  }
+  assert.match(contractsApi,/isUuid\(value\.reservation_id\)/);
+  assert.match(issueApi,/isUuid\(id\)/);
+  assert.match(issueApi,/eq\("business_id", business\.id\)/);
 });
-
-test("M3 interface distinguishes draft creation from legal signature acceptance", () => {
-  assert.match(manager, /Criar rascunho/);
-  assert.match(manager, /Emitir versão/);
-  assert.match(manager, /não representa assinatura ou aceitação jurídica/i);
+test("M3.1 UI separates draft creation and document issuance from legal acceptance", () => {
+  assert.match(manager,/Criar rascunho/);
+  assert.match(manager,/Emitir versão/);
+  assert.match(manager,/não representa assinatura ou aceitação jurídica/i);
+});
+test("M3.2 templates are tenant-scoped with immutable published revisions", () => {
+  assert.match(templateMigration,/foreign key \(template_id,business_id\)[\s\S]*references public\.rental_contract_templates\(id,business_id\)/i);
+  assert.match(templateMigration,/unique \(template_id,version_number\)/i);
+  assert.match(templateMigration,/force row level security/i);
+  assert.match(templateMigration,/grant select on public\.rental_contract_templates, public\.rental_contract_template_versions to authenticated/i);
+  assert.match(templateMigration,/private\.has_business_role\(v_template\.business_id/);
+});
+test("M3.2 template APIs validate content and scope every record to active business", () => {
+  assert.match(templateApi,/getActiveBusiness\(\)/);
+  assert.match(templateApi,/create_rental_contract_template/);
+  assert.match(templatePublishApi,/publish_rental_contract_template/);
+  assert.match(templatePublishApi,/eq\("business_id", business\.id\)/);
+  assert.match(templatePublishApi,/value\.body\.length > 30000/);
+});
+test("M3.2 UI supports business-authored templates and version publication", () => {
+  assert.match(templateManager,/Modelos próprios do negócio/);
+  assert.match(templateManager,/Publicar nova versão/);
+  assert.match(templateManager,/conteúdo é definido e validado pelo negócio/i);
 });

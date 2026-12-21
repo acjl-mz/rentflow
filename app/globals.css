@@ -115,3 +115,6 @@
 .contract-success{padding:10px 12px;border-radius:6px;background:#eef6f0;color:#356c47;font-size:11px}
 .contract-legal-note{font-size:10px;line-height:1.6;color:#7b8992;margin:0}
 @media(max-width:760px){.contract-create-row{grid-template-columns:1fr}.contract-create-row .auth-submit{width:100%}.contract-list-heading{align-items:flex-start}}
+
+/* M3.2 — contract template editor */
+.contract-template-workspace{display:grid;gap:16px;min-width:0}.template-create-grid,.template-publish-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.template-create-grid label,.template-publish-grid label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#536675}.template-create-grid input,.template-publish-grid input,.template-publish-grid select,.template-publish-grid textarea{width:100%;min-height:40px;border:1px solid #dfe5e8;border-radius:6px;padding:9px 11px;background:#fff;color:var(--ink);font:11px 'DM Sans',sans-serif}.template-publish-grid .template-body-field{grid-column:1/-1}.template-publish-grid textarea{resize:vertical;line-height:1.6}.template-create-grid .auth-submit{align-self:end;min-height:40px}@media(max-width:760px){.template-create-grid,.template-publish-grid{grid-template-columns:1fr}.template-publish-grid .template-body-field{grid-column:auto}}

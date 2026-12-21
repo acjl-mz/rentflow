@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
 import { ContractManager } from "@/components/workspace/contract-manager";
+import { ContractTemplateManager } from "@/components/workspace/contract-template-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -18,5 +19,6 @@ export default async function ContractsPage() {
       <p>Crie rascunhos a partir de reservas e emita versões documentais com histórico imutável para {business.name}.</p>
     </div>
     <ContractManager />
+    <ContractTemplateManager />
   </main>;
 }
