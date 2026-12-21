@@ -7,11 +7,11 @@
 - Contrato criado a partir de reserva, com snapshot de viatura, locatário, período e valores.
 - Modelos de contrato pertencentes ao negócio, com versões publicadas imutáveis e hash SHA-256.
 - Emissão a partir de uma versão específica do modelo. Campos suportados: `{{contract_number}}`, `{{customer_name}}`, `{{vehicle}}`, `{{vehicle_registration}}`, `{{start_at}}`, `{{end_at}}`, `{{total_amount}}`, `{{currency_code}}`.
-- Ligação temporária para consulta do locatário: token aleatório, hash SHA-256 em repouso, expiração e revogação por registo.
+- Ligação temporária para consulta do locatário: token aleatório, hash SHA-256 em repouso, expiração e revogação das ligações activas do contrato.
 - Registo pelo locador de entrega e devolução, com quilometragem, combustível, checklist e observações.
 - Pedido de revisão pelo locatário através da ligação temporária. O prazo de resposta do locador é de 48 horas a partir do pedido.
 - A resposta final é guardada como revisão separada. O registo inicial e as evidências originais não são substituídos.
-- Após expirar o prazo, a revisão fica marcada como expirada quando o procedimento de expiração é executado; não existe aceitação automática.
+- Após expirar o prazo, o estado efectivo é apresentado como expirado e reconciliado quando ocorre nova operação; não existe aceitação automática.
 - Upload privado de evidências PDF/JPEG/PNG até 10 MB, validação de assinatura do ficheiro, hash SHA-256 e acesso por URL temporário autenticado.
 - Registo de incidentes e configuração opcional de garantia/caução. O módulo não movimenta fundos.
 
@@ -27,9 +27,9 @@
 
 ## Critérios ainda sem validação
 
-- CI M3 (testes de domínio, TypeScript, ESLint e build).
+- Execução SQL efectiva da migration M3 num ambiente de domínio reconciliado; CI estático não substitui execução PostgreSQL.
 - Aplicação controlada das migrations num ambiente de domínio reconciliado; nenhuma alteração de schema de produção está autorizada por esta integração.
 - Testes com sessões reais do locador e locatário, incluindo isolamento multi-tenant.
 - Confirmação de notificações externas ao locatário; o fluxo gera link consultável, mas o envio por email/SMS/WhatsApp não foi activado sem canal aprovado.
 - Política de retenção/eliminação documental e validação jurídica de modelos, confirmação e caução.
-- Operação agendada de expiração; o RPC de expiração existe, mas o agendamento depende de mecanismo operacional aprovado.
+- Agendamento periódico global da expiração; a leitura já deriva o estado expirado e as novas operações reconciliam o registo, mas não existe job periódico configurado.

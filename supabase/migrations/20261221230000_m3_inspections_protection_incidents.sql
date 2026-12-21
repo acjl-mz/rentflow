@@ -259,6 +259,25 @@ grant execute on function private.create_rental_customer_access_link(uuid,text,t
 revoke all on function public.create_rental_customer_access_link(uuid,text,timestamptz) from public,anon;
 grant execute on function public.create_rental_customer_access_link(uuid,text,timestamptz) to authenticated;
 
+create or replace function private.revoke_rental_customer_access_links(p_contract_id uuid)
+returns integer language plpgsql security definer set search_path='pg_catalog'
+as $$
+declare v_contract public.rental_contracts%rowtype; v_count integer;
+begin
+ if auth.uid() is null then raise exception 'Authentication required' using errcode='28000'; end if;
+ select * into v_contract from public.rental_contracts where id=p_contract_id;
+ if not found then raise exception 'Contract not found' using errcode='P0002'; end if;
+ if not private.has_business_role(v_contract.business_id,array['owner','admin','manager','operations']) then raise exception 'Business permission denied' using errcode='42501'; end if;
+ update public.rental_customer_access_links set revoked_at=now() where contract_id=p_contract_id and business_id=v_contract.business_id and revoked_at is null;
+ get diagnostics v_count=row_count; return v_count;
+end $$;
+create or replace function public.revoke_rental_customer_access_links(p_contract_id uuid)
+returns integer language sql security invoker set search_path='' as $$ select private.revoke_rental_customer_access_links($1); $$;
+revoke all on function private.revoke_rental_customer_access_links(uuid) from public,anon,authenticated;
+grant execute on function private.revoke_rental_customer_access_links(uuid) to authenticated;
+revoke all on function public.revoke_rental_customer_access_links(uuid) from public,anon;
+grant execute on function public.revoke_rental_customer_access_links(uuid) to authenticated;
+
 create or replace function private.get_rental_customer_portal(p_token text)
 returns jsonb language plpgsql security definer set search_path='pg_catalog'
 as $$
@@ -276,10 +295,10 @@ begin
   'contract',jsonb_build_object('id',v_contract.id,'contract_number',v_contract.contract_number,'status',v_contract.status,
     'snapshot',v_contract.snapshot,'document_title',v_contract.document_title,'document_body',v_contract.document_body,
     'document_hash',v_contract.document_hash,'issued_at',v_contract.issued_at,'current_version',v_contract.current_version),
-  'inspections',coalesce((select jsonb_agg(jsonb_build_object('id',i.id,'inspection_type',i.inspection_type,'status',i.status,
+  'inspections',coalesce((select jsonb_agg(jsonb_build_object('id',i.id,'inspection_type',i.inspection_type,'status',case when i.status='review_requested' and i.review_deadline<=now() then 'review_expired' else i.status end,
     'odometer_km',i.odometer_km,'fuel_percent',i.fuel_percent,'checklist',i.checklist,'notes',i.notes,
-    'recorded_at',i.recorded_at,'review_deadline',i.review_deadline,
-    'evidence',coalesce((select jsonb_agg(jsonb_build_object('caption',e.caption,'media_type',e.media_type,'uploaded_at',e.uploaded_at)) from public.rental_inspection_evidence e where e.inspection_id=i.id),'[]'::jsonb))
+    'recorded_at',i.recorded_at,'review_deadline',i.review_deadline,'review_reason',i.review_reason,
+    'evidence',coalesce((select jsonb_agg(jsonb_build_object('caption',e.caption,'media_type',e.media_type,'uploaded_at',e.uploaded_at)) from public.rental_inspection_evidence e where e.inspection_id=i.id),'[]'::jsonb), 'revisions',coalesce((select jsonb_agg(jsonb_build_object('revision_number',r.revision_number,'odometer_km',r.odometer_km,'fuel_percent',r.fuel_percent,'checklist',r.checklist,'notes',r.notes,'revision_reason',r.revision_reason,'changed_at',r.changed_at) order by r.revision_number) from public.rental_inspection_revisions r where r.inspection_id=i.id),'[]'::jsonb))
     order by i.recorded_at) from public.rental_vehicle_inspections i where i.contract_id=v_contract.id),'[]'::jsonb)
  ) into v_result;
  return v_result;
@@ -304,6 +323,11 @@ begin
  and business_id=v_inspection.business_id and revoked_at is null and expires_at>v_now;
  if not found then raise exception 'Customer access denied' using errcode='42501'; end if;
  v_customer:=v_link.customer_id;
+ if v_inspection.status='review_requested' and v_inspection.review_deadline<=v_now then
+  update public.rental_inspection_reviews set status='expired',resolved_at=v_now where inspection_id=p_inspection_id and status='open' and deadline_at<=v_now;
+  update public.rental_vehicle_inspections set status='review_expired' where id=p_inspection_id and status='review_requested';
+  v_inspection.status:='review_expired';
+ end if;
  if p_reason is null or length(btrim(p_reason)) not between 5 and 3000 then raise exception 'Review reason is required' using errcode='22023'; end if;
  if v_inspection.status not in ('recorded','review_expired','finalized') then raise exception 'Review already open' using errcode='23505'; end if;
  update public.rental_vehicle_inspections set status='review_requested',review_requested_at=v_now,review_deadline=v_now+interval '48 hours',review_reason=btrim(p_reason),finalized_at=null,finalized_by=null where id=p_inspection_id;
@@ -328,7 +352,8 @@ begin
  select * into v_inspection from public.rental_vehicle_inspections where id=p_inspection_id for update;
  if not found then raise exception 'Inspection not found' using errcode='P0002'; end if;
  if not private.has_business_role(v_inspection.business_id,array['owner','admin','manager','operations']) then raise exception 'Business permission denied' using errcode='42501'; end if;
- if v_inspection.status<>'review_requested' or v_inspection.review_deadline<=now() then raise exception 'Review window expired or not open' using errcode='22023'; end if;
+ if v_inspection.status<>'review_requested' then raise exception 'Review is not open' using errcode='22023'; end if;
+ if v_inspection.review_deadline<=now() then update public.rental_inspection_reviews set status='expired',resolved_at=now() where inspection_id=p_inspection_id and status='open' and deadline_at<=now(); update public.rental_vehicle_inspections set status='review_expired' where id=p_inspection_id; return null; end if;
  if p_odometer<0 or p_fuel not between 0 and 100 or jsonb_typeof(p_checklist)<>'object' or p_resolution is null or length(btrim(p_resolution))<5 then raise exception 'Invalid final inspection data' using errcode='22023'; end if;
  select coalesce(max(revision_number),0)+1 into v_next from public.rental_inspection_revisions where inspection_id=p_inspection_id;
  insert into public.rental_inspection_revisions(business_id,inspection_id,revision_number,odometer_km,fuel_percent,checklist,notes,revision_reason,changed_by)
@@ -454,36 +479,6 @@ create trigger rental_contract_protection_updated_at before update on public.ren
  for each row execute function private.set_updated_at();
 
 
-
--- Customer portal also exposes append-only final revisions, without exposing internal IDs or unrelated customer data.
-create or replace function private.get_rental_customer_portal(p_token text)
-returns jsonb language plpgsql security definer set search_path='pg_catalog'
-as $
-declare v_link public.rental_customer_access_links%rowtype; v_contract public.rental_contracts%rowtype; v_result jsonb;
-begin
- if p_token is null or length(p_token)<32 then raise exception 'Invalid or expired access link' using errcode='42501'; end if;
- select * into v_link from public.rental_customer_access_links
- where token_hash=encode(extensions.digest(p_token,'sha256'),'hex') and revoked_at is null and expires_at>now()
- for update;
- if not found then raise exception 'Invalid or expired access link' using errcode='42501'; end if;
- select * into v_contract from public.rental_contracts where id=v_link.contract_id and business_id=v_link.business_id;
- if not found then raise exception 'Contract not found' using errcode='P0002'; end if;
- update public.rental_customer_access_links set last_used_at=now() where id=v_link.id;
- select jsonb_build_object(
-  'contract',jsonb_build_object('id',v_contract.id,'contract_number',v_contract.contract_number,'status',v_contract.status,
-    'snapshot',v_contract.snapshot,'document_title',v_contract.document_title,'document_body',v_contract.document_body,
-    'document_hash',v_contract.document_hash,'issued_at',v_contract.issued_at,'current_version',v_contract.current_version),
-  'inspections',coalesce((select jsonb_agg(jsonb_build_object('id',i.id,'inspection_type',i.inspection_type,'status',i.status,
-    'odometer_km',i.odometer_km,'fuel_percent',i.fuel_percent,'checklist',i.checklist,'notes',i.notes,
-    'recorded_at',i.recorded_at,'review_deadline',i.review_deadline,
-    'evidence',coalesce((select jsonb_agg(jsonb_build_object('caption',e.caption,'media_type',e.media_type,'uploaded_at',e.uploaded_at)) from public.rental_inspection_evidence e where e.inspection_id=i.id),'[]'::jsonb),
-    'revisions',coalesce((select jsonb_agg(jsonb_build_object('revision_number',r.revision_number,'odometer_km',r.odometer_km,'fuel_percent',r.fuel_percent,'checklist',r.checklist,'notes',r.notes,'revision_reason',r.revision_reason,'changed_at',r.changed_at) order by r.revision_number) from public.rental_inspection_revisions r where r.inspection_id=i.id),'[]'::jsonb))
-    order by i.recorded_at) from public.rental_vehicle_inspections i where i.contract_id=v_contract.id),'[]'::jsonb)
- ) into v_result;
- return v_result;
-end $;
-revoke all on function private.get_rental_customer_portal(text) from public,anon,authenticated;
-grant execute on function private.get_rental_customer_portal(text) to anon,authenticated;
 
 -- Bind a published, business-owned template revision to the immutable issued contract snapshot.
 create or replace function private.issue_rental_contract_from_template(p_contract_id uuid,p_template_version_id uuid)

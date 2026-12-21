@@ -29,3 +29,14 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const origin = new URL(_request.url).origin;
   return NextResponse.json({ url: origin + "/rental/" + token, expires_at: expiresAt }, { status: 201 });
 }
+
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+ const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();
+ if(error||!user)return NextResponse.json({error:"Autenticação necessária."},{status:401});
+ const business=await getActiveBusiness();if(!business)return NextResponse.json({error:"Seleccione um negócio activo."},{status:409});
+ if(!getBusinessPermissions(business.role).canManageReservations)return NextResponse.json({error:"Sem permissão para revogar ligações."},{status:403});
+ const {id}=await params;if(!isUuid(id))return NextResponse.json({error:"Contrato inválido."},{status:422});
+ const {data,error:revokeError}=await supabase.rpc("revoke_rental_customer_access_links",{p_contract_id:id});
+ if(revokeError||data===null)return NextResponse.json({error:"Não foi possível revogar as ligações."},{status:422});
+ return NextResponse.json({revoked:data});
+}

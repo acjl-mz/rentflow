@@ -13,7 +13,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
  const {id}=await params;if(!isUuid(id))return NextResponse.json({error:"Contrato inválido."},{status:422});
  const {data,error:queryError}=await supabase.from("rental_vehicle_inspections").select("*,rental_inspection_evidence(*),rental_inspection_reviews(*),rental_inspection_revisions(*)").eq("contract_id",id).eq("business_id",business.id).order("recorded_at",{ascending:true});
  if(queryError)return NextResponse.json({error:"Não foi possível consultar as inspecções."},{status:500});
- return NextResponse.json({inspections:data??[]});
+ const now=Date.now();
+ const inspections=(data??[]).map(item=>({...item,
+  status:item.status==="review_requested"&&item.review_deadline&&Date.parse(item.review_deadline)<=now?"review_expired":item.status,
+  rental_inspection_reviews:(item.rental_inspection_reviews??[]).map(review=>({...review,status:review.status==="open"&&Date.parse(review.deadline_at)<=now?"expired":review.status}))
+ }));
+ return NextResponse.json({inspections});
 }
 
 export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}) {

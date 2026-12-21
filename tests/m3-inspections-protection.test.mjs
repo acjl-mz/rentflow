@@ -7,6 +7,7 @@ const issue=read("../app/api/core/contracts/[id]/issue/route.ts");
 const portal=read("../app/api/rental/[token]/route.ts");
 const inspections=read("../app/api/core/contracts/[id]/inspections/route.ts");
 const evidence=read("../app/api/core/inspections/[id]/evidence/route.ts");
+const finalizeApi=read("../app/api/core/inspections/[id]/finalize/route.ts");
 test("M3 inspection model is tenant-scoped and preserves immutable original evidence",()=>{
  for(const t of ["rental_vehicle_inspections","rental_inspection_revisions","rental_inspection_reviews","rental_inspection_evidence","rental_incidents","rental_contract_protection"]){
   assert.match(migration,new RegExp("create table public\\."+t));
@@ -36,4 +37,18 @@ test("M3 contracts can be issued against a published version and APIs scope reco
  assert.match(migration,/extensions\.digest\(v_content::text,'sha256'\)/);
  assert.match(issue,/issue_rental_contract_from_template/);
  assert.match(inspections,/eq\("business_id",business\.id\)/);
+});
+
+test("M3 customer portal exposes append-only revisions and effective expired state",()=>{
+ assert.match(migration,/'revisions',coalesce\(\(select jsonb_agg/);
+ assert.match(migration,/i\.review_deadline<=now\(\) then 'review_expired'/);
+ assert.doesNotMatch(migration,/as \$\s*declare/);
+ assert.doesNotMatch(migration,/end \$;/);
+});
+test("M3 review expiry and access-link revocation are enforced",()=>{
+ assert.match(migration,/v_inspection\.status:='review_expired'/);
+ assert.match(migration,/return null;/);
+ assert.match(migration,/revoke_rental_customer_access_links/);
+ assert.match(migration,/revoked_at=now\(\)/);
+ assert.match(finalizeApi,/status:410/);
 });

@@ -62,10 +62,8 @@ export function ContractOperationsManager(){
   for(const line of checklist.split("\n")){const i=line.indexOf(":");if(i>0)parsed[line.slice(0,i).trim()]=line.slice(i+1).trim();}
   await run(async()=>{await request("/api/core/contracts/"+selected+"/inspections",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,odometer_km:Number(odometer),fuel_percent:Number(fuel),checklist:parsed,notes})});setNotice("Registo de "+(type==="handover"?"entrega":"devolução")+" guardado.");setNotes("");await load();});
  }
- async function share(){
-  if(!selected)return;
-  await run(async()=>{const p=await request("/api/core/contracts/"+selected+"/access-link",{method:"POST"});setShareUrl(p.url);setNotice("Ligação temporária criada. Partilhe-a directamente com o locatário.");});
- }
+ async function share(){if(!selected)return;await run(async()=>{const p=await request("/api/core/contracts/"+selected+"/access-link",{method:"POST"});setShareUrl(p.url);setNotice("Ligação temporária criada para partilha pelo locador.");});}
+ async function revokeShare(){if(!selected)return;await run(async()=>{const p=await request("/api/core/contracts/"+selected+"/access-link",{method:"DELETE"});setShareUrl("");setNotice(String(p.revoked)+" ligação(ões) activa(s) revogada(s).");});}
  async function upload(id:string){
   if(!file)return;
   await run(async()=>{const form=new FormData();form.set("file",file);form.set("caption",caption);await request("/api/core/inspections/"+id+"/evidence",{method:"POST",body:form});setFile(null);setCaption("");setNotice("Evidência guardada no arquivo privado.");await load();});
@@ -99,7 +97,7 @@ export function ContractOperationsManager(){
     <button className="auth-submit" disabled={busy||!odometer||!Number.isInteger(Number(odometer))||Number(odometer)<0} onClick={()=>void createInspection()}>Guardar registo</button>
     <button className="secondary-button" disabled={busy} onClick={()=>void share()}>Criar ligação para o locatário</button>
    </div>}
-   {shareUrl&&<p className="contract-success">Ligação temporária: <a href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a> <button className="secondary-button" type="button" onClick={()=>void navigator.clipboard.writeText(shareUrl)}>Copiar</button></p>}
+   {shareUrl&&<p className="contract-success">Ligação temporária: <a href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a> <button className="secondary-button" type="button" onClick={()=>void navigator.clipboard.writeText(shareUrl)}>Copiar</button></p>}{selected&&<button className="secondary-button" type="button" disabled={busy} onClick={()=>void revokeShare()}>Revogar ligações do locatário</button>}
   </article>
   {selected&&<article className="workspace-card">
    <span className="workspace-card-kicker">REGISTOS E EVIDÊNCIAS</span><h2>Histórico de entrega e devolução</h2>
