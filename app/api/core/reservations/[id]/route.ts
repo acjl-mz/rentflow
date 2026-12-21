@@ -43,29 +43,29 @@ export async function PATCH(
   const value = body as Record<string, unknown>;
   if (Object.keys(value).length === 1 && "status" in value) {
     const nextStatus = value.status;
-  if (typeof nextStatus !== "string" ||
-      !["confirmed", "cancelled", "completed"].includes(nextStatus)) {
-    return NextResponse.json({ error: "Estado de reserva inválido." }, { status: 422 });
-  }
+    if (typeof nextStatus !== "string" ||
+        !["confirmed", "cancelled", "completed"].includes(nextStatus)) {
+      return NextResponse.json({ error: "Estado de reserva inválido." }, { status: 422 });
+    }
 
-  const { data: current, error: readError } = await supabase
+    const { data: current, error: readError } = await supabase
     .from("reservations")
     .select("id, status")
     .eq("id", id)
     .eq("business_id", business.id)
     .maybeSingle();
 
-  if (readError) {
-    return NextResponse.json({ error: "Não foi possível consultar a reserva." }, { status: 500 });
-  }
-  if (!current) {
-    return NextResponse.json({ error: "Reserva não encontrada." }, { status: 404 });
-  }
-  if (!canTransitionReservation(current.status, nextStatus)) {
-    return NextResponse.json({ error: "Transição de estado não permitida." }, { status: 409 });
-  }
+    if (readError) {
+      return NextResponse.json({ error: "Não foi possível consultar a reserva." }, { status: 500 });
+    }
+    if (!current) {
+      return NextResponse.json({ error: "Reserva não encontrada." }, { status: 404 });
+    }
+    if (!canTransitionReservation(current.status, nextStatus)) {
+      return NextResponse.json({ error: "Transição de estado não permitida." }, { status: 409 });
+    }
 
-  const { data, error } = await supabase
+    const { data, error } = await supabase
     .from("reservations")
     .update({ status: nextStatus })
     .eq("id", id)
@@ -74,14 +74,14 @@ export async function PATCH(
     .select("id, status")
     .maybeSingle();
 
-  if (error) {
-    return NextResponse.json({ error: "Não foi possível alterar a reserva." }, { status: 422 });
-  }
-  if (!data) {
-    return NextResponse.json({ error: "A reserva foi alterada por outra operação. Actualize a página." }, { status: 409 });
-  }
+    if (error) {
+      return NextResponse.json({ error: "Não foi possível alterar a reserva." }, { status: 422 });
+    }
+    if (!data) {
+      return NextResponse.json({ error: "A reserva foi alterada por outra operação. Actualize a página." }, { status: 409 });
+    }
 
-  return NextResponse.json({ reservation: data });
+    return NextResponse.json({ reservation: data });
   }
 
   const allowed = ["vehicle_id", "customer_id", "start_at", "end_at"];

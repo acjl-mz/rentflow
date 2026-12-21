@@ -24,7 +24,6 @@ export function ReservationManager() {
   const [rows, setRows] = useState<Reservation[]>([]);
   const [canManage, setCanManage] = useState(false);
   const [editing, setEditing] = useState<Reservation | null>(null);
-  const [canManage, setCanManage] = useState(false);
   const [vehicle, setVehicle] = useState("");
   const [customer, setCustomer] = useState("");
   const [start, setStart] = useState("");
@@ -52,7 +51,6 @@ export function ReservationManager() {
       setVehicles(vehicleRows);
       setCustomers((cj.customers ?? []) as Customer[]);
       setRows((rj.reservations ?? []) as Reservation[]);
-      setCanManage(rj.permissions?.canManageReservations === true);
       setCanManage(rj.permissions?.canManageReservations === true);
       setVehicle((current) => current || vehicleRows.find((item) => item.status === "available")?.id || "");
     } finally {
@@ -237,7 +235,7 @@ export function ReservationManager() {
           )}
         </article>
 
-        {canManage && {canManage && <article className="workspace-card">
+        {canManage && <article className="workspace-card">
           <span className="workspace-card-kicker">{editing ? "EDITAR RESERVA" : "NOVA RESERVA"}</span>
           <h2>{editing ? "Actualizar reserva pendente" : "Verificar e reservar"}</h2>
           <form className="business-form" onSubmit={create}>
