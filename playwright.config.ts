@@ -20,6 +20,7 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_ci_placeholder",
       NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3000",
+      RENTFLOW_E2E: "1",
     },
   },
 });
