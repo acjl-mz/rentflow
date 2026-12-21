@@ -193,13 +193,27 @@ export type Database = {
         Row: { id: string; business_id: string; full_name: string; phone: string | null; email: string | null; document_type: string | null; document_number: string | null; notes: string | null; created_at: string; updated_at: string }
         Insert: { id?: string; business_id: string; full_name: string; phone?: string | null; email?: string | null; document_type?: string | null; document_number?: string | null; notes?: string | null; created_at?: string; updated_at?: string }
         Update: { id?: string; business_id?: string; full_name?: string; phone?: string | null; email?: string | null; document_type?: string | null; document_number?: string | null; notes?: string | null; updated_at?: string }
-        Relationships: []
+        Relationships: [
+          { foreignKeyName: "customers_business_id_fkey"; columns: ["business_id"]; isOneToOne: false; referencedRelation: "businesses"; referencedColumns: ["id"] }
+        ]
       }
       vehicles: {
         Row: { id: string; business_id: string; registration_number: string; make: string; model: string; manufacture_year: number | null; color: string | null; transmission: string; fuel_type: string; seats: number | null; daily_rate: number | null; status: string; notes: string | null; created_at: string; updated_at: string }
         Insert: { id?: string; business_id: string; registration_number: string; make: string; model: string; manufacture_year?: number | null; color?: string | null; transmission?: string; fuel_type?: string; seats?: number | null; daily_rate?: number | null; status?: string; notes?: string | null; created_at?: string; updated_at?: string }
         Update: { id?: string; business_id?: string; registration_number?: string; make?: string; model?: string; manufacture_year?: number | null; color?: string | null; transmission?: string; fuel_type?: string; seats?: number | null; daily_rate?: number | null; status?: string; notes?: string | null; updated_at?: string }
-        Relationships: []
+        Relationships: [
+          { foreignKeyName: "vehicles_business_id_fkey"; columns: ["business_id"]; isOneToOne: false; referencedRelation: "businesses"; referencedColumns: ["id"] }
+        ]
+      }
+      reservations: {
+        Row: { id: string; business_id: string; vehicle_id: string; customer_id: string | null; start_at: string; end_at: string; status: string; daily_rate_snapshot: number; billable_days: number; total_amount: number; currency_code: string; notes: string | null; created_by: string; created_at: string; updated_at: string }
+        Insert: { id?: string; business_id: string; vehicle_id: string; customer_id?: string | null; start_at: string; end_at: string; status?: string; daily_rate_snapshot: number; billable_days: number; total_amount: number; currency_code?: string; notes?: string | null; created_by: string; created_at?: string; updated_at?: string }
+        Update: { status?: string; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "reservations_vehicle_business_fkey"; columns: ["vehicle_id", "business_id"]; isOneToOne: false; referencedRelation: "vehicles"; referencedColumns: ["id", "business_id"] },
+          { foreignKeyName: "reservations_customer_business_fkey"; columns: ["customer_id", "business_id"]; isOneToOne: false; referencedRelation: "customers"; referencedColumns: ["id", "business_id"] },
+          { foreignKeyName: "reservations_business_id_fkey"; columns: ["business_id"]; isOneToOne: false; referencedRelation: "businesses"; referencedColumns: ["id"] }
+        ]
       }
       profiles: {
         Row: {
@@ -235,6 +249,7 @@ export type Database = {
     }
     Functions: {
       is_global_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      create_reservation: { Args: { p_business_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string; p_notes?: string | null }; Returns: string }
       create_business: {
         Args: {
           p_business_type?: string
