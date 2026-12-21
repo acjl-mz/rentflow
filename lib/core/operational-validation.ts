@@ -106,3 +106,18 @@ export function parseCustomerInput(body: unknown): CustomerInput | null {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
   return { full_name, phone, email, document_type, document_number, notes };
 }
+
+const VEHICLE_FIELDS = ["registration_number","make","model","manufacture_year","color","transmission","fuel_type","seats","daily_rate","status","notes"] as const;
+const CUSTOMER_FIELDS = ["full_name","phone","email","document_type","document_number","notes"] as const;
+
+export function mergeVehicleInput(current: unknown, patch: unknown): VehicleInput | null {
+  if (!isRecord(current) || !isRecord(patch) || Object.keys(patch).some((key) => !VEHICLE_FIELDS.includes(key as typeof VEHICLE_FIELDS[number]))) return null;
+  const merged = Object.fromEntries(VEHICLE_FIELDS.map((key) => [key, patch[key] === undefined ? current[key] : patch[key]]));
+  return parseVehicleInput(merged);
+}
+
+export function mergeCustomerInput(current: unknown, patch: unknown): CustomerInput | null {
+  if (!isRecord(current) || !isRecord(patch) || Object.keys(patch).some((key) => !CUSTOMER_FIELDS.includes(key as typeof CUSTOMER_FIELDS[number]))) return null;
+  const merged = Object.fromEntries(CUSTOMER_FIELDS.map((key) => [key, patch[key] === undefined ? current[key] : patch[key]]));
+  return parseCustomerInput(merged);
+}

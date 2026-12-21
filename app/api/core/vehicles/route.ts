@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
 import { getBusinessPermissions } from "@/lib/core/business-permissions";
-import { parseVehicleInput } from "@/lib/core/operational-validation";
+import { mergeVehicleInput, parseVehicleInput } from "@/lib/core/operational-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -48,8 +48,8 @@ export async function PATCH(request: NextRequest) {
   const { data: current, error: readError } = await supabase.from("vehicles").select("*").eq("id", value.id).eq("business_id", business.id).maybeSingle();
   if (readError) return NextResponse.json({ error: "Não foi possível consultar a viatura." }, { status: 500 });
   if (!current) return NextResponse.json({ error: "Viatura não encontrada." }, { status: 404 });
-  const merged = Object.fromEntries(fields.map((key) => [key, value[key] === undefined ? current[key] : value[key]]));
-  const parsed = parseVehicleInput(merged);
+  const { id: _id, ...patch } = value;
+  const parsed = mergeVehicleInput(current, patch);
   if (!parsed) return NextResponse.json({ error: "Dados da viatura inválidos." }, { status: 422 });
   const { data, error: updateError } = await supabase.from("vehicles").update(parsed).eq("id", value.id).eq("business_id", business.id).select("*").maybeSingle();
   if (updateError) return NextResponse.json({ error: updateError.code === "23505" ? "Já existe uma viatura com essa matrícula neste negócio." : "Não foi possível actualizar a viatura." }, { status: updateError.code === "23505" ? 409 : 400 });

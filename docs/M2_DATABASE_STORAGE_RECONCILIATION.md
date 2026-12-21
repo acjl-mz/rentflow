@@ -3,7 +3,7 @@
 **Data da inspecção:** 21 de Dezembro de 2026  
 **Projecto Supabase:** `dgkegqtthjvnlnfmkamu`  
 **Branch de implementação:** `feat/m7-super-admin-and-business-web`  
-**Commit de referência da reconciliação:** `db5c75075948b46dbfe47a35b40ae46552e5859a`
+**Branch de implementação:** `feat/m7-super-admin-and-business-web` (HEAD verificado em 21-12-2026)
 
 ## 1. Estado M2 confirmado no PostgreSQL remoto
 
@@ -83,7 +83,7 @@ A migration `20261221170328_m2_complete_reservation_audit.sql` refina a classifi
 - [x] Verificação pós-aplicação de tabelas, RLS forçado, bucket privado, três políticas Storage, políticas das tabelas, RPCs e trigger de auditoria.
 - [x] Criação dos oito índices de suporte às FKs M2 (`20261221170135`).
 - [x] Refinamento da auditoria de reservas, distinguindo alterações de estado e actualizações operacionais, com snapshots completos (`20261221170328`).
-- [ ] Validação funcional integrada com sessões reais e ficheiros reais — centralizada no M7, conforme directiva.
+- [ ] Validação transversal com sessões humanas independentes, isolamento entre negócios e ficheiros reais — M7.
 
 A reconciliação documental não é confundida com validação funcional. Nenhum cenário E2E é declarado concluído neste documento.
 
@@ -93,4 +93,4 @@ A reconciliação documental não é confundida com validação funcional. Nenhu
 A verificação feita nesta intervenção foi de catálogo, configuração e definição de funções. Não foram criadas reservas ou documentos de teste no ambiente real, nem foram utilizadas sessões humanas para simular uploads, downloads, aprovações ou conflitos. Por decisão permanente do responsável, esses testes integrados pertencem exclusivamente à campanha M7. Assim, o schema e as políticas estão instalados e estruturalmente confirmados; o comportamento E2E real continua por validar no M7.
 
 
-A aplicação remota das três migrations M2 foi confirmada pelo ledger do Supabase: `20261221170001`, `20261221170014`, `20261221170135` e `20261221170328`. A validação funcional E2E permanece reservada ao M7.
+A aplicação remota das quatro migrations M2 foi confirmada pelo ledger do Supabase: `20261221170001`, `20261221170014`, `20261221170135` e `20261221170328`. A validação do domínio M2 é distribuída e inclui testes unitários e contratos de catálogo; a aceitação E2E transversal, com sessões humanas independentes e isolamento entre negócios, permanece no M7.

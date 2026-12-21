@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
 import { getBusinessPermissions } from "@/lib/core/business-permissions";
-import { parseCustomerInput } from "@/lib/core/operational-validation";
+import { mergeCustomerInput, parseCustomerInput } from "@/lib/core/operational-validation";
 
 export const dynamic = "force-dynamic";
 export async function GET() {
@@ -48,15 +48,8 @@ export async function PATCH(request: NextRequest) {
   if (!current) return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
   const allowed = ["id","full_name","phone","email","document_type","document_number","notes"];
   if (Object.keys(value).some((key) => !allowed.includes(key))) return NextResponse.json({ error: "Existem campos não permitidos." }, { status: 422 });
-  const merged = {
-    full_name: value.full_name ?? current.full_name,
-    phone: value.phone === undefined ? current.phone : value.phone,
-    email: value.email === undefined ? current.email : value.email,
-    document_type: value.document_type === undefined ? current.document_type : value.document_type,
-    document_number: value.document_number === undefined ? current.document_number : value.document_number,
-    notes: value.notes === undefined ? current.notes : value.notes,
-  };
-  const parsed = parseCustomerInput(merged);
+  const { id: _id, ...patch } = value;
+  const parsed = mergeCustomerInput(current, patch);
   if (!parsed) return NextResponse.json({ error: "Dados do cliente inválidos." }, { status: 422 });
   const { data, error: updateError } = await supabase.from("customers").update(parsed).eq("id", value.id).eq("business_id", business.id).select("*").maybeSingle();
   if (updateError) return NextResponse.json({ error: "Não foi possível actualizar o cliente." }, { status: 400 });

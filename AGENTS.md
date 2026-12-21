@@ -58,20 +58,15 @@ O estado e a média global devem seguir `docs/M1_ACCEPTANCE_STATUS.md` e a direc
 - Não recolher credenciais. Atribuição de super administrador requer fonte global de autoridade validada no servidor.
 
 
-## Centralização de testes no M7 — decisão de 21-12-2026
+## Validação distribuída e desenvolvimento paralelo — decisão de 21-12-2026
 
-Todas as actividades de testes intermédios, validação funcional, integração, regressão, segurança e aceitação dos M1–M6 ficam transferidas para o M7. M1–M6 concentram-se na construção das funcionalidades e infraestruturas dos respectivos âmbitos. Verificações técnicas locais indispensáveis ao desenvolvimento podem ser executadas, mas não são gates de aceitação nem campanhas de teste do milestone. Não repetir suites E2E ou relatórios de validação em cada módulo.
-
-O foco imediato é construir a infraestrutura E2E comum: ambiente isolado e reproduzível, seed/reset idempotente, tenants e sessões de teste seguros, fixtures tipadas, simuladores de dependências externas, Supabase local/disposable sem tocar em produção, Playwright/API orchestration, health/readiness checks, logs/traces, isolamento por worker e matriz de cobertura. Após a infraestrutura estar estável, desenvolver os módulos; executar a campanha integrada completa no M7.
-
-Não criar utilizadores fictícios em produção, não recolher credenciais humanas, não usar serviços financeiros reais nos testes e não deixar dependências externas indisponíveis bloquearem os cenários que possam correr com simuladores.
-
-## Plataforma E2E centralizada — M7 (21-12-2026)
-- Infraestrutura base no repositório: fixtures isoladas, UUID determinístico, reset, simuladores de email/Storage/pagamentos, guardas de host, readiness e evidências Playwright.
-- Campanhas E2E e aceitação integrada são exclusivas do workflow M7; M1–M6 não têm gates E2E próprios. CI normal é apenas engenharia.
-- Supabase local opcional e não ligado a remoto. Não aplicar migrations enquanto as oito históricas em falta não forem reconciliadas. Não reconstruir conteúdos por suposição.
-- Não declarar estabilização antes de CI verde e execução M7 verde. Auth real e multi-tenant com sessões independentes continuam pendentes.
-
+A centralização integral dos testes M1–M6 no M7 está revogada. Aplicar a secção 9 e a decisão 14.10 da directiva primária:
+- Cada milestone executa e mantém evidência dos testes unitários, de contrato, integração e funcionais do seu domínio.
+- M7 concentra integração transversal, regressão global, segurança transversal, E2E completas e aceitação final.
+- Desenvolver em frentes paralelas UI, backend, dados/RLS, integrações e automação quando os contratos estiverem definidos; usar fixtures e simuladores tipados para desbloquear dependências, sem os confundir com integrações reais.
+- Manter backlog único, grafo de dependências, incrementos verticais, integração contínua, WIP controlado e Definition of Ready/Done.
+- Não esperar pelo M7 para validar o domínio; não declarar aceitação global antes do M7.
+- Preservar todas as restrições de segurança, produção, plano Free, branches pagas, merge e deploy.
 
 ## Execução integral e comunicação orientada a resultados — decisão de 21-12-2026
 

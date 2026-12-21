@@ -1,25 +1,38 @@
-# M2 — documentação de viaturas e extensões de reservas
+# M2 — Business Web e operações de aluguer
 
-**Data:** 21 de Dezembro de 2026  
-**Branch:** `feat/m7-super-admin-and-business-web`
+**Branch:** `feat/m7-super-admin-and-business-web`  
+**Estado da base de dados:** migrations M2 aplicadas no Supabase remoto e confirmadas no ledger em 21-12-2026.
 
-## Reconcilição histórica
+## Âmbito implementado
 
-Consultar `docs/SUPABASE_HISTORICAL_RECONCILIATION.md`. As 21 versões remotas foram confirmadas por leitura do catálogo. Oito ficheiros históricos continuam ausentes e não foram reconstruídos. Nenhuma alteração foi aplicada ao Supabase remoto.
+- Gestão de frota e clientes com criação, consulta, edição e remoção sujeita a permissões e referências existentes.
+- Validação centralizada de entradas, normalização de matrícula/email e tratamento explícito de campos opcionais.
+- Reservas com criação, consulta, calendário, transições de estado e edição transaccional apenas enquanto pendentes.
+- Edição de reserva através de RPC server-side: valida negócio, viatura disponível, cliente do mesmo negócio, datas, bloqueio concorrente, conflito de disponibilidade e recálculo de diária/dias/total.
+- Extensões com pedido pendente, prevenção de pedidos duplicados, aprovação/rejeição por RPC, cálculo no backend e prevenção de sobreposição.
+- Arquivo documental por viatura, metadados tenant-scoped, bucket privado, limite 10 MB, PDF/JPEG/PNG, validação de assinatura do ficheiro e URLs assinadas de curta duração.
+- Auditoria de reservas com snapshots anterior/posterior e distinção entre criação, alteração operacional e transição de estado.
 
-## Entregas adicionadas ao código
+## Estado remoto confirmado por catálogo read-only
 
-- Arquivo de documentos por viatura com metadados tenant-scoped, bucket privado, limite de 10 MB, MIME allowlist PDF/JPEG/PNG e URLs assinadas de curta duração.
-- Upload sem overwrite; path Storage inclui business ID e vehicle ID; autorização de Storage verifica a relação da viatura com o negócio e a role activa.
-- Leitura por membros activos; upload por owner/admin/manager/operations; remoção por owner/admin.
-- Extensões de reservas com pedido pendente, decisão por RPC server-side e auditoria.
-- Aprovação apenas por owner/admin/manager, apenas em reservas confirmadas; calcula dias e montante no PostgreSQL usando o snapshot diário existente e bloqueia sobreposição com advisory lock.
-- API de decisão não permite actualizar directamente valores de reserva nem o estado da extensão.
-- Ferramentas integradas na gestão da frota e na agenda de reservas.
+- `vehicle_documents` e `reservation_extensions`: presentes, RLS activo e forçado.
+- Bucket `rentflow-vehicle-documents`: privado, 10 MB, MIME PDF/JPEG/PNG.
+- Três políticas Storage: SELECT por membro do negócio, INSERT por owner/admin/manager/operations, DELETE por owner/admin.
+- Políticas de metadados: SELECT por membro; INSERT por operador; DELETE documental por owner/admin.
+- RPCs `update_pending_reservation` e `decide_reservation_extension`: wrappers invoker públicos e implementações privadas definer, com execução autenticada.
+- Trigger `reservations_audit` ligado a `private.audit_reservation_change()`; trigger de auditoria também presente em documentos e extensões.
+- Índices de suporte às FKs M2 presentes no repositório e migration ledger.
 
-## Limites de execução
+## Validação distribuída do M2
 
-- A migration nova está apenas na branch; não foi aplicada no Supabase remoto.
-- Não foram executados CI, build ou testes E2E nesta sessão de ferramentas; não declarar o código validado.
-- A validação funcional, Storage real, RPC real, RLS e isolamento multi-tenant permanecem centralizados no M7.
-- Sem merge, sem deploy e sem alterações na branch `main`.
+- Testes unitários M2: validadores de frota/clientes, datas, calendário e transições de reservas.
+- Testes de contrato SQL M2: RLS/force RLS, grants, políticas Storage, bucket, RPCs, índices e triggers.
+- CI M2: testes de domínio, TypeScript, ESLint e build.
+- Testes com sessões humanas independentes, upload/download de ficheiros reais e isolamento transversal entre negócios permanecem no M7; não são necessários para concluir as verificações próprias do domínio M2.
+- Nenhum teste de catálogo altera dados ou schema remoto. Não criar registos de teste no projecto de produção.
+
+## Limites conhecidos
+
+- As oito migrations históricas sem ficheiros SQL permanecem reconciliadas por efeitos observáveis, sem reconstrução ou reexecução.
+- O estado remoto não foi alterado nesta intervenção; apenas foi inspeccionado.
+- Não foi feito merge para `main` nem deploy.

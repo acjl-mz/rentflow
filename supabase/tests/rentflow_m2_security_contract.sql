@@ -1,0 +1,78 @@
+-- RentFlow M2 database contract. Read-only catalogue assertions; safe to run against the
+-- configured integration database. No fixture rows or schema mutations are created.
+begin;
+
+do $$
+declare
+  v_definition text;
+  v_bucket record;
+begin
+  if not exists (
+    select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='vehicle_documents'
+      and c.relrowsecurity and c.relforcerowsecurity
+  ) then raise exception 'vehicle_documents must exist with enabled and forced RLS'; end if;
+  if not exists (
+    select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='reservation_extensions'
+      and c.relrowsecurity and c.relforcerowsecurity
+  ) then raise exception 'reservation_extensions must exist with enabled and forced RLS'; end if;
+
+  select * into v_bucket from storage.buckets where id='rentflow-vehicle-documents';
+  if not found or v_bucket.public is distinct from false
+     or v_bucket.file_size_limit <> 10485760
+     or v_bucket.allowed_mime_types <> array['application/pdf','image/jpeg','image/png']::text[] then
+    raise exception 'private vehicle document bucket configuration is incorrect';
+  end if;
+
+  if (select count(*) from pg_policies where schemaname='storage' and tablename='objects'
+      and policyname in ('rentflow_vehicle_documents_select','rentflow_vehicle_documents_insert','rentflow_vehicle_documents_delete')) <> 3 then
+    raise exception 'vehicle document Storage policies are incomplete';
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='vehicle_documents' and policyname='vehicle_documents_member_select')
+     or not exists (select 1 from pg_policies where schemaname='public' and tablename='vehicle_documents' and policyname='vehicle_documents_operator_insert')
+     or not exists (select 1 from pg_policies where schemaname='public' and tablename='vehicle_documents' and policyname='vehicle_documents_admin_delete')
+     or not exists (select 1 from pg_policies where schemaname='public' and tablename='reservation_extensions' and policyname='reservation_extensions_member_select')
+     or not exists (select 1 from pg_policies where schemaname='public' and tablename='reservation_extensions' and policyname='reservation_extensions_operator_insert') then
+    raise exception 'M2 tenant or role policies are incomplete';
+  end if;
+
+  if has_table_privilege('anon','public.vehicle_documents','SELECT')
+     or has_table_privilege('anon','public.reservation_extensions','SELECT')
+     or has_table_privilege('authenticated','public.reservation_extensions','UPDATE')
+     or has_table_privilege('authenticated','public.reservation_extensions','DELETE') then
+    raise exception 'M2 direct table grants exceed the least-privilege contract';
+  end if;
+
+  if not has_function_privilege('authenticated','public.update_pending_reservation(uuid,uuid,uuid,uuid,timestamp with time zone,timestamp with time zone)','EXECUTE')
+     or has_function_privilege('anon','public.update_pending_reservation(uuid,uuid,uuid,uuid,timestamp with time zone,timestamp with time zone)','EXECUTE')
+     or not has_function_privilege('authenticated','public.decide_reservation_extension(uuid,text,text)','EXECUTE')
+     or has_function_privilege('anon','public.decide_reservation_extension(uuid,text,text)','EXECUTE') then
+    raise exception 'M2 RPC execution grants are incorrect';
+  end if;
+
+  if (select prosecdef from pg_proc where oid='private.update_pending_reservation(uuid,uuid,uuid,uuid,timestamp with time zone,timestamp with time zone)'::regprocedure) is not true
+     or (select prosecdef from pg_proc where oid='public.update_pending_reservation(uuid,uuid,uuid,uuid,timestamp with time zone,timestamp with time zone)'::regprocedure) is not false
+     or (select prosecdef from pg_proc where oid='private.decide_reservation_extension(uuid,text,text)'::regprocedure) is not true
+     or (select prosecdef from pg_proc where oid='public.decide_reservation_extension(uuid,text,text)'::regprocedure) is not false then
+    raise exception 'M2 RPC wrappers and private implementations have incorrect security modes';
+  end if;
+
+  if not exists (select 1 from pg_indexes where schemaname='public' and indexname='reservation_extensions_one_pending_per_reservation_uidx') then
+    raise exception 'one-pending-extension unique index is missing';
+  end if;
+  if not exists (
+    select 1 from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='reservations' and t.tgname='reservations_audit' and not t.tgisinternal
+  ) then raise exception 'reservation audit trigger is missing'; end if;
+
+  select pg_get_functiondef('private.audit_reservation_change()'::regprocedure) into v_definition;
+  if position('before_data' in v_definition)=0 or position('after_data' in v_definition)=0
+     or position('daily_rate_snapshot' in v_definition)=0 or position('total_amount' in v_definition)=0
+     or position('reservation.updated' in v_definition)=0 then
+    raise exception 'reservation audit function does not preserve complete operational snapshots';
+  end if;
+end;
+$$;
+
+rollback;
