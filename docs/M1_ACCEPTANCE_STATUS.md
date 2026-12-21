@@ -89,3 +89,13 @@ Em 20-12-2026, o responsável determinou que os 40% pendentes do M1 fossem trans
 - Teste transaccional com JWT subject de conta cliente confirmou execução do RPC e foi revertido.
 - Isolamento entre contas foi verificado em SQL transaccional com roles/JWT simulados; E2E real com sessões independentes continua pendente.
 - CI run `50782753410` passou no commit `10240fefa90b3efdcd28cd07ad866fc9cd781625`; a migration de least privilege e actualizações documentais posteriores ainda aguardam CI próprio.
+
+
+## Actualização de configuração e CI — 21-12-2026
+
+- A variável `NEXT_PRIVATE_SUPABASE_KEY` existe no projecto Vercel como tipo `sensitive`, mas está configurada apenas para o target `production`; não está configurada para o Preview da branch `feat/m7-super-admin-and-business-web`.
+- A inspecção do código confirmou que a aplicação actual não lê nem referencia `NEXT_PRIVATE_SUPABASE_KEY`. Os clientes browser e server usam exclusivamente `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Portanto, a secret privada não é requisito para o build nem para os fluxos actuais; não copiar, revelar ou duplicar uma secret desnecessariamente.
+- As duas variáveis públicas do Supabase estão configuradas para o Preview da branch de trabalho.
+- CI run `50783341852`, commit `1b73d69b1800be9f1848392f2de0c20e4b6cfcf7`: SUCCESS.
+- O deployment Preview READY mais recente inspeccionado é do commit `d70e65eb7dd388a9c3e875522370e3e84f0f7fb2`, não do HEAD `1b73d69`; não deve ser apresentado como preview do HEAD actual.
+- Não foi iniciado deploy adicional nem alterada a configuração de produção.
