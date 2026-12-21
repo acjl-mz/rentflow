@@ -109,3 +109,8 @@ A centralização integral dos testes M1–M6 no M7 está revogada. Aplicar a se
 - Não recolher/guardar passwords ou tokens; não criar utilizadores fictícios; se as contas/sessões/ambiente não estiverem disponíveis, manter o item pendente e documentar a dependência.
 - Esta transferência não impede o avanço de M2 nos restantes critérios nem o desenvolvimento paralelo de M3–M6. Não altera as regras de autorização individual para mutações de produção, merge ou deploy.
 - Manter o registo cumulativo no backlog/relatório M7 e sincronizar este ficheiro com a directiva primária.
+
+
+## Fecho técnico M2 — decisão de 21-12-2026
+
+M2 está fechado a 100% no âmbito técnico e validação própria. Evidência: CI M2 run 50877704703 e Engineering run 50877755922 aprovados; migrations e catálogo remoto confirmados. Os dois testes reais transferidos permanecem no M7 como pendentes de confirmação administrativa e não bloqueiam o fecho M2. Não inferir autorização de merge ou deploy: cada release exige autorização individual explícita.
