@@ -102,7 +102,8 @@ begin
   select pg_get_functiondef('private.audit_reservation_change()'::regprocedure) into v_definition;
   if position('before_data' in v_definition)=0 or position('after_data' in v_definition)=0
      or position('daily_rate_snapshot' in v_definition)=0 or position('total_amount' in v_definition)=0
-     or position('reservation.updated' in v_definition)=0 then
+     or position('reservation.updated' in v_definition)=0
+     or position('notes' in v_definition)=0 then
     raise exception 'reservation audit function does not preserve complete operational snapshots';
   end if;
 end;

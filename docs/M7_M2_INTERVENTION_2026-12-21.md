@@ -19,9 +19,13 @@
 - RPC de decisão bloqueia concorrência por viatura, verifica estado da reserva, recalcula total no servidor e impede conflito temporal.
 - UI integrada na tabela de frota e agenda.
 
-## Segurança e execução
+## Segurança, validação e execução
 
-- Não foi executada qualquer DDL no projecto Supabase remoto.
-- Não foi criada branch Supabase paga.
-- Não houve alteração na `main`, merge ou deploy.
-- CI/build não executados; M7 permanece responsável pela validação integrada.
+- As quatro migrations M2 constam no ledger remoto: `20261221170001`, `20261221170014`, `20261221170135` e `20261221170328`.
+- Catálogo remoto confirmou tabelas, RLS forçado, bucket privado, políticas Storage e tenant, RPCs, grants, índices e triggers de auditoria.
+- O contrato SQL M2 foi executado em transacção com rollback, sem excepções e sem alterar dados ou schema.
+- CI `RentFlow Engineering Checks` aprovado no commit `4994a7cccae5bbbcd9053443847d9d858233b520`: testes focados, TypeScript, ESLint e build de produção.
+- Correcções de frota/clientes: PATCH valida o registo combinado, actualiza só campos enviados, preserva omissões e permite limpar campos opcionais; payload vazio rejeitado.
+- Criação de reservas: datas com fuso obrigatório e calendário validado, UUIDs verificados e notas validadas antes da RPC.
+- Não foi criada branch Supabase paga. Não houve alteração na `main`, merge ou deploy.
+- Testes com sessões humanas independentes, ficheiros reais e isolamento transversal permanecem no M7.

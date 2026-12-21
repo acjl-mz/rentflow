@@ -34,5 +34,6 @@
 ## Limites conhecidos
 
 - As oito migrations históricas sem ficheiros SQL permanecem reconciliadas por efeitos observáveis, sem reconstrução ou reexecução.
-- O estado remoto não foi alterado nesta intervenção; apenas foi inspeccionado.
+- O estado remoto não foi alterado nesta intervenção; foram executadas apenas consultas de catálogo e o contrato SQL em transacção com rollback.
+- O contrato SQL M2 foi executado no projecto remoto sem excepções.
 - Não foi feito merge para `main` nem deploy.
