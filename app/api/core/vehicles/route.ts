@@ -23,7 +23,7 @@ function parseVehicle(body: unknown) {
   const fuel_type = value.fuel_type ?? "unknown";
   const status = value.status ?? "available";
   if (!["manual","automatic","unknown"].includes(String(transmission)) || !["petrol","diesel","hybrid","electric","unknown"].includes(String(fuel_type)) || !["available","rented","maintenance","inactive"].includes(String(status))) return null;
-  return { registration_number, make, model, manufacture_year: year, color: typeof value.color === "string" ? value.color.trim().slice(0,50) || null : null, transmission, fuel_type, seats, daily_rate: rate, status, notes: typeof value.notes === "string" ? value.notes.trim().slice(0,1000) || null : null };
+  return { registration_number, make, model, manufacture_year: year, color: typeof value.color === "string" ? value.color.trim().slice(0,50) || null : null, transmission: String(transmission), fuel_type: String(fuel_type), seats, daily_rate: rate, status: String(status), notes: typeof value.notes === "string" ? value.notes.trim().slice(0,1000) || null : null };
 }
 export async function GET() {
   const supabase = await createClient();
