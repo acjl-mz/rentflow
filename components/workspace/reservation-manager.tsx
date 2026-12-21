@@ -246,7 +246,7 @@ export function ReservationManager() {
             <button className="auth-submit" disabled={busy || !vehicle}>{busy ? "A guardar…" : editing ? "Guardar alterações" : "Criar reserva"}</button>
             {editing && <button type="button" className="secondary-button" disabled={busy} onClick={resetForm}>Cancelar edição</button>}
           </form>
-        </article>}}
+        </article>}
       </section>
     </section>
   );

@@ -62,6 +62,7 @@ export async function PATCH(request: NextRequest) {
   if (error || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   const business = await getActiveBusiness();
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
+  if (!getBusinessPermissions(business.role).canManageCustomers) return NextResponse.json({ error: "Sem permissão para gerir clientes." }, { status: 403 });
   let body: unknown; try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Dados inválidos." }, { status: 422 });
   if (!getBusinessPermissions(business.role).canManageCustomers) return NextResponse.json({ error: "Sem permissão para gerir clientes." }, { status: 403 });
