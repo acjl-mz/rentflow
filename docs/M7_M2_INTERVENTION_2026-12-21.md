@@ -95,3 +95,26 @@ Corrigir e validar a criação de negócio por sessão real; concluir CRUD integ
 - A base de dados confirmou RLS forçado em negócios, memberships e settings, mas a consulta directa ao SQL Editor não reproduz o contexto JWT de uma sessão PostgREST. Assim, a criação real de negócio, CRUD, reservas e isolamento cruzado continuam sem prova de ponta a ponta.
 - O endpoint de dashboard só lê dados do negócio activo; a sua execução autenticada ainda precisa de teste funcional.
 - Nenhum deploy ou merge foi realizado.
+
+## Terceira continuação — reparação de criação de negócio e segurança multi-tenant
+
+### Causa identificada e reparada
+- Os logs Postgres registavam repetidamente `new row violates row-level security policy for table "businesses"` durante o RPC de criação de negócio.
+- A implementação anterior era `SECURITY INVOKER` e tentava inserir directamente na tabela `businesses`, sujeita à política RLS. A transacção de bootstrap cria ainda membership, settings e evento de auditoria; o cliente autenticado não deve receber privilégios directos de escrita nessas tabelas.
+- Criada a função interna `private.create_business(text,text,text)` como `SECURITY DEFINER`, com `search_path=pg_catalog`, validação de `auth.uid()`, nome e tipo. O wrapper público `public.create_business` permanece `SECURITY INVOKER` e apenas delega na função privada. Execução concedida apenas a authenticated, sem permissões anon/public.
+- Migration aplicada no Supabase: `20261221102836_repair_create_business_rls_bootstrap`.
+- O RPC foi testado sob role authenticated com JWT subject das duas contas clientes, dentro de transacção revertida.
+
+### Teste multi-tenant transaccional
+- Conta A: cria negócio de teste, vê o próprio negócio, não vê o negócio da conta B, e só vê a sua membership/settings.
+- Conta B: cria negócio de teste, vê o próprio negócio, não vê o negócio da conta A, e só vê a sua membership/settings.
+- Todos os registos de teste foram revertidos com `ROLLBACK`; nenhum negócio de teste foi persistido.
+- A função global de super administrador devolveu true para a conta administrativa; contas clientes foram verificadas como false. A consulta final da conta B devolveu false; a verificação A/admin foi feita em execução separada, com resultado verdadeiro para admin.
+- Estes são testes SQL com role/JWT simulados dentro da base de dados, não substituem E2E PostgREST/browser com sessões reais independentes.
+
+### Repositório e testes
+- Adicionada migration de reparação ao repositório.
+- O contrato SQL de segurança passou a verificar a implementação privada SECURITY DEFINER e o wrapper público SECURITY INVOKER.
+- Removido ficheiro de migration global-admin duplicado e não aplicado, evitando colisão de timestamp/versão.
+- CI run `50781326024` para o commit `778f15bbfecf51c8720e4828270244fac16f20a1` passou unit tests, Playwright E2E simulado, TypeScript e ESLint; build estava em execução quando a consulta foi feita. Os commits posteriores do contrato SQL e limpeza de migration precisam de CI próprio.
+- Nenhum deploy ou merge foi realizado.
