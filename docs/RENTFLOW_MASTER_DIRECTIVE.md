@@ -901,3 +901,14 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 - E2E, validação integrada e segurança final são exclusivas do workflow manual M7. A suite operacional actual usa API simulada e não substitui Auth/PostgREST/RLS reais.
 - Supabase local pode ser iniciado sem ligação remota; não aplicar migrations automaticamente enquanto as oito definições históricas ausentes não forem reconciliadas. Nunca inventar migrations.
 - Não considerar a infraestrutura estabilizada antes de CI verde e execução M7 verde. Auth real e isolamento multi-tenant com duas sessões independentes permanecem critérios M7.
+
+
+## 14.9. Execução integral e comunicação orientada a resultados — decisão de 21-12-2026
+
+- O agente deve executar cada intervenção de ponta a ponta, até produzir o resultado funcional solicitado, sem transferir ao responsável tarefas internas de engenharia, validação, diagnóstico, consolidação de CI, resolução de dependências ou preparação de alterações.
+- É proibido substituir execução por promessas, planos, listas de próximos passos, relatórios de progresso, pedidos para o responsável continuar a tarefa ou mensagens que apenas anunciem o que será feito depois.
+- Quando uma tarefa revelar falhas de CI, TypeScript, lint, build, integração, permissões, schema ou dependências, o agente deve investigar a causa, corrigir a implementação e prosseguir autonomamente até obter o resultado pretendido, respeitando os limites de segurança, autorização e publicação desta directiva.
+- Não parar após criar um commit se ainda houver trabalho necessário dentro da mesma intervenção. Não considerar a tarefa concluída enquanto alterações relacionadas permanecerem incoerentes, incompletas ou sem consolidação.
+- Produzir avanço visível no repositório e no produto: código integrado, infraestrutura funcional, documentação actualizada e decisões aplicadas. Relatar apenas resultados concretos já alcançados, sem narrar trabalho futuro.
+- A comunicação final deve ser curta e factual, sem secções de “próxima etapa”, “o que falta fazer a seguir” ou equivalentes. Só mencionar um bloqueio quando exista uma dependência externa ou autorização que o agente não possa resolver legitimamente; nesse caso, identificar apenas a decisão indispensável.
+- Esta regra não autoriza deploy, merge, alterações destrutivas em produção, custos pagos, criação de utilizadores artificiais em produção ou qualquer acção que exija autorização independente. Todos os restantes trabalhos seguros dentro do âmbito aprovado devem ser executados sem transferir microtarefas ao responsável.

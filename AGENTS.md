@@ -71,3 +71,12 @@ Não criar utilizadores fictícios em produção, não recolher credenciais huma
 - Campanhas E2E e aceitação integrada são exclusivas do workflow M7; M1–M6 não têm gates E2E próprios. CI normal é apenas engenharia.
 - Supabase local opcional e não ligado a remoto. Não aplicar migrations enquanto as oito históricas em falta não forem reconciliadas. Não reconstruir conteúdos por suposição.
 - Não declarar estabilização antes de CI verde e execução M7 verde. Auth real e multi-tenant com sessões independentes continuam pendentes.
+
+
+## Execução integral e comunicação orientada a resultados — decisão de 21-12-2026
+
+- Executar cada intervenção de ponta a ponta e produzir avanço visível no código/produto; não substituir execução por planos, promessas, relatórios intermédios ou listas de próximos passos.
+- Resolver directamente falhas de CI, TypeScript, lint, build, integração e dependências que estejam dentro do âmbito e possam ser corrigidas com segurança. Continuar até concluir a unidade funcional, não parar num commit intermédio.
+- Não transferir ao responsável tarefas internas de engenharia, diagnóstico, validação ou consolidação. Só pedir uma decisão quando uma autorização ou dependência externa for realmente indispensável.
+- A comunicação final deve limitar-se aos resultados concretos alcançados. Não incluir “próxima etapa”, “o que falta fazer a seguir” ou mensagens equivalentes.
+- Esta regra não altera as autorizações individuais de deploy, merge, custos pagos ou mutações em produção definidas na directiva principal.
