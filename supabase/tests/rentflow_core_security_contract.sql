@@ -34,8 +34,10 @@ begin
     raise exception 'anon has direct privileges on RentFlow core tables';
   end if;
 
-  if not has_table_privilege('authenticated', 'public.businesses', 'INSERT') then
-    raise exception 'authenticated cannot create tenant root rows';
+  if has_table_privilege('authenticated', 'public.businesses', 'INSERT')
+     or has_table_privilege('authenticated', 'public.businesses', 'UPDATE')
+     or has_table_privilege('authenticated', 'public.businesses', 'DELETE') then
+    raise exception 'authenticated has direct write privileges on tenant root rows';
   end if;
 
   if has_table_privilege('authenticated', 'public.business_memberships', 'INSERT')
