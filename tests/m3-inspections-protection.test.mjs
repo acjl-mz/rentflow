@@ -13,8 +13,8 @@ test("M3 inspection model is tenant-scoped and preserves immutable original evid
   assert.match(migration,new RegExp("alter table public\\."+t+" enable row level security"));
   assert.match(migration,new RegExp("alter table public\\."+t+" force row level security"));
  }
- assert.match(migration,/review_deadline=v_now\+interval '48 hours'/);
- assert.match(migration,/deadline_at=v_now\+interval '48 hours'/);
+ assert.match(migration,/review_deadline=review_requested_at\+interval '48 hours'/);
+ assert.match(migration,/deadline_at=requested_at\+interval '48 hours'/);
  assert.match(migration,/The original inspection row and evidence are deliberately not overwritten/);
  assert.match(migration,/status='review_expired'/);
 });
