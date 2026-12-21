@@ -19,7 +19,6 @@ export function ContractOperationsManager(){
  const [notes,setNotes]=useState("");
  const [file,setFile]=useState<File|null>(null);
  const [caption,setCaption]=useState("");
- const [reviewReason,setReviewReason]=useState<Record<string,string>>({});
  const [resolution,setResolution]=useState<Record<string,string>>({});
  const [revisionOdometer,setRevisionOdometer]=useState<Record<string,string>>({});
  const [revisionFuel,setRevisionFuel]=useState<Record<string,string>>({});
@@ -59,7 +58,7 @@ export function ContractOperationsManager(){
  }
  async function createInspection(){
   if(!selected)return;
-  let parsed:Record<string,unknown>={};
+  const parsed:Record<string,unknown>={};
   for(const line of checklist.split("\n")){const i=line.indexOf(":");if(i>0)parsed[line.slice(0,i).trim()]=line.slice(i+1).trim();}
   await run(async()=>{await request("/api/core/contracts/"+selected+"/inspections",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,odometer_km:Number(odometer),fuel_percent:Number(fuel),checklist:parsed,notes})});setNotice("Registo de "+(type==="handover"?"entrega":"devolução")+" guardado.");setNotes("");await load();});
  }
