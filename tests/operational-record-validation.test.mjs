@@ -68,3 +68,10 @@ test("vehicle and customer patches reject empty updates", () => {
   assert.equal(buildVehiclePatch(vehicle, {}), null);
   assert.equal(buildCustomerPatch(customer, {}), null);
 });
+
+test("reservation date parser rejects impossible dates and normalizes valid zoned timestamps", async () => {
+  const { parseZonedDateTime } = await import("../lib/core/operational-validation.ts");
+  assert.equal(parseZonedDateTime("2026-02-31T09:00:00+02:00"), null);
+  assert.equal(parseZonedDateTime("2026-12-22T09:00:00+02:00"), "2026-12-22T07:00:00.000Z");
+  assert.equal(parseZonedDateTime("2026-12-22T09:00:00"), null);
+});
