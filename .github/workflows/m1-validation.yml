@@ -1,19 +1,21 @@
-name: RentFlow M1 CI
+name: RentFlow CI
 
 on:
   push:
     branches:
       - feat/m1-auth-core-hardening
+      - feat/m7-super-admin-and-business-web
   pull_request:
     branches:
       - main
       - feat/m1-auth-core-hardening
+      - feat/m7-super-admin-and-business-web
 
 permissions:
   contents: read
 
 concurrency:
-  group: rentflow-m1-ci-${{ github.ref }}
+  group: rentflow-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
