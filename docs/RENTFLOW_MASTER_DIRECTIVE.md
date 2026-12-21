@@ -937,3 +937,12 @@ Esta secção prevalece, quanto à comunicação final, sobre instruções anter
 - Se as contas reais, sessões ou ambiente não estiverem disponíveis no momento da validação M7, manter o item pendente e indicar a dependência concreta; nunca substituir a confirmação por mocks, catálogo SQL ou CI.
 - Esta transferência não impede o M2 de fechar os restantes critérios próprios já implementados e validados, nem impede o avanço paralelo dos M3–M6. O M7 mantém a responsabilidade de aceitação final transversal.
 - Esta decisão não autoriza merge, deploy, criação de utilizadores fictícios, recolha de credenciais ou mutações adicionais de produção.
+
+
+## 14.13. Fecho técnico do M2 — decisão de 21-12-2026
+
+- Após reconciliação do âmbito M2, código, migrations/ledger remoto, catálogo Supabase, testes transaccionais e CI, o M2 fica **FECHADO a 100% no âmbito técnico e validação própria do domínio**.
+- Evidência CI: M2 run 50877704703 aprovado (testes de domínio/contrato, TypeScript, ESLint e build); Engineering run 50877755922 aprovado (testes focados, TypeScript, ESLint e build).
+- Evidência Supabase: ledger remoto confirma migrations M2 20261221170001, 20261221170014, 20261221170135, 20261221170328 e 20261221184643; consulta read-only confirma RLS/FORCE RLS nas tabelas operacionais, privilégios mínimos, RPCs invoker, índice de extensão pendente, auditoria e políticas Storage.
+- Os dois critérios dependentes de sessões humanas e ficheiros reais continuam fora do fecho técnico M2, formalmente transferidos para M7 na secção 14.12. Permanecem **Pendente de confirmação administrativa**; não são declarados aprovados nem concluídos.
+- Não resta pendência técnica própria M2 identificada. O fecho M2 permite considerar o milestone tecnicamente apto a release, mas não autoriza merge, deploy Vercel nem novas mutações de produção. O deploy continua sujeito à autorização individual explícita prevista nesta directiva.
