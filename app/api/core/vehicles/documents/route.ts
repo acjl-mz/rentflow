@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
 import { isUuid } from "@/lib/core/request-validation";
+import { parseDateOnly } from "@/lib/core/operational-validation";
 
 export const dynamic = "force-dynamic";
 const BUCKET = "rentflow-vehicle-documents";
@@ -63,12 +64,13 @@ export async function POST(request: NextRequest) {
       header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4e && header[3] === 0x47 &&
       header[4] === 0x0d && header[5] === 0x0a && header[6] === 0x1a && header[7] === 0x0a);
   if (!validSignature) return NextResponse.json({ error: "O conteúdo do ficheiro não corresponde ao formato declarado." }, { status: 422 });
-  const expiry = typeof expiresAt === "string" && expiresAt ? expiresAt : null;
-  if (expiry && !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return NextResponse.json({ error: "Data de validade inválida." }, { status: 422 });
+  if (expiresAt !== null && typeof expiresAt !== "string") return NextResponse.json({ error: "Data de validade inválida." }, { status: 422 });
+  const expiry = typeof expiresAt === "string" && expiresAt.trim() ? parseDateOnly(expiresAt.trim()) : null;
+  if (typeof expiresAt === "string" && expiresAt.trim() && !expiry) return NextResponse.json({ error: "Data de validade inválida." }, { status: 422 });
 
-  const { data: vehicle } = await supabase.from("vehicles").select("id").eq("id", vehicleId).eq("business_id", business.id).maybeSingle();
+  const { data: vehicle, error: vehicleError } = await supabase.from("vehicles").select("id").eq("id", vehicleId).eq("business_id", business.id).maybeSingle();
+  if (vehicleError) return NextResponse.json({ error: "Não foi possível validar a viatura." }, { status: 500 });
   if (!vehicle) return NextResponse.json({ error: "Viatura não encontrada." }, { status: 404 });
-
   const path = business.id + "/" + vehicleId + "/" + crypto.randomUUID() + "." + MIME_EXTENSIONS[file.type];
   const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
   if (uploadError) return NextResponse.json({ error: "Não foi possível guardar o ficheiro." }, { status: 400 });

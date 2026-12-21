@@ -49,3 +49,21 @@ test("datetime-local values represent the same instant in the browser timezone",
   assert.equal(formatLocalDateTimeInput(instant), expected);
   assert.equal(formatLocalDateTimeInput("not-a-date"), "");
 });
+
+import { parseDateOnly, parseZonedDateTime } from "../lib/core/operational-validation.ts";
+
+test("date-only validation rejects impossible calendar dates", () => {
+  assert.equal(parseDateOnly("2028-02-29"), "2028-02-29");
+  assert.equal(parseDateOnly("2027-02-29"), null);
+  assert.equal(parseDateOnly("2026-04-31"), null);
+  assert.equal(parseDateOnly("2026-4-01"), null);
+});
+
+test("zoned date-time validation requires an explicit valid timezone", () => {
+  assert.equal(parseZonedDateTime("2026-12-21T12:30:00+02:00"), "2026-12-21T10:30:00.000Z");
+  assert.equal(parseZonedDateTime("2026-12-21T10:30:00Z"), "2026-12-21T10:30:00.000Z");
+  assert.equal(parseZonedDateTime("2026-12-21T10:30"), null);
+  assert.equal(parseZonedDateTime("2026-02-30T10:30:00Z"), null);
+  assert.equal(parseZonedDateTime("2026-12-21T25:30:00Z"), null);
+  assert.equal(parseZonedDateTime("2026-12-21T10:30:00+15:00"), null);
+});

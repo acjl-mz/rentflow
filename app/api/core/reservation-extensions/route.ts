@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
 import { isUuid } from "@/lib/core/request-validation";
+import { parseZonedDateTime } from "@/lib/core/operational-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -34,21 +35,21 @@ export async function POST(request: NextRequest) {
       typeof value.reservation_id !== "string" || !isUuid(value.reservation_id) ||
       typeof value.requested_end_at !== "string" ||
       (value.reason !== undefined && typeof value.reason !== "string")) return NextResponse.json({ error: "Dados do pedido inválidos." }, { status: 422 });
-  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value.requested_end_at)) {
-    return NextResponse.json({ error: "A data pretendida deve incluir fuso horário." }, { status: 422 });
-  }
-  const requestedEnd = new Date(value.requested_end_at);
-  if (!Number.isFinite(requestedEnd.getTime())) return NextResponse.json({ error: "Data pretendida inválida." }, { status: 422 });
+  const requestedEndIso = parseZonedDateTime(value.requested_end_at);
+  if (!requestedEndIso) return NextResponse.json({ error: "A data pretendida deve ser uma data válida e incluir fuso horário." }, { status: 422 });
+  const requestedEnd = new Date(requestedEndIso);
   const reason = typeof value.reason === "string" ? value.reason.trim().slice(0, 1000) || null : null;
 
-  const { data: reservation } = await supabase.from("reservations")
+  const { data: reservation, error: reservationError } = await supabase.from("reservations")
     .select("id,end_at,status").eq("id", value.reservation_id).eq("business_id", business.id).maybeSingle();
+  if (reservationError) return NextResponse.json({ error: "Não foi possível validar a reserva." }, { status: 500 });
   if (!reservation) return NextResponse.json({ error: "Reserva não encontrada." }, { status: 404 });
   if (reservation.status !== "confirmed" || requestedEnd <= new Date(reservation.end_at)) {
     return NextResponse.json({ error: "A extensão exige uma reserva confirmada e uma data posterior ao fim actual." }, { status: 422 });
   }
-  const { data: pending } = await supabase.from("reservation_extensions").select("id")
+  const { data: pending, error: pendingError } = await supabase.from("reservation_extensions").select("id")
     .eq("business_id", business.id).eq("reservation_id", reservation.id).eq("status", "pending").maybeSingle();
+  if (pendingError) return NextResponse.json({ error: "Não foi possível verificar pedidos pendentes." }, { status: 500 });
   if (pending) return NextResponse.json({ error: "Já existe um pedido de extensão pendente." }, { status: 409 });
 
   const { data, error } = await supabase.from("reservation_extensions").insert({
