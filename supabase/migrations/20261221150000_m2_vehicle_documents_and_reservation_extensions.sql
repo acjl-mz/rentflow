@@ -240,6 +240,7 @@ end;
 $$;
 
 revoke all on function private.decide_reservation_extension(uuid,text,text) from public,anon,authenticated;
+grant execute on function private.decide_reservation_extension(uuid,text,text) to authenticated;
 
 create or replace function public.decide_reservation_extension(
   p_extension_id uuid,

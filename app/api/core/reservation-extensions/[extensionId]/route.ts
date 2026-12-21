@@ -22,6 +22,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       (value.decision_note !== undefined && typeof value.decision_note !== "string")) {
     return NextResponse.json({ error: "Decisão inválida." }, { status: 422 });
   }
+  const { data: ownedExtension, error: ownershipError } = await supabase.from("reservation_extensions")
+    .select("id").eq("id", extensionId).eq("business_id", business.id).maybeSingle();
+  if (ownershipError) return NextResponse.json({ error: "Não foi possível validar o negócio do pedido." }, { status: 500 });
+  if (!ownedExtension) return NextResponse.json({ error: "Pedido de extensão não encontrado neste negócio." }, { status: 404 });
+
   const { data: extension, error } = await supabase.rpc("decide_reservation_extension", {
     p_extension_id: extensionId,
     p_decision: value.decision as string,

@@ -29,9 +29,12 @@ export async function GET(request: NextRequest) {
 
   const documents = await Promise.all((data ?? []).map(async (item) => {
     const { data: signed, error: signError } = await supabase.storage.from(BUCKET).createSignedUrl(item.object_path, 300, { download: item.original_filename });
-    return { ...item, object_path: undefined, download_url: signError ? null : signed.signedUrl };
-  }));
-  return NextResponse.json({ documents: documents.filter((item) => item.download_url) });
+    if (signError || !signed?.signedUrl) throw new Error("Não foi possível gerar acesso temporário a um documento.");
+    const { object_path: _privatePath, ...safeItem } = item;
+    return { ...safeItem, download_url: signed.signedUrl };
+  })).catch(() => null);
+  if (!documents) return NextResponse.json({ error: "Não foi possível preparar o acesso aos documentos." }, { status: 500 });
+  return NextResponse.json({ documents });
 }
 
 export async function POST(request: NextRequest) {
@@ -52,6 +55,14 @@ export async function POST(request: NextRequest) {
   if (!MIME_EXTENSIONS[file.type] || file.size < 1 || file.size > MAX_BYTES) {
     return NextResponse.json({ error: "Formato ou dimensão do ficheiro não permitido." }, { status: 422 });
   }
+  const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  const validSignature =
+    (file.type === "application/pdf" && new TextDecoder().decode(header.slice(0, 5)) === "%PDF-") ||
+    (file.type === "image/jpeg" && header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) ||
+    (file.type === "image/png" && header.length === 8 &&
+      header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4e && header[3] === 0x47 &&
+      header[4] === 0x0d && header[5] === 0x0a && header[6] === 0x1a && header[7] === 0x0a);
+  if (!validSignature) return NextResponse.json({ error: "O conteúdo do ficheiro não corresponde ao formato declarado." }, { status: 422 });
   const expiry = typeof expiresAt === "string" && expiresAt ? expiresAt : null;
   if (expiry && !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return NextResponse.json({ error: "Data de validade inválida." }, { status: 422 });
 
