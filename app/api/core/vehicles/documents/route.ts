@@ -80,8 +80,12 @@ export async function POST(request: NextRequest) {
     size_bytes: file.size, expires_at: expiry, uploaded_by: user.id,
   }).select("id,document_type,original_filename,mime_type,size_bytes,expires_at,created_at").single();
   if (insertError) {
-    await supabase.storage.from(BUCKET).remove([path]);
-    return NextResponse.json({ error: "Não foi possível registar os metadados do documento." }, { status: 400 });
+    const { error: cleanupError } = await supabase.storage.from(BUCKET).remove([path]);
+    return NextResponse.json({
+      error: cleanupError
+        ? "Os metadados falharam e o ficheiro privado ficou pendente de limpeza administrativa."
+        : "Não foi possível registar os metadados do documento.",
+    }, { status: 400 });
   }
   return NextResponse.json({ document: data }, { status: 201 });
 }

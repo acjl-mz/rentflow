@@ -51,6 +51,10 @@ export async function POST(request: NextRequest) {
     business_id: business.id, reservation_id: reservation.id,
     requested_end_at: requestedEnd.toISOString(), reason, requested_by: user.id,
   }).select("id,reservation_id,requested_end_at,reason,status,created_at").single();
-  if (error) return NextResponse.json({ error: "Não foi possível registar o pedido de extensão." }, { status: 400 });
+  if (error) return NextResponse.json({
+    error: error.code === "23505"
+      ? "Já existe um pedido de extensão pendente para esta reserva."
+      : "Não foi possível registar o pedido de extensão.",
+  }, { status: error.code === "23505" ? 409 : 400 });
   return NextResponse.json({ extension: data }, { status: 201 });
 }

@@ -95,3 +95,12 @@
 .reservation-selected-day>p{font-size:10px;color:#7c8993}
 @media(max-width:900px){.workspace-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-overview-lower{grid-template-columns:1fr}}
 @media(max-width:760px){.workspace-overview{padding:17px}.workspace-overview-heading{display:block}.workspace-overview-heading>a{display:inline-block;margin-top:12px}.workspace-metric-grid{gap:7px}.workspace-metric-grid article{padding:10px}.workspace-metric-grid strong{font-size:21px}.reservation-list-heading{display:block}.reservation-list-heading label{margin-top:12px}.reservation-search{max-width:none}}
+
+/* M2 — operational document and reservation extension panels */
+.vehicle-documents-tools,.reservation-extension-tools{min-width:150px}
+.vehicle-documents-panel,.reservation-extension-panel{display:grid;gap:12px;margin-top:12px;padding:14px;border:1px solid var(--border,#d9e0e7);border-radius:12px;background:var(--surface,#fff)}
+.vehicle-document-item,.reservation-extension-item{display:grid;gap:6px;padding:10px 0;border-bottom:1px solid var(--border,#e5e9ef)}
+.vehicle-document-item:last-child,.reservation-extension-item:last-child{border-bottom:0}
+.vehicle-document-item a{overflow-wrap:anywhere;font-weight:600}
+.vehicle-document-item small,.reservation-extension-item small{color:var(--muted,#667085);font-size:.82rem}
+.reservation-extension-panel .business-form,.vehicle-documents-panel .business-form{margin-top:8px}
