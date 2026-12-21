@@ -828,8 +828,15 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 
 ## 14.4. Comunicação e aprovação entre intervenções
 
-- Durante a execução, não enviar relatórios intermédios, actualizações de progresso, resumos parciais, listas de commits ou perguntas de aprovação para etapas internas.
-- Executar a intervenção de ponta a ponta e só depois apresentar uma mensagem final concisa de conclusão técnica e, quando aplicável, o resultado das validações.
+- Durante a execução, não enviar relatórios intermédios, actualizações de progresso ou resumos parciais enquanto a intervenção estiver em curso.
+- **É obrigatório apresentar ao responsável um relatório final de cada intervenção concluída**, antes de iniciar/comunicar outra intervenção. O relatório não é um pedido de aprovação para etapas internas: é um instrumento de transparência e controlo do fecho.
+- O relatório deve identificar: (a) milestone e intervenção; (b) objectivo e âmbito; (c) percentagem de fecho da intervenção, calculada pelos critérios/entregáveis dessa intervenção; (d) percentagem actual do milestone; (e) entregáveis implementados, com ficheiros/áreas ou commits relevantes; (f) validações executadas e resultado, com links/IDs de CI, testes, consultas ou evidências; (g) validações ainda pendentes ou adiadas; (h) lista exacta do que falta para fechar a intervenção e o milestone, distinguindo bloqueios externos, autorização necessária e trabalho técnico ainda executável; (i) dependências e impacto no fecho.
+- A percentagem da intervenção é independente da percentagem do milestone. Deve ser calculada sobre critérios explícitos e verificáveis definidos no início/execução da intervenção; não pode ser inferida do número de commits, ficheiros ou tarefas iniciadas. 100% significa que todos os critérios dessa intervenção foram implementados e validados.
+- O relatório deve apresentar uma matriz legível por item, com estado (concluído, em curso, pendente, bloqueado ou adiado), evidência e impacto no fecho. Não agrupar pendências diferentes numa frase vaga.
+- Apresentar sempre os sete percentuais M1–M7 e a média global, mantendo a regra de cálculo da secção 14.6. Explicar em uma frase qualquer alteração de percentual e indicar a evidência que a justifica. Não aumentar percentuais por actividade sem validação.
+- Distinguir explicitamente: **implementado**, **validado em ambiente de domínio**, **validado transversalmente no M7** e **validado em produção**. Não usar uma categoria como prova da outra.
+- Quando uma intervenção não puder chegar a 100% por depender de autorização ou sistema externo, reportar a percentagem real, os itens concluídos e o bloqueio exacto; continuar autonomamente todos os restantes itens seguros e independentes.
+- No final, apresentar a conclusão da intervenção e, se aplicável, a única decisão que efectivamente bloqueie a continuidade. Não omitir o relatório sob pretexto de evitar mensagens de progresso.
 - No final, apresentar apenas o pedido de aprovação da próxima intervenção ou a única decisão que efectivamente bloqueie a continuidade. Não apresentar menus de opções ou relatórios extensos não solicitados.
 - A aprovação de uma intervenção autoriza a execução dessa intervenção; não autoriza deploy. A autorização de deploy é sempre independente e unitária, conforme a secção 14.2.
 
@@ -878,7 +885,7 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 ## 14.9. Execução integral e comunicação orientada a resultados — decisão de 21-12-2026
 
 - O agente deve executar cada intervenção de ponta a ponta, até produzir o resultado funcional solicitado, sem transferir ao responsável tarefas internas de engenharia, validação, diagnóstico, consolidação de CI, resolução de dependências ou preparação de alterações.
-- É proibido substituir execução por promessas, planos, listas de próximos passos, relatórios de progresso, pedidos para o responsável continuar a tarefa ou mensagens que apenas anunciem o que será feito depois.
+- É proibido substituir execução por promessas, planos, listas de próximos passos, relatórios intermédios de progresso, pedidos para o responsável continuar a tarefa ou mensagens que apenas anunciem o que será feito depois. O relatório final obrigatório de cada intervenção, definido na secção 14.11, não é considerado relatório intermédio e nunca pode ser omitido.
 - Quando uma tarefa revelar falhas de CI, TypeScript, lint, build, integração, permissões, schema ou dependências, o agente deve investigar a causa, corrigir a implementação e prosseguir autonomamente até obter o resultado pretendido, respeitando os limites de segurança, autorização e publicação desta directiva.
 - Não parar após criar um commit se ainda houver trabalho necessário dentro da mesma intervenção. Não considerar a tarefa concluída enquanto alterações relacionadas permanecerem incoerentes, incompletas ou sem consolidação.
 - Produzir avanço visível no repositório e no produto: código integrado, infraestrutura funcional, documentação actualizada e decisões aplicadas. Relatar apenas resultados concretos já alcançados, sem narrar trabalho futuro.
@@ -898,3 +905,23 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 - M7 recebe resultados e evidências dos domínios, executa apenas a validação transversal necessária e consolida uma matriz global. Falhas devem ser atribuídas ao domínio responsável e corrigidas nesse domínio, com regressão transversal correspondente.
 - A média global mantém-se como média simples de M1–M7. Percentuais só aumentam mediante evidência dos critérios do milestone; paralelismo, actividade, commits e testes não relacionados não aumentam percentuais por si só.
 - Preservam-se integralmente as regras de segurança, plano Free, proibição de utilizadores fictícios em produção, ausência de fundos reais em testes, restrições de branches pagas, e autorização individual para merge/deploy e mutações de produção.
+
+
+## 14.11. Relatório obrigatório de fecho por intervenção — decisão de 21-12-2026
+
+O responsável deve conseguir compreender, sem consultar commits ou interpretar mensagens técnicas, o que foi efectivamente implementado, o que foi validado e o que ainda impede o fecho do milestone. Por isso, aplica-se obrigatoriamente o seguinte formato:
+
+1. **Identificação:** milestone, nome da intervenção, âmbito e objectivo funcional.
+2. **Percentagem da intervenção:** indicar X% e a base de cálculo. Definir critérios/entregáveis verificáveis; mostrar quantos estão concluídos e quantos permanecem. Esta percentagem é independente da percentagem do milestone. 100% exige implementação e validação de todos os critérios da intervenção.
+3. **Percentagem do milestone:** apresentar o valor actual e justificar qualquer alteração com evidência concreta.
+4. **Entregas realizadas:** descrever em linguagem funcional o que o utilizador/negócio já consegue fazer, com áreas/ficheiros/commits relevantes.
+5. **Matriz de validação:** para cada requisito, indicar estado, tipo de validação (automatizada, contrato, integração, funcional, segurança, ambiente real), resultado e referência de evidência. Mocks não provam integração real; catálogo não prova comportamento de sessão; CI verde não prova aceitação E2E.
+6. **Pendências da intervenção:** enumerar cada requisito não concluído, razão, dependência, possibilidade de execução autónoma e efeito na percentagem.
+7. **Pendências do milestone:** manter lista cumulativa e actualizada dos critérios de aceitação ainda abertos, com domínio responsável, dependências, evidência esperada e estado.
+8. **Bloqueios e decisões:** separar causas técnicas, externas, falta de sessão/credenciais, autorização de produção, autorização de deploy/merge e decisão de produto. Não apresentar restrições de autorização como falhas técnicas.
+9. **Estado global:** apresentar sempre M1–M7 e média simples global, em coerência com a secção 14.6.
+10. **Linguagem:** começar pelo resultado funcional; explicar siglas indispensáveis; não apresentar apenas commits, ficheiros ou nomes de testes. Incluir links para commits e CI quando disponíveis.
+
+O relatório é obrigatório no final de **cada intervenção**, incluindo quando fica parcialmente concluída por bloqueio. Frentes paralelas devem ser consolidadas num único relatório da intervenção, com resultados e pendências separados. A ausência de evidência deve ser indicada como “não validado”, nunca “aprovado”. A ausência de pendência conhecida exige reconciliação com backlog, critérios de aceitação e estado real do repositório/ambiente.
+
+Esta secção prevalece, quanto à comunicação final, sobre instruções anteriores interpretadas como proibição de relatórios de conclusão. Continuam proibidos relatórios intermédios repetitivos e narração de progresso durante a execução.

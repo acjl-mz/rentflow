@@ -13,7 +13,7 @@ Antes de qualquer prompt, sessão, tarefa, alteração de código, revisão, tes
 7. Respeitar multi-tenant, isolamento por negócio, RLS, segurança por defeito, auditoria e protecção documental.
 8. Tratar dependências regulatórias, jurídicas e de prestadores como pendentes até validação formal. Não activar fluxos de fundos reais sem as aprovações previstas na directiva.
 9. Não executar micro-intervenções nem alterações fragmentadas. Agrupar o trabalho em intervenções robustas, extensas e transversais, executadas end-to-end, cobrindo desenho, implementação, documentação, testes, segurança e validação.
-10. Não enviar relatórios intermédios, progresso parcial ou pedidos de aprovação para etapas internas. Concluir a intervenção antes de comunicar; no final, apresentar apenas conclusão concisa e pedido de aprovação da próxima intervenção, quando aplicável.
+10. Não enviar relatórios intermédios ou progresso parcial durante a execução. No final de cada intervenção, apresentar o relatório obrigatório de fecho definido na secção 14.11 da directiva primária, incluindo percentagem própria da intervenção, percentagem do milestone, entregas, evidências de validação, pendências exactas para fechar intervenção/milestone e percentuais M1–M7/global.
 
 ## Proibição de deploy sem autorização individual
 - Regra normal: só propor/executar deploy quando o milestone estiver a 100% (implementação, integração, testes e validação concluídos). Não propor nem executar por iniciativa própria deploy de milestone incompleto.
@@ -85,3 +85,16 @@ A centralização integral dos testes M1–M6 no M7 está revogada. Aplicar a se
 - Manter backlog único, grafo de dependências, Definition of Ready/Done, incrementos verticais, integração frequente e WIP controlado. Bloqueios devem ser isolados à frente dependente sempre que haja trabalho paralelo seguro.
 - Não esperar pela conclusão de todas as camadas nem pelo M7 para integrar e validar o domínio. Não declarar fecho de milestone sem critérios próprios e evidências; não declarar aceitação global antes do M7.
 - Preservar proibição de deploy/merge sem autorização, mutações de produção sem autorização, branches Supabase pagas e utilizadores fictícios em produção.
+
+
+## Relatório obrigatório por intervenção — decisão de 21-12-2026
+
+- Apresentar no fim de cada intervenção um relatório claro, funcional e verificável; não basta comunicar commits ou percentagem global.
+- Indicar percentagem de fecho da intervenção e base de cálculo, separada da percentagem do milestone.
+- Identificar milestone, objectivo, entregas funcionais, áreas/ficheiros/commits e evidências (CI, testes, contratos, integração, validação funcional/segurança).
+- Distinguir implementado, validado em ambiente de domínio, validado transversalmente no M7 e validado em produção. Não confundir CI verde, mocks ou inspecção de catálogo com validação E2E real.
+- Enumerar exactamente o que falta para fechar intervenção e milestone, com estado, razão, dependência, evidência necessária e possibilidade de execução autónoma.
+- Separar bloqueios técnicos, externos e de autorização. Continuar o trabalho seguro independente.
+- Apresentar sempre M1–M7 e média global, justificando alterações com evidências.
+- O relatório final não é relatório intermédio e não pode ser omitido por causa das regras contra actualizações repetitivas durante a execução.
+- Manter este ficheiro sincronizado com a directiva primária.
