@@ -77,3 +77,63 @@ returns uuid language sql security invoker set search_path=''
 as $$ select private.update_pending_reservation(p_business_id,p_reservation_id,p_vehicle_id,p_customer_id,p_start_at,p_end_at); $$;
 revoke all on function public.update_pending_reservation(uuid,uuid,uuid,uuid,timestamptz,timestamptz) from public,anon;
 grant execute on function public.update_pending_reservation(uuid,uuid,uuid,uuid,timestamptz,timestamptz) to authenticated;
+
+
+-- Preserve operational changes in the existing reservation audit stream.
+create or replace function private.audit_reservation_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'pg_catalog'
+as $$
+declare
+  v_action text;
+begin
+  if tg_op = 'INSERT' then
+    v_action := 'reservation.created';
+  elsif old.vehicle_id is distinct from new.vehicle_id
+     or old.customer_id is distinct from new.customer_id
+     or old.start_at is distinct from new.start_at
+     or old.end_at is distinct from new.end_at then
+    v_action := 'reservation.updated';
+  else
+    v_action := 'reservation.status_changed';
+  end if;
+
+  insert into public.audit_events(
+    business_id, actor_user_id, action, entity_type, entity_id,
+    before_data, after_data, metadata
+  ) values (
+    coalesce(new.business_id, old.business_id),
+    (select auth.uid()),
+    v_action,
+    'reservation',
+    coalesce(new.id, old.id)::text,
+    case when tg_op = 'INSERT' then null else jsonb_build_object(
+      'vehicle_id', old.vehicle_id,
+      'customer_id', old.customer_id,
+      'start_at', old.start_at,
+      'end_at', old.end_at,
+      'status', old.status,
+      'daily_rate_snapshot', old.daily_rate_snapshot,
+      'billable_days', old.billable_days,
+      'total_amount', old.total_amount,
+      'currency_code', old.currency_code
+    ) end,
+    case when tg_op = 'DELETE' then null else jsonb_build_object(
+      'vehicle_id', new.vehicle_id,
+      'customer_id', new.customer_id,
+      'start_at', new.start_at,
+      'end_at', new.end_at,
+      'status', new.status,
+      'daily_rate_snapshot', new.daily_rate_snapshot,
+      'billable_days', new.billable_days,
+      'total_amount', new.total_amount,
+      'currency_code', new.currency_code
+    ) end,
+    jsonb_build_object('source', 'database_trigger')
+  );
+  return coalesce(new, old);
+end;
+$$;
+revoke all on function private.audit_reservation_change() from public, anon, authenticated;
