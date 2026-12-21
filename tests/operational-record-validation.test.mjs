@@ -30,3 +30,30 @@ test("customer patch preserves omitted values and clears explicit nullable field
   assert.equal(mergeCustomerInput(current, { business_id: "other-tenant" }), null);
   assert.equal(mergeCustomerInput(current, { full_name: "" }), null);
 });
+
+import { buildVehiclePatch, buildCustomerPatch } from "../lib/core/operational-validation.ts";
+
+test("vehicle patch updates only supplied columns after validating the merged record", () => {
+  const current = {
+    registration_number: "MZ-123-AB", make: "Toyota", model: "Corolla",
+    manufacture_year: 2022, color: "Branco", transmission: "automatic",
+    fuel_type: "petrol", seats: 5, daily_rate: 4500, status: "available", notes: "Frota principal"
+  };
+  assert.deepEqual(buildVehiclePatch(current, { model: "Yaris", color: "" }), {
+    model: "Yaris", color: null
+  });
+  assert.equal(buildVehiclePatch(current, { daily_rate: -1 }), null);
+  assert.equal(buildVehiclePatch(current, { business_id: "other" }), null);
+});
+
+test("customer patch updates only supplied columns and retains explicit nulls", () => {
+  const current = {
+    full_name: "Ana Maria", phone: "258841234567", email: "ana@example.com",
+    document_type: "BI", document_number: "123456789", notes: "Cliente recorrente"
+  };
+  assert.deepEqual(buildCustomerPatch(current, { phone: "", email: null }), {
+    phone: null, email: null
+  });
+  assert.equal(buildCustomerPatch(current, { email: "invalid" }), null);
+  assert.equal(buildCustomerPatch(current, { business_id: "other" }), null);
+});

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
 import { getBusinessPermissions } from "@/lib/core/business-permissions";
-import { mergeCustomerInput, parseCustomerInput } from "@/lib/core/operational-validation";
+import { buildCustomerPatch, parseCustomerInput } from "@/lib/core/operational-validation";
 
 export const dynamic = "force-dynamic";
 export async function GET() {
@@ -49,7 +49,7 @@ export async function PATCH(request: NextRequest) {
   const allowed = ["id","full_name","phone","email","document_type","document_number","notes"];
   if (Object.keys(value).some((key) => !allowed.includes(key))) return NextResponse.json({ error: "Existem campos não permitidos." }, { status: 422 });
   const { id: _id, ...patch } = value;
-  const parsed = mergeCustomerInput(current, patch);
+  const parsed = buildCustomerPatch(current, patch);
   if (!parsed) return NextResponse.json({ error: "Dados do cliente inválidos." }, { status: 422 });
   const { data, error: updateError } = await supabase.from("customers").update(parsed).eq("id", value.id).eq("business_id", business.id).select("*").maybeSingle();
   if (updateError) return NextResponse.json({ error: "Não foi possível actualizar o cliente." }, { status: 400 });
