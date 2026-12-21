@@ -606,135 +606,107 @@ As interfaces não devem calcular ou alterar directamente os valores financeiros
 
 ---
 
-# 9. Roadmap de desenvolvimento
+# 9. Roadmap de desenvolvimento e fecho incremental
 
-O projecto será desenvolvido em sete milestones.
+O projecto mantém sete milestones, mas passa a ser executado por incrementos funcionais integrados e frentes paralelas coordenadas. Um milestone representa um domínio de produto com entregáveis, contratos de integração e critérios próprios de fecho; não representa uma fase em que todo o trabalho anterior tenha de terminar para o seguinte começar.
 
-## M1 — Fundação e RentFlow Core
+## M1 — Fundação, identidade e plataforma Core
+- Estrutura do projecto, pipeline de engenharia e ambientes.
+- Schema central, multi-tenancy, RLS, privilégios, auditoria e Core API.
+- Autenticação, sessões, perfil, membership, negócio activo e autoridade global de super administrador.
+- Contratos comuns de API, eventos, erros, permissões e dados.
+- Base técnica e componentes partilhados das três interfaces.
+- Testes próprios: unidade, contratos, integração de Core/Auth/DB, migrações e segurança estrutural.
+- Critério de fecho: fundação reproduzível, interfaces de integração versionadas, CI verde e cenários próprios aprovados. Os testes com duas sessões reais e a aceitação transversal multi-tenant são repetidos no M7.
 
-**Âmbito de fecho revisto por decisão expressa do responsável em 20-12-2026.** Este milestone fecha a fundação técnica e estrutural do RentFlow Core, sem declarar como concluídos os fluxos de autenticação e workspace que ainda não foram validados com sessões reais.
+**Reclassificação preservada:** o M1 continua a 100% no âmbito técnico/estrutural aprovado em 20-12-2026. Os fluxos reais de autenticação, workspace e super administrador transferidos permanecem trabalho funcional pendente e são tratados como entregáveis identificados no M1, sem reabrir retroactivamente o âmbito histórico já fechado; a sua aceitação transversal é coordenada no M7.
 
-- Estrutura do projecto e pipeline de validação.
-- Schema central inicial e estrutura de dados.
-- RLS activo e forçado nas tabelas centrais, com políticas base.
-- Auditoria e triggers centrais.
-- RentFlow Core API e barreiras de autenticação para pedidos anónimos.
-- Preparação estrutural das três interfaces.
-- Lockfile, instalação determinística e CI automatizado aprovado.
-
-**Estado:** concluído a 100% dentro deste âmbito revisto. As validações funcionais reais explicitamente transferidas permanecem pendentes nos milestones de destino.
-
-## M2 — Business Web e gestão operacional
-
-M2 inicia a implementação da experiência Business Web e das capacidades operacionais previstas. As entregas funcionais transferidas do M1 foram integralmente atribuídas ao M7 e não constituem escopo herdado pelo M2.
-
-- Dashboard.
-- Gestão de frota.
-- Documentação.
-- Clientes.
-- Reservas.
-- Disponibilidade.
-- Extensões.
-- Gestão operacional.
+## M2 — Business Web e operações de aluguer
+- Dashboard, frota e documentação.
+- Clientes, reservas, disponibilidade, extensões e gestão operacional.
+- APIs, políticas, Storage, auditoria e regras de negócio correspondentes.
+- Testes próprios: unidade e integração de domínio, contratos API, regras de disponibilidade, cálculo, validação de entradas e persistência.
+- Critério de fecho: fluxos de gestão operacional implementados e integrados com Core, contratos estáveis e verificações próprias aprovadas. E2E transversal e sessões reais são aceites no M7.
 
 ## M3 — Contratos, aplicações e protecção
+- Contratos, modelos, versões e arquivo documental.
+- Business App e Customer App.
+- Entregas/devoluções, evidências, garantias opcionais, QR e ocorrências.
+- Testes próprios: unidade, contratos entre aplicações e APIs, estados documentais, evidências e regras de negócio.
+- Critério de fecho: percursos de contrato e mobilidade integrados com Core e M2, com contratos de interface estáveis e verificações próprias aprovadas.
 
-- Contratos.
-- Modelos documentais.
-- Business App.
-- Customer App.
-- Entregas e devoluções.
-- Evidências.
-- Garantias opcionais.
-- QR e verificações essenciais.
-- Gestão de ocorrências.
-
-A Business App e a Customer App deverão ser preparadas desde M1 e desenvolvidas progressivamente, não apenas nesta fase.
-
-## M4 — Pagamentos e reconciliação
-
-- M-Pesa C2B.
-- Transferências bancárias.
-- Comprovativos.
-- Validação.
-- Cobranças.
-- Motor de cálculo.
-- Distribuição financeira.
-- Reconciliação.
+## M4 — Cobranças, pagamentos recebidos e distribuição
+- M-Pesa C2B e transferências bancárias, mediante dependências autorizadas.
+- Comprovativos, validação, cobranças e estados.
+- Motor de cálculo, distribuição financeira e reconciliação de recebimentos.
+- Testes próprios: unidade financeira, precisão decimal, idempotência, contratos de gateway e simuladores, estados, duplicações e falhas.
+- Critério de fecho: ciclo de cobrança e distribuição demonstrável em sandbox/simulador, sem fundos reais nem integrações não autorizadas.
 
 ## M5 — Carteira contabilística e liquidação
-
-- Painel financeiro do locador.
-- Estados de liquidação.
-- M-Pesa B2C.
-- Verificação de beneficiários.
-- Processamento de pagamentos.
-- Tratamento de falhas.
-- Auditoria.
-- Reconciliação de liquidações.
+- Painel financeiro do locador e movimentos contabilísticos.
+- Estados e processamento de liquidação, beneficiários e M-Pesa B2C.
+- Falhas, reprocessamento, reversões e reconciliação de liquidações.
+- Testes próprios: ledger, invariantes, idempotência, concorrência, simuladores B2C e reconciliação.
+- Critério de fecho: fluxo de liquidação tecnicamente integrado e verificável em sandbox, mantendo operação com fundos reais bloqueada até às aprovações externas.
 
 ## M6 — Microgestão, BI e comercialização
+- Despesas, rentabilidade por viatura e relatórios.
+- Business Intelligence, licenciamento, planos e serviços premium.
+- Funcionalidades gratuitas incluídas e limites comerciais aprovados.
+- Testes próprios: unidade de métricas, consistência de agregações, permissões, exportações e contratos de licenciamento.
+- Critério de fecho: indicadores e regras comerciais aprovados implementados sobre dados reais do Core, com rastreabilidade e verificações próprias aprovadas.
 
-- Despesas.
-- Rentabilidade por viatura.
-- Relatórios financeiros.
-- Business Intelligence.
-- Licenciamento.
-- Planos.
-- Serviços premium.
-- Funcionalidades gratuitas incluídas.
+## M7 — Integração transversal, segurança e lançamento
+- Integração de ponta a ponta entre Business Web, Business App, Customer App, Core, DB, Auth, Storage e serviços.
+- Segurança transversal, isolamento multi-tenant com sessões independentes, permissões, auditoria e controlo de acesso.
+- Regressão transversal, concorrência entre domínios, acessibilidade, compatibilidade, desempenho e recuperação de falhas.
+- Testes integrados dos fluxos completos, incluindo contratos, operações, pagamentos, distribuição e liquidação em sandbox.
+- Evidências, matriz de aceitação global, prontidão operacional, publicação e lançamento.
+- Critério de fecho: todos os critérios transversais aprovados, riscos externos explicitamente resolvidos ou aceites, CI e workflow M7 verdes, e autorização de publicação obtida separadamente.
 
-## M7 — Consolidação e lançamento
+## 9.1. Distribuição da validação por domínio
 
-- Testes integrados.
-- Testes de segurança.
-- Login real, sessão e logout com Supabase Auth, transferidos do M1.
-- Recuperação e redefinição de palavra-passe com validação do fluxo de email, transferidas do M1.
-- Perfil, criação/listagem de negócio e negócio activo com sessão real, transferidos do M1.
-- Modelo global e atribuição segura de super administrador, transferidos do M1.
-- Testes de isolamento multi-tenant com sessões independentes e contas reais, transferidos do M1.
-- Testes financeiros.
-- Optimização da experiência.
-- Validação operacional.
-- Preparação de publicação.
-- Lançamento.
+Fica revogada a centralização de todos os testes M1–M6 no M7, decidida em 21-12-2026. A validação passa a ser distribuída por responsabilidade funcional:
 
-## Directiva transversal de testes e validação — decisão de 21-12-2026
+- **M1:** testes de fundação, identidade, Core, schema, políticas estruturais e contratos comuns.
+- **M2:** testes de frota, clientes, reservas, disponibilidade, extensões, Storage e auditoria operacional.
+- **M3:** testes de contratos, documentos, aplicações móveis, entregas, devoluções e evidências.
+- **M4:** testes de cobrança, recebimentos, cálculo, distribuição e reconciliação de entradas.
+- **M5:** testes de carteira, ledger, beneficiários, liquidação, idempotência e reconciliação de saídas.
+- **M6:** testes de despesas, BI, relatórios, licenciamento, planos e permissões comerciais.
+- **M7:** testes de integração entre domínios, regressão global, segurança transversal, isolamento multi-tenant real e aceitação final.
 
-Por decisão expressa do responsável, todas as actividades de testes intermédios, validação funcional, integração, regressão, segurança e aceitação que estavam distribuídas pelos M1 a M6 ficam centralizadas no M7 — Consolidação e lançamento. Esta reclassificação aplica-se a todos os módulos, sem excepção.
+Cada milestone executa e mantém a evidência dos testes que provam o seu próprio comportamento. O M7 não repete indiscriminadamente toda a validação de cada módulo: executa os cenários transversais, regressões seleccionadas e jornadas completas que dependem da integração entre domínios. Uma falha de regressão pode reabrir o domínio responsável.
 
-### Responsabilidades dos M1 a M6
-- Cada milestone M1–M6 concentra-se na construção e integração das infraestruturas e capacidades funcionais que lhe pertencem.
-- Não criar gates de aceitação E2E, campanhas de regressão, ciclos de validação transversal ou tarefas de certificação final dentro dos milestones M1–M6.
-- Verificações técnicas locais estritamente necessárias para desenvolver (por exemplo, typecheck, lint, build e testes unitários focados durante uma alteração) podem ser usadas como instrumentos de engenharia, mas não constituem uma actividade de fecho/aceitação do módulo, não devem gerar ciclos intermédios de reporte e não bloqueiam a passagem para o próximo trabalho de infraestrutura, salvo se revelarem uma falha que impeça o próprio desenvolvimento.
-- Não duplicar no M1–M6 planos, suites ou evidências que serão executados centralmente no M7.
+## 9.2. Desenvolvimento transversal e paralelo — modelo Scrum adaptado
 
-### Responsabilidade do M7
-O M7 passa a ser o único módulo responsável pelo ciclo consolidado de validação final de todos os módulos:
-- E2E de ponta a ponta de todos os percursos Business Web, Business App e Customer App, conforme forem implementados.
-- Integração entre interfaces, APIs, base de dados, autenticação, Storage e serviços externos.
-- Segurança, RLS, isolamento multi-tenant, permissões, sessões, auditoria e controlo de acesso.
-- Testes funcionais, negativos, de concorrência, regressão, acessibilidade, compatibilidade e desempenho.
-- Testes financeiros, reconciliação, idempotência e tratamento de falhas.
-- Validação operacional, evidências, critérios de aceitação, prontidão de publicação e lançamento.
-- Consolidação de resultados de todos os módulos numa única matriz de aceitação e num único relatório de fecho.
+O RentFlow adopta execução paralela por frentes multidisciplinares, com planeamento e integração contínuos, inspirada em Scrum, sem exigir equipas formais ou cerimónias artificiais.
 
-### Prioridade imediata: infraestrutura de execução E2E sem bloqueios
-Antes de retomar ciclos extensos de testes, construir uma plataforma de testes automatizada, repetível e independente de contas, dados ou serviços externos indisponíveis:
-1. Ambientes isolados de desenvolvimento/teste, sem mutações acidentais em produção.
-2. Provisionamento e limpeza idempotente de dados de teste, tenants, memberships, viaturas, clientes, reservas e documentos.
-3. Contas e sessões de teste geridas por mecanismo seguro, sem recolher credenciais humanas, sem utilizar utilizadores artificiais em produção e sem depender de intervenção manual entre cenários.
-4. Fixtures e factories tipadas, identificadores determinísticos por execução e reset/seed reproduzíveis.
-5. Contratos e simuladores locais para email, Storage, pagamentos e integrações externas, com perfis sandbox; dependências externas reais só entram nos testes específicos de integração autorizados.
-6. Ambiente de teste Supabase isolado ou estratégia local/disposable compatível com o plano Free; nunca aplicar migrations destrutivas no projecto de produção.
-7. Orquestração de Playwright e API tests, preparação automática de ambiente, health checks, readiness gates, recolha de traces/logs/screenshots e limpeza mesmo em falha.
-8. Execução paralela segura, isolamento por worker, retries limitados e diagnóstico automático; retries não podem ocultar falhas determinísticas.
-9. CI único, com etapas de infraestrutura e validação final consolidadas no M7, sem criar sucessivos ciclos manuais ou bloquear desenvolvimento por dependências externas.
-10. Matriz de cobertura que liga requisitos, cenários E2E, dados, ambiente, evidência e resultado.
+1. **Backlog único:** cada requisito é registado uma vez, ligado ao domínio/milestone responsável, prioridade, dependências, contrato técnico, evidência e estado.
+2. **Frentes paralelas:** UI, API/backend, dados/RLS, integrações e automação podem avançar em paralelo quando os contratos estiverem definidos. Não esperar pela conclusão integral de uma camada para iniciar outra.
+3. **Contratos primeiro:** antes de dividir trabalho dependente, definir interfaces, payloads, estados, erros, permissões, eventos e ownership. Usar mocks/fixtures tipados para desbloquear trabalho paralelo; substituir por implementação real durante a integração.
+4. **Grafo de dependências:** registar dependências como bloqueios explícitos com responsável técnico, artefacto necessário e condição de desbloqueio. Não transformar uma dependência futura em bloqueio de todo o milestone quando seja possível desenvolver contra contrato.
+5. **Integração contínua:** integrar frequentemente na branch de trabalho aprovada, em alterações coerentes. Resolver conflitos e incompatibilidades no momento em que aparecem; não acumular branches de longa duração nem esperar pelo M7 para descobrir incompatibilidades.
+6. **Incrementos verticais:** cada entrega deve atravessar UI/API/dados quando aplicável, mesmo que use simuladores ou contratos temporários. Evitar concluir camadas isoladas sem caminho de integração.
+7. **Cadência curta:** organizar o backlog em incrementos pequenos o suficiente para integrar, mas não em micro-commits ou intervenções artificiais. Cada intervenção fecha uma fatia funcional coerente.
+8. **Definition of Ready:** objectivo e utilizador definidos; critérios de aceitação claros; dependências e contratos conhecidos; decisão comercial/segurança aprovada; ambiente e fixtures disponíveis.
+9. **Definition of Done:** implementação integrada; migrações/documentação sincronizadas; verificações do domínio aprovadas; segurança e permissões revistas; evidência guardada; nenhum mock temporário apresentado como integração real; limitações e dependências registadas.
+10. **Revisão e retrospectiva:** rever resultados e bloqueios por incremento, actualizar o backlog e melhorar o processo sem criar relatórios repetitivos nem cerimónias que não produzam decisões ou artefactos.
+11. **WIP e foco:** limitar trabalho simultâneo por dependência/capacidade. Priorizar desbloqueio de interfaces e tarefas que libertem várias frentes; não abrir novas frentes quando existirem integrações quebradas que impeçam progresso.
+12. **Sem falsa conclusão:** trabalho paralelo, mocks, CI verde ou componente isolado não equivalem a milestone fechado. O fecho exige todos os critérios próprios e evidência correspondente.
 
-A sequência de trabalho imediata passa a ser: primeiro construir e estabilizar esta infraestrutura E2E; depois completar as funcionalidades dos módulos sem campanhas de teste intermédias; por fim executar uma única campanha integrada e abrangente no M7. A reclassificação não declara testes executados nem aumenta percentagens de fecho.
+## 9.3. Infraestrutura comum de engenharia e validação
 
----
+A infraestrutura de automação é transversal e construída incrementalmente, sem monopolizar o trabalho funcional até estar totalmente concluída:
+- CI de engenharia por alteração: testes focados, TypeScript, ESLint e build.
+- Fixtures determinísticas, factories, dados isolados e reset idempotente em ambientes de teste.
+- Simuladores para email, Storage, pagamentos e serviços externos; contratos partilhados com testes de contrato.
+- Supabase local/disposable ou ambiente isolado compatível com o plano Free; nunca executar reset destrutivo no projecto remoto de produção.
+- Playwright/API orchestration, readiness, logs, traces e evidências reutilizáveis.
+- Execução paralela isolada por worker, retries limitados e diagnóstico de falhas determinísticas.
+- Workflow M7 para campanhas transversais e aceitação final; os workflows de domínio podem executar verificações próprias sem se tornarem gates duplicados de lançamento.
+
+A implementação funcional pode avançar em paralelo com a maturação da infraestrutura de testes, desde que cada frente disponha de uma estratégia segura e reproduzível de validação.
 
 # 10. Exclusões e limites do produto
 
@@ -912,3 +884,17 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 - Produzir avanço visível no repositório e no produto: código integrado, infraestrutura funcional, documentação actualizada e decisões aplicadas. Relatar apenas resultados concretos já alcançados, sem narrar trabalho futuro.
 - A comunicação final deve ser curta e factual, sem secções de “próxima etapa”, “o que falta fazer a seguir” ou equivalentes. Só mencionar um bloqueio quando exista uma dependência externa ou autorização que o agente não possa resolver legitimamente; nesse caso, identificar apenas a decisão indispensável.
 - Esta regra não autoriza deploy, merge, alterações destrutivas em produção, custos pagos, criação de utilizadores artificiais em produção ou qualquer acção que exija autorização independente. Todos os restantes trabalhos seguros dentro do âmbito aprovado devem ser executados sem transferir microtarefas ao responsável.
+
+
+## 14.10. Modelo transversal/paralelo, distribuição de validação e fecho incremental — decisão de 21-12-2026
+
+- Esta secção e o novo Roadmap da secção 9 substituem expressamente a decisão de 21-12-2026 que centralizava todos os testes intermédios e validações M1–M6 no M7. Essa centralização deixa de vigorar.
+- A validação é distribuída pelo milestone proprietário do domínio: cada M1–M6 implementa, executa e guarda evidência das verificações unitárias, de contrato, integração e funcionais próprias. M7 mantém a responsabilidade pela integração transversal, regressão global, segurança transversal, jornadas E2E completas e aceitação final.
+- O CI normal pode executar verificações de engenharia e testes automatizados relevantes para a alteração em qualquer milestone. A separação entre validação de domínio e aceitação global deve ser explícita; não duplicar suites sem razão técnica.
+- Adoptar desenvolvimento transversal/paralelo inspirado em Scrum: backlog único, frentes multidisciplinares, contratos primeiro, grafo de dependências, incrementos verticais, integração contínua, WIP controlado, Definition of Ready e Definition of Done.
+- UI, backend, dados, segurança e integrações podem avançar simultaneamente quando existirem contratos estáveis e fixtures/mocks tipados. Mocks são instrumentos temporários e nunca evidência de integração real concluída.
+- Dependências devem ser preparadas antecipadamente por contratos, simuladores, migrações versionadas e ambientes reproduzíveis. Um bloqueio deve afectar apenas a frente dependente, não suspender todo o milestone quando existir trabalho paralelo seguro.
+- Cada milestone tem critérios próprios de fecho e pode progredir independentemente dos milestones não dependentes. Não exigir que M1–M6 aguardem pelo M7 para validar o seu domínio; não declarar aceitação global antes do M7.
+- M7 recebe resultados e evidências dos domínios, executa apenas a validação transversal necessária e consolida uma matriz global. Falhas devem ser atribuídas ao domínio responsável e corrigidas nesse domínio, com regressão transversal correspondente.
+- A média global mantém-se como média simples de M1–M7. Percentuais só aumentam mediante evidência dos critérios do milestone; paralelismo, actividade, commits e testes não relacionados não aumentam percentuais por si só.
+- Preservam-se integralmente as regras de segurança, plano Free, proibição de utilizadores fictícios em produção, ausência de fundos reais em testes, restrições de branches pagas, e autorização individual para merge/deploy e mutações de produção.

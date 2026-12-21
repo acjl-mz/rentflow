@@ -80,3 +80,13 @@ Não criar utilizadores fictícios em produção, não recolher credenciais huma
 - Não transferir ao responsável tarefas internas de engenharia, diagnóstico, validação ou consolidação. Só pedir uma decisão quando uma autorização ou dependência externa for realmente indispensável.
 - A comunicação final deve limitar-se aos resultados concretos alcançados. Não incluir “próxima etapa”, “o que falta fazer a seguir” ou mensagens equivalentes.
 - Esta regra não altera as autorizações individuais de deploy, merge, custos pagos ou mutações em produção definidas na directiva principal.
+
+
+## Modelo transversal/paralelo e validação distribuída — decisão de 21-12-2026
+
+- Aplicar o Roadmap e modelo de execução da secção 9 de `docs/RENTFLOW_MASTER_DIRECTIVE.md`; este substitui a centralização anterior de todos os testes M1–M6 no M7.
+- Cada milestone valida o seu próprio domínio com testes unitários, de contrato, integração e funcionais, guardando evidências. M7 concentra integração transversal, regressão global, segurança transversal, E2E completas e aceitação final.
+- Trabalhar em paralelo por frentes UI, backend, dados/RLS, integrações e automação quando existirem contratos estáveis, fixtures tipadas e dependências explícitas. Usar mocks apenas para desbloquear desenvolvimento; não os contar como integração real concluída.
+- Manter backlog único, grafo de dependências, Definition of Ready/Done, incrementos verticais, integração frequente e WIP controlado. Bloqueios devem ser isolados à frente dependente sempre que haja trabalho paralelo seguro.
+- Não esperar pela conclusão de todas as camadas nem pelo M7 para integrar e validar o domínio. Não declarar fecho de milestone sem critérios próprios e evidências; não declarar aceitação global antes do M7.
+- Preservar proibição de deploy/merge sem autorização, mutações de produção sem autorização, branches Supabase pagas e utilizadores fictícios em produção.
