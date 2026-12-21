@@ -128,3 +128,23 @@ Corrigir e validar a criação de negócio por sessão real; concluir CRUD integ
 - O ficheiro da migration foi incluído nesta branch. A alteração remota foi aplicada e está registada no histórico Supabase.
 - A execução CI `50782753410` no commit `10240fefa90b3efdcd28cd07ad866fc9cd781625` terminou SUCCESS (incluindo build). A migration e este registo foram adicionados depois; a validação do HEAD mais recente está em curso.
 - Nota de repositório: a migration foi inicialmente criada no branch por omissão por omissão de parâmetro da ferramenta; o ficheiro foi imediatamente removido desse branch. A branch de trabalho contém a migration; não foi feito merge nem deploy.
+
+## Quinta continuação — integridade de transições de reservas e contrato de segurança RPC
+
+### API de reservas
+- Implementado `lib/core/reservation-transition.ts` com matriz explícita de transições: pending → confirmed/cancelled; confirmed → completed/cancelled; estados cancelled/completed terminais.
+- A API PATCH agora valida UUID, payload exacto, estado actual e transição permitida. A actualização inclui o estado anterior no filtro, evitando que dois pedidos concorrentes sobrescrevam silenciosamente uma transição já efectuada.
+- Respostas distinguem payload inválido (422), reserva não encontrada (404) e conflito/estado alterado em concorrência (409).
+- Adicionados testes unitários para transições permitidas, saltos inválidos, reabertura e estados desconhecidos.
+
+### Contrato de segurança Supabase
+- Expandido `supabase/tests/rentflow_core_security_contract.sql` para verificar privilégios e fronteiras SECURITY DEFINER/INVOKER dos RPCs de criação de negócio, criação de reserva e verificação de super administrador.
+- Verificada a base remota: escrita directa em businesses por authenticated=false; execução dos RPCs públicos por authenticated=true e anon=false.
+- Confirmado que o schema private não tem USAGE para anon e tem USAGE para authenticated, conforme a fronteira de wrappers invoker.
+- Security Advisor apenas devolveu o aviso previamente aceite de protecção nativa contra palavras-passe comprometidas desactivada; não foi alterada a configuração.
+
+### CI
+- HEAD actual: `de5cff9bbcc34b4d53c357d3b0379275ec9df4db`.
+- Run `50784451354` foi criado para o HEAD actual e estava pending no momento da consulta; run `50784354699` para o commit imediatamente anterior ainda estava in_progress. O resultado de CI para o HEAD actual deve ser confirmado antes de considerar a intervenção validada.
+- Nenhum deploy ou merge foi efectuado.
+- E2E com duas sessões reais independentes ainda não foi possível executar através destas ferramentas: não foi criada nem utilizada qualquer credencial, sessão ou conta artificial.
