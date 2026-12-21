@@ -1,0 +1,61 @@
+name: RentFlow M7 — Integrated Acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      start_local_supabase:
+        description: "Start isolated local Supabase services (no remote link)"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rentflow-m7-acceptance-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Supabase CLI
+        if: inputs.start_local_supabase
+        uses: supabase/setup-cli@v3
+        with:
+          version: v2.stable
+      - name: Start local stack (isolated, unlinked)
+        if: inputs.start_local_supabase
+        run: |
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+          supabase status
+      - name: Run consolidated M7 acceptance
+        run: |
+          npm test
+          npm run test:e2e
+          npm run typecheck
+          npm run lint
+          npm run build
+        env:
+          RENTFLOW_E2E: "1"
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      - name: Upload Playwright evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rentflow-m7-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Stop local Supabase
+        if: always() && inputs.start_local_supabase
+        run: supabase stop --no-backup

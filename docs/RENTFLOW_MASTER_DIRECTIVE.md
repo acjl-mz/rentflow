@@ -894,3 +894,10 @@ As regras desta secção são obrigatórias para todas as sessões, tarefas, pro
 - O acesso à versão de produção não substitui a validação da branch de trabalho. Usar apenas o Preview existente para verificações públicas; não criar deploys adicionais nem publicar sem autorização individual e cumprimento da regra de 100%.
 - Não pedir nem armazenar palavras-passe, tokens ou códigos de recuperação do responsável. Os testes reais autenticados devem ser realizados com um mecanismo seguro de sessão, sem exposição de credenciais.
 - A atribuição de super administrador deve usar uma fonte de autoridade global, controlada no servidor e não editável pelo próprio utilizador. Não inferir esse papel de membership de negócio nem confiar em metadata editável pelo cliente. A atribuição efectiva aguarda mecanismo validado e autorização técnica apropriada.
+
+## Plataforma E2E centralizada — M7 (21-12-2026)
+- Infraestrutura base: fixtures determinísticas por teste/worker, simuladores externos, guardas anti-produção, readiness, evidências Playwright e workflow manual M7.
+- CI normal M1–M6 executa verificações de engenharia necessárias (unit checks, TypeScript, ESLint e build); não executa campanhas E2E ou gates de aceitação por módulo.
+- E2E, validação integrada e segurança final são exclusivas do workflow manual M7. A suite operacional actual usa API simulada e não substitui Auth/PostgREST/RLS reais.
+- Supabase local pode ser iniciado sem ligação remota; não aplicar migrations automaticamente enquanto as oito definições históricas ausentes não forem reconciliadas. Nunca inventar migrations.
+- Não considerar a infraestrutura estabilizada antes de CI verde e execução M7 verde. Auth real e isolamento multi-tenant com duas sessões independentes permanecem critérios M7.

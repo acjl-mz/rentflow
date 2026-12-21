@@ -65,3 +65,9 @@ Todas as actividades de testes intermédios, validação funcional, integração
 O foco imediato é construir a infraestrutura E2E comum: ambiente isolado e reproduzível, seed/reset idempotente, tenants e sessões de teste seguros, fixtures tipadas, simuladores de dependências externas, Supabase local/disposable sem tocar em produção, Playwright/API orchestration, health/readiness checks, logs/traces, isolamento por worker e matriz de cobertura. Após a infraestrutura estar estável, desenvolver os módulos; executar a campanha integrada completa no M7.
 
 Não criar utilizadores fictícios em produção, não recolher credenciais humanas, não usar serviços financeiros reais nos testes e não deixar dependências externas indisponíveis bloquearem os cenários que possam correr com simuladores.
+
+## Plataforma E2E centralizada — M7 (21-12-2026)
+- Infraestrutura base no repositório: fixtures isoladas, UUID determinístico, reset, simuladores de email/Storage/pagamentos, guardas de host, readiness e evidências Playwright.
+- Campanhas E2E e aceitação integrada são exclusivas do workflow M7; M1–M6 não têm gates E2E próprios. CI normal é apenas engenharia.
+- Supabase local opcional e não ligado a remoto. Não aplicar migrations enquanto as oito históricas em falta não forem reconciliadas. Não reconstruir conteúdos por suposição.
+- Não declarar estabilização antes de CI verde e execução M7 verde. Auth real e multi-tenant com sessões independentes continuam pendentes.
