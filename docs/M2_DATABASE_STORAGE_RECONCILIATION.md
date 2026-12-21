@@ -69,7 +69,9 @@ Estas migrations foram aplicadas com sucesso ao projecto remoto. O Supabase atri
 
 A análise de performance após a criação das tabelas identificou oito FKs M2 sem índice de suporte. Foram criados os índices correspondentes na migration `20261221170135_m2_foreign_key_support_indexes.sql`, aplicada com sucesso. Uma nova consulta aos advisors deixou apenas uma FK não indexada fora do âmbito M2 (`private.global_admin_audit.user_id`). Os avisos de índices ainda não utilizados são esperados num projecto recém-criado e não justificam remoção prematura.
 
-## 5. Estado da validação
+A migration `20261221170200_m2_complete_reservation_audit.sql` refina a classificação da auditoria: alterações de estado ficam como `reservation.status_changed`; actualizações de viatura, cliente, período, valores, moeda ou notas ficam como `reservation.updated`. Os snapshots anterior e posterior incluem estes campos e a função mantém o trigger existente.
+
+## 6. Estado da validação
 
 - [x] Estado remoto e ledger consultados em modo read-only.
 - [x] Ausência das duas tabelas M2 confirmada.
@@ -80,6 +82,7 @@ A análise de performance após a criação das tabelas identificou oito FKs M2 
 - [x] Aplicação das migrations M2 ao projecto remoto (`20261221170001`, `20261221170014`).
 - [x] Verificação pós-aplicação de tabelas, RLS forçado, bucket privado, três políticas Storage, políticas das tabelas, RPCs e trigger de auditoria.
 - [x] Criação dos oito índices de suporte às FKs M2 (`20261221170135`).
+- [x] Refinamento da auditoria de reservas, distinguindo alterações de estado e actualizações operacionais, com snapshots completos (`20261221170200`).
 - [ ] Validação funcional integrada com sessões reais e ficheiros reais — centralizada no M7, conforme directiva.
 
 A reconciliação documental não é confundida com validação funcional. Nenhum cenário E2E é declarado concluído neste documento.
@@ -88,3 +91,6 @@ A reconciliação documental não é confundida com validação funcional. Nenhu
 ## 6. Limite de validação funcional
 
 A verificação feita nesta intervenção foi de catálogo, configuração e definição de funções. Não foram criadas reservas ou documentos de teste no ambiente real, nem foram utilizadas sessões humanas para simular uploads, downloads, aprovações ou conflitos. Por decisão permanente do responsável, esses testes integrados pertencem exclusivamente à campanha M7. Assim, o schema e as políticas estão instalados e estruturalmente confirmados; o comportamento E2E real continua por validar no M7.
+
+
+A aplicação remota das três migrations M2 foi confirmada pelo ledger do Supabase: `20261221170001`, `20261221170014`, `20261221170135` e `20261221170200`. A validação funcional E2E permanece reservada ao M7.
