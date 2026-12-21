@@ -49,7 +49,12 @@ export async function POST(request: NextRequest) {
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
 
   if (!getBusinessPermissions(business.role).canUploadVehicleDocuments) return NextResponse.json({ error: "Sem permissão para carregar documentos." }, { status: 403 });
-  const form = await request.formData();
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return NextResponse.json({ error: "Não foi possível ler o formulário do documento." }, { status: 400 });
+  }
   const vehicleId = form.get("vehicle_id");
   const documentType = form.get("document_type");
   const expiresAt = form.get("expires_at");

@@ -1,8 +1,6 @@
 -- M2 additive extension based on the live PostgreSQL catalog inspected 2026-12-21.
 -- This migration is committed to the work branch only; it has NOT been applied remotely.
 
-create unique index if not exists vehicles_id_business_id_uidx
-  on public.vehicles(id, business_id);
 create unique index if not exists reservations_id_business_id_uidx
   on public.reservations(id, business_id);
 
