@@ -65,7 +65,6 @@ export async function PATCH(request: NextRequest) {
   if (!getBusinessPermissions(business.role).canManageCustomers) return NextResponse.json({ error: "Sem permissão para gerir clientes." }, { status: 403 });
   let body: unknown; try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Dados inválidos." }, { status: 422 });
-  if (!getBusinessPermissions(business.role).canManageCustomers) return NextResponse.json({ error: "Sem permissão para gerir clientes." }, { status: 403 });
   const value = body as Record<string, unknown>;
   if (typeof value.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.id)) return NextResponse.json({ error: "Identificador inválido." }, { status: 422 });
   const { data: current, error: readError } = await supabase.from("customers").select("*").eq("id", value.id).eq("business_id", business.id).maybeSingle();
