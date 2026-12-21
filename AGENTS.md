@@ -56,3 +56,12 @@ O estado e a média global devem seguir `docs/M1_ACCEPTANCE_STATUS.md` e a direc
 - Não implementar nem contabilizar políticas locais de palavra-passe forte ou bloqueio local de palavras-passe comuns.
 - Manter Supabase no plano Free; não propor upgrade pago para protecção nativa contra palavras-passe comprometidas.
 - Não recolher credenciais. Atribuição de super administrador requer fonte global de autoridade validada no servidor.
+
+
+## Centralização de testes no M7 — decisão de 21-12-2026
+
+Todas as actividades de testes intermédios, validação funcional, integração, regressão, segurança e aceitação dos M1–M6 ficam transferidas para o M7. M1–M6 concentram-se na construção das funcionalidades e infraestruturas dos respectivos âmbitos. Verificações técnicas locais indispensáveis ao desenvolvimento podem ser executadas, mas não são gates de aceitação nem campanhas de teste do milestone. Não repetir suites E2E ou relatórios de validação em cada módulo.
+
+O foco imediato é construir a infraestrutura E2E comum: ambiente isolado e reproduzível, seed/reset idempotente, tenants e sessões de teste seguros, fixtures tipadas, simuladores de dependências externas, Supabase local/disposable sem tocar em produção, Playwright/API orchestration, health/readiness checks, logs/traces, isolamento por worker e matriz de cobertura. Após a infraestrutura estar estável, desenvolver os módulos; executar a campanha integrada completa no M7.
+
+Não criar utilizadores fictícios em produção, não recolher credenciais humanas, não usar serviços financeiros reais nos testes e não deixar dependências externas indisponíveis bloquearem os cenários que possam correr com simuladores.

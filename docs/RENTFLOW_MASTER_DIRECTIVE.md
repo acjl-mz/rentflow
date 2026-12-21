@@ -699,6 +699,41 @@ A Business App e a Customer App deverão ser preparadas desde M1 e desenvolvidas
 - Preparação de publicação.
 - Lançamento.
 
+## Directiva transversal de testes e validação — decisão de 21-12-2026
+
+Por decisão expressa do responsável, todas as actividades de testes intermédios, validação funcional, integração, regressão, segurança e aceitação que estavam distribuídas pelos M1 a M6 ficam centralizadas no M7 — Consolidação e lançamento. Esta reclassificação aplica-se a todos os módulos, sem excepção.
+
+### Responsabilidades dos M1 a M6
+- Cada milestone M1–M6 concentra-se na construção e integração das infraestruturas e capacidades funcionais que lhe pertencem.
+- Não criar gates de aceitação E2E, campanhas de regressão, ciclos de validação transversal ou tarefas de certificação final dentro dos milestones M1–M6.
+- Verificações técnicas locais estritamente necessárias para desenvolver (por exemplo, typecheck, lint, build e testes unitários focados durante uma alteração) podem ser usadas como instrumentos de engenharia, mas não constituem uma actividade de fecho/aceitação do módulo, não devem gerar ciclos intermédios de reporte e não bloqueiam a passagem para o próximo trabalho de infraestrutura, salvo se revelarem uma falha que impeça o próprio desenvolvimento.
+- Não duplicar no M1–M6 planos, suites ou evidências que serão executados centralmente no M7.
+
+### Responsabilidade do M7
+O M7 passa a ser o único módulo responsável pelo ciclo consolidado de validação final de todos os módulos:
+- E2E de ponta a ponta de todos os percursos Business Web, Business App e Customer App, conforme forem implementados.
+- Integração entre interfaces, APIs, base de dados, autenticação, Storage e serviços externos.
+- Segurança, RLS, isolamento multi-tenant, permissões, sessões, auditoria e controlo de acesso.
+- Testes funcionais, negativos, de concorrência, regressão, acessibilidade, compatibilidade e desempenho.
+- Testes financeiros, reconciliação, idempotência e tratamento de falhas.
+- Validação operacional, evidências, critérios de aceitação, prontidão de publicação e lançamento.
+- Consolidação de resultados de todos os módulos numa única matriz de aceitação e num único relatório de fecho.
+
+### Prioridade imediata: infraestrutura de execução E2E sem bloqueios
+Antes de retomar ciclos extensos de testes, construir uma plataforma de testes automatizada, repetível e independente de contas, dados ou serviços externos indisponíveis:
+1. Ambientes isolados de desenvolvimento/teste, sem mutações acidentais em produção.
+2. Provisionamento e limpeza idempotente de dados de teste, tenants, memberships, viaturas, clientes, reservas e documentos.
+3. Contas e sessões de teste geridas por mecanismo seguro, sem recolher credenciais humanas, sem utilizar utilizadores artificiais em produção e sem depender de intervenção manual entre cenários.
+4. Fixtures e factories tipadas, identificadores determinísticos por execução e reset/seed reproduzíveis.
+5. Contratos e simuladores locais para email, Storage, pagamentos e integrações externas, com perfis sandbox; dependências externas reais só entram nos testes específicos de integração autorizados.
+6. Ambiente de teste Supabase isolado ou estratégia local/disposable compatível com o plano Free; nunca aplicar migrations destrutivas no projecto de produção.
+7. Orquestração de Playwright e API tests, preparação automática de ambiente, health checks, readiness gates, recolha de traces/logs/screenshots e limpeza mesmo em falha.
+8. Execução paralela segura, isolamento por worker, retries limitados e diagnóstico automático; retries não podem ocultar falhas determinísticas.
+9. CI único, com etapas de infraestrutura e validação final consolidadas no M7, sem criar sucessivos ciclos manuais ou bloquear desenvolvimento por dependências externas.
+10. Matriz de cobertura que liga requisitos, cenários E2E, dados, ambiente, evidência e resultado.
+
+A sequência de trabalho imediata passa a ser: primeiro construir e estabilizar esta infraestrutura E2E; depois completar as funcionalidades dos módulos sem campanhas de teste intermédias; por fim executar uma única campanha integrada e abrangente no M7. A reclassificação não declara testes executados nem aumenta percentagens de fecho.
+
 ---
 
 # 10. Exclusões e limites do produto

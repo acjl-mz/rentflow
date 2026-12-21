@@ -119,3 +119,12 @@ Em 20-12-2026, o responsável determinou que os 40% pendentes do M1 fossem trans
 - O CI E2E continua a validar autenticação simulada e protecção de rotas sem sessão; não equivale a testes de sessões Supabase reais independentes.
 - Percentuais mantidos: M1 100%, M2 25%, M3 0%, M4 0%, M5 0%, M6 0%, M7 15%, global 20,0%. A nova funcionalidade está implementada e o primeiro commit passou CI, mas a aceitação funcional integrada do M2 ainda está pendente.
 - Nenhum merge na `main` ou deploy foi executado.
+
+
+## Reclassificação transversal de testes — 21-12-2026
+
+Por decisão expressa do responsável, todas as actividades de testes intermédios, validação funcional, integração, regressão, segurança e aceitação dos M1–M6 ficam centralizadas no M7. Os módulos M1–M6 deixam de ter campanhas próprias de aceitação ou E2E. Verificações locais estritamente necessárias ao desenvolvimento continuam permitidas, mas não contam como fecho do milestone.
+
+O foco imediato de implementação passa a ser a infraestrutura transversal que permitirá executar E2E de forma repetível e sem paragens por dependências: ambientes isolados, seed/reset idempotente, contas/sessões de teste seguras, fixtures tipadas, simuladores de email/Storage/pagamentos/serviços externos, Supabase local ou descartável, orquestração Playwright/API, health checks, recolha de evidências, isolamento paralelo e limpeza automática. Depois de estabilizada, essa infraestrutura servirá uma campanha integrada única no M7.
+
+A decisão não representa execução nem aprovação de testes e não altera os percentuais de fecho. A próxima intervenção técnica deve priorizar a construção desta infraestrutura, não expandir a suite intermédia de E2E do M2.
