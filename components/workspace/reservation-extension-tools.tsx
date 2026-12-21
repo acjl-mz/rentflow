@@ -32,6 +32,13 @@ export function ReservationExtensionTools({
   const [canRequest, setCanRequest] = useState(false);
   const [canDecide, setCanDecide] = useState(false);
 
+  useEffect(() => {
+    const currentEnd = new Date(currentEndAt);
+    if (Number.isFinite(currentEnd.getTime())) {
+      setRequestedEnd(formatLocalDateTimeInput(new Date(currentEnd.getTime() + 86400000)));
+    }
+  }, [currentEndAt]);
+
   const load = useCallback(async () => {
     const response = await fetch("/api/core/reservation-extensions?reservation_id=" + encodeURIComponent(reservationId), { cache: "no-store" });
     const payload = await response.json();

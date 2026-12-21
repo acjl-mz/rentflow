@@ -44,3 +44,14 @@ test("M2 foreign-key support indexes cover document and extension references", (
     "reservation_extensions_decided_by_idx","reservation_extensions_reservation_business_fk_idx"
   ]) assert.match(indexes, new RegExp("create index if not exists "+index, "i"));
 });
+
+test("M2 extension schema and decision RPC enforce single pending request and atomic decision", () => {
+  assert.match(schema, /reservation_extensions_one_pending_per_reservation_uidx/);
+  assert.match(schema, /where status='pending'/i);
+  assert.match(schema, /for update/i);
+  assert.match(schema, /private\.has_business_role\(v_extension\.business_id,array\['owner','admin','manager'\]\)/);
+  assert.match(schema, /pg_advisory_xact_lock/);
+  assert.match(schema, /v_extension\.requested_end_at <= v_reservation\.end_at/);
+  assert.match(schema, /additional_days=v_days-v_reservation\.billable_days/);
+  assert.match(schema, /additional_amount=greatest\(0,v_amount-v_reservation\.total_amount\)/);
+});

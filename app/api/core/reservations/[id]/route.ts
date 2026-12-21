@@ -86,8 +86,9 @@ export async function PATCH(
 
   const allowed = ["vehicle_id", "customer_id", "start_at", "end_at"];
   if (Object.keys(value).some((key) => !allowed.includes(key)) ||
-      typeof value.vehicle_id !== "string" ||
-      (value.customer_id !== undefined && value.customer_id !== null && typeof value.customer_id !== "string") ||
+      typeof value.vehicle_id !== "string" || !isUuid(value.vehicle_id) ||
+      (value.customer_id !== undefined && value.customer_id !== null &&
+        (typeof value.customer_id !== "string" || !isUuid(value.customer_id))) ||
       typeof value.start_at !== "string" || typeof value.end_at !== "string") {
     return NextResponse.json({ error: "Para editar, indique viatura, cliente e período válidos." }, { status: 422 });
   }

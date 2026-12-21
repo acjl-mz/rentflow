@@ -81,6 +81,7 @@ export function VehicleDocumentsPanel({ vehicleId }: { vehicleId: string }) {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Não foi possível remover documento.");
       await load();
+      if (typeof payload.warning === "string" && payload.warning) setError(payload.warning);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha ao remover documento.");
     } finally {
