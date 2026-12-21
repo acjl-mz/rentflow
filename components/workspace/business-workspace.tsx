@@ -85,7 +85,7 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
         body: JSON.stringify({ name: name.trim(), business_type: type }),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Não foi possível criar o negócio.");
+      if (!response.ok) throw new Error(payload.code ? `${payload.error} (código ${payload.code})` : payload.error || "Não foi possível criar o negócio.");
 
       setName("");
       const listResponse = await fetch("/api/core/businesses", { cache: "no-store" });
