@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
 import { isUuid } from "@/lib/core/request-validation";
 import { parseZonedDateTime } from "@/lib/core/operational-validation";
+import { getBusinessPermissions } from "@/lib/core/business-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,8 @@ export async function GET(request: NextRequest) {
     .select("id,reservation_id,requested_end_at,reason,status,decision_note,additional_days,additional_amount,created_at")
     .eq("business_id", business.id).eq("reservation_id", reservationId).order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Não foi possível consultar extensões." }, { status: 500 });
-  return NextResponse.json({ extensions: data ?? [] });
+  const permissions = getBusinessPermissions(business.role);
+  return NextResponse.json({ extensions: data ?? [], can_request: permissions.canRequestExtensions, can_decide: permissions.canDecideExtensions });
 }
 
 export async function POST(request: NextRequest) {
@@ -27,6 +29,7 @@ export async function POST(request: NextRequest) {
   if (authError || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   const business = await getActiveBusiness();
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
+  if (!getBusinessPermissions(business.role).canRequestExtensions) return NextResponse.json({ error: "Sem permissão para pedir extensões." }, { status: 403 });
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Dados inválidos." }, { status: 422 });

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
+import { getBusinessPermissions } from "@/lib/core/business-permissions";
 
 export const dynamic = "force-dynamic";
 const fields = ["registration_number","make","model","manufacture_year","color","transmission","fuel_type","seats","daily_rate","status","notes"] as const;
@@ -33,7 +34,7 @@ export async function GET() {
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
   const { data, error: queryError } = await supabase.from("vehicles").select("*").eq("business_id", business.id).order("created_at", { ascending: false });
   if (queryError) return NextResponse.json({ error: "Não foi possível consultar a frota." }, { status: 500 });
-  return NextResponse.json({ vehicles: data ?? [] });
+  return NextResponse.json({ vehicles: data ?? [], permissions: getBusinessPermissions(business.role) });
 }
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest) {
   if (error || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   const business = await getActiveBusiness();
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
+  if (!getBusinessPermissions(business.role).canManageFleet) return NextResponse.json({ error: "Sem permissão para gerir a frota." }, { status: 403 });
   let body: unknown; try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
   const parsed = parseVehicle(body);
   if (!parsed) return NextResponse.json({ error: "Dados da viatura inválidos." }, { status: 422 });
@@ -55,6 +57,7 @@ export async function PATCH(request: NextRequest) {
   if (error || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   const business = await getActiveBusiness();
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
+  if (!getBusinessPermissions(business.role).canManageFleet) return NextResponse.json({ error: "Sem permissão para gerir a frota." }, { status: 403 });
   let body: unknown; try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Dados inválidos." }, { status: 422 });
   const value = body as Record<string, unknown>;
@@ -64,7 +67,7 @@ export async function PATCH(request: NextRequest) {
   const { data: current, error: readError } = await supabase.from("vehicles").select("*").eq("id", value.id).eq("business_id", business.id).maybeSingle();
   if (readError) return NextResponse.json({ error: "Não foi possível consultar a viatura." }, { status: 500 });
   if (!current) return NextResponse.json({ error: "Viatura não encontrada." }, { status: 404 });
-  const merged = Object.fromEntries(fields.map((key) => [key, value[key] ?? current[key]]));
+  const merged = Object.fromEntries(fields.map((key) => [key, value[key] === undefined ? current[key] : value[key]]));
   const parsed = parseVehicle(merged);
   if (!parsed) return NextResponse.json({ error: "Dados da viatura inválidos." }, { status: 422 });
   const { data, error: updateError } = await supabase.from("vehicles").update(parsed).eq("id", value.id).eq("business_id", business.id).select("*").maybeSingle();
@@ -78,6 +81,7 @@ export async function DELETE(request: NextRequest) {
   if (error || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   const business = await getActiveBusiness();
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
+  if (!getBusinessPermissions(business.role).canDeleteFleet) return NextResponse.json({ error: "Sem permissão para remover viaturas." }, { status: 403 });
   const id = request.nextUrl.searchParams.get("id");
   if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return NextResponse.json({ error: "Identificador inválido." }, { status: 422 });
   const { data, error: deleteError } = await supabase.from("vehicles").delete().eq("id", id).eq("business_id", business.id).select("id").maybeSingle();

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
 import { isUuid } from "@/lib/core/request-validation";
 import { canTransitionReservation } from "@/lib/core/reservation-transition";
+import { getBusinessPermissions } from "@/lib/core/business-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
   }
 
+  if (!getBusinessPermissions(business.role).canManageReservations) return NextResponse.json({ error: "Sem permissão para gerir reservas." }, { status: 403 });
   const { id } = await params;
   if (!isUuid(id)) {
     return NextResponse.json({ error: "Identificador de reserva inválido." }, { status: 422 });

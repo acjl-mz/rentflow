@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
 import { isUuid } from "@/lib/core/request-validation";
 import { parseDateOnly } from "@/lib/core/operational-validation";
+import { getBusinessPermissions } from "@/lib/core/business-permissions";
 
 export const dynamic = "force-dynamic";
 const BUCKET = "rentflow-vehicle-documents";
@@ -23,7 +24,8 @@ export async function GET(request: NextRequest) {
   const vehicleId = request.nextUrl.searchParams.get("vehicle_id");
   if (!vehicleId || !isUuid(vehicleId)) return NextResponse.json({ error: "Viatura inválida." }, { status: 422 });
 
-  const { data: vehicle } = await supabase.from("vehicles").select("id").eq("id", vehicleId).eq("business_id", business.id).maybeSingle();
+  const { data: vehicle, error: vehicleError } = await supabase.from("vehicles").select("id").eq("id", vehicleId).eq("business_id", business.id).maybeSingle();
+  if (vehicleError) return NextResponse.json({ error: "Não foi possível validar a viatura." }, { status: 500 });
   if (!vehicle) return NextResponse.json({ error: "Viatura não encontrada." }, { status: 404 });
   const { data, error } = await supabase.from("vehicle_documents").select("id,document_type,original_filename,mime_type,size_bytes,expires_at,created_at,object_path").eq("business_id", business.id).eq("vehicle_id", vehicleId).order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Não foi possível consultar documentos." }, { status: 500 });
@@ -35,7 +37,8 @@ export async function GET(request: NextRequest) {
     return { ...safeItem, download_url: signed.signedUrl };
   })).catch(() => null);
   if (!documents) return NextResponse.json({ error: "Não foi possível preparar o acesso aos documentos." }, { status: 500 });
-  return NextResponse.json({ documents, can_delete: business.role === "owner" || business.role === "admin" });
+  const permissions = getBusinessPermissions(business.role);
+  return NextResponse.json({ documents, can_upload: permissions.canUploadVehicleDocuments, can_delete: permissions.canDeleteVehicleDocuments });
 }
 
 export async function POST(request: NextRequest) {
@@ -45,6 +48,7 @@ export async function POST(request: NextRequest) {
   const business = await getActiveBusiness();
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
 
+  if (!getBusinessPermissions(business.role).canUploadVehicleDocuments) return NextResponse.json({ error: "Sem permissão para carregar documentos." }, { status: 403 });
   const form = await request.formData();
   const vehicleId = form.get("vehicle_id");
   const documentType = form.get("document_type");
@@ -98,6 +102,7 @@ export async function DELETE(request: NextRequest) {
   if (authError || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   const business = await getActiveBusiness();
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
+  if (!getBusinessPermissions(business.role).canDeleteVehicleDocuments) return NextResponse.json({ error: "Sem permissão para remover documentos." }, { status: 403 });
   const id = request.nextUrl.searchParams.get("id");
   if (!id || !isUuid(id)) return NextResponse.json({ error: "Documento inválido." }, { status: 422 });
 

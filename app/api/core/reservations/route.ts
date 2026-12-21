@@ -1,17 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
+import { getBusinessPermissions } from "@/lib/core/business-permissions";
 export const dynamic="force-dynamic";
 export async function GET(){
  const s=await createClient();const {data:{user},error}=await s.auth.getUser();if(error||!user)return NextResponse.json({error:"Autenticação necessária."},{status:401});
  const b=await getActiveBusiness();if(!b)return NextResponse.json({error:"Seleccione um negócio activo."},{status:409});
  const {data,error:e}=await s.from("reservations").select("id,vehicle_id,customer_id,start_at,end_at,status,daily_rate_snapshot,billable_days,total_amount,currency_code,notes,vehicles(registration_number,make,model),customers(full_name)").eq("business_id",b.id).order("start_at",{ascending:false});
  if(e)return NextResponse.json({error:"Não foi possível consultar as reservas."},{status:500});
- return NextResponse.json({reservations:data??[]});
+ return NextResponse.json({reservations:data??[],permissions:getBusinessPermissions(b.role)});
 }
 export async function POST(request:NextRequest){
  const s=await createClient();const {data:{user},error}=await s.auth.getUser();if(error||!user)return NextResponse.json({error:"Autenticação necessária."},{status:401});
  const b=await getActiveBusiness();if(!b)return NextResponse.json({error:"Seleccione um negócio activo."},{status:409});
+ if(!getBusinessPermissions(b.role).canManageReservations)return NextResponse.json({error:"Sem permissão para gerir reservas."},{status:403});
  let body:unknown;try{body=await request.json()}catch{return NextResponse.json({error:"Pedido inválido."},{status:400})}
  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Dados inválidos."},{status:422});
  const v=body as Record<string,unknown>;const allowed=["vehicle_id","customer_id","start_at","end_at","notes"];
