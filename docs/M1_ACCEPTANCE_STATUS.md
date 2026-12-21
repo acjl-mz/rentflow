@@ -10,13 +10,15 @@
 | Milestone | Fecho | Estado |
 |---|---:|---|
 | M1 — Fundação e RentFlow Core | **100%** | **Fechado no âmbito revisto** |
-| M2 — Business Web e gestão operacional | 0% | Por iniciar; sem pendências transferidas do M1 |
-| M3 — Contratos, aplicações e protecção | 0% | Por iniciar |
-| M4 — Pagamentos e reconciliação | 0% | Por iniciar |
-| M5 — Carteira contabilística e liquidação | 0% | Por iniciar |
-| M6 — Microgestão, BI e comercialização | 0% | Por iniciar |
-| M7 — Consolidação e lançamento | 0% | Por iniciar; recebe integralmente os 40% transferidos do M1 |
-| **RentFlow global** | **14,3%** | **Em desenvolvimento** |
+| M2 — Business Web e gestão operacional | **25%** | CRUD de frota/clientes, reservas/calendário e dashboard implementados; validação funcional real pendente |
+| M3 — Contratos, aplicações e protecção | **0%** | Por iniciar |
+| M4 — Pagamentos e reconciliação | **0%** | Por iniciar |
+| M5 — Carteira contabilística e liquidação | **0%** | Por iniciar |
+| M6 — Microgestão, BI e comercialização | **0%** | Por iniciar |
+| M7 — Consolidação e lançamento | **15%** | Autoridade global e consolidação parcial implementadas; autenticação real e multi-tenant pendentes |
+| **RentFlow global** | **20,0%** | **Em desenvolvimento** |
+
+O global é a média simples dos sete milestones: (100 + 25 + 0 + 0 + 0 + 0 + 15) / 7 = 20,0%.
 
 O global é a média simples dos sete milestones: (100 + 0 + 0 + 0 + 0 + 0 + 0) / 7 = 14,3%. A alteração de 8,6% para 14,3% resulta exclusivamente da revisão formal do âmbito e do fecho do M1; não representa a conclusão das funcionalidades transferidas.
 
@@ -68,3 +70,14 @@ Todos os itens funcionais retirados do M1 (os 40% pendentes) ficam atribuídos a
 Em 20-12-2026, o responsável determinou que os 40% pendentes do M1 fossem transferidos integralmente para o M7 (e não para o M2), e que o M1 fosse fechado. A reclassificação foi documentada sem apagar pendências nem converter validações por executar em resultados aprovados.
 
 **Resultado:** M1 fechado a 100% no âmbito revisto. As entregas funcionais transferidas continuam pendentes e devem ser executadas e validadas nos milestones de destino.
+
+
+## Actualização de progresso — 21-12-2026
+
+- Branch de trabalho: `feat/m7-super-admin-and-business-web`.
+- HEAD: `5864914b080090e515b4a09484dbe88da84d0c92`.
+- CI run `50777390998` para o commit de código `0043c9887adf8788cb7947abf94b2d730b045c51`: SUCCESS — npm ci, testes unitários, E2E de autenticação simulada, TypeScript, ESLint e build.
+- Depois desse commit foi actualizado apenas este registo documental; não houve alteração de código posterior ao CI verde.
+- M2: edição e remoção integradas de viaturas/clientes, endpoint de indicadores tenant-scoped e resumo operacional; reservas/calendário já descritos no registo de intervenção.
+- M7: fonte global de super administrador e verificação server-side implementadas; a atribuição da conta indicada foi confirmada na tabela privada. Falta testar o papel por sessão real e executar cenários multi-tenant.
+- Nenhuma publicação ou merge foi realizado.
