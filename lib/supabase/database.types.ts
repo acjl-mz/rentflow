@@ -265,6 +265,7 @@ export type Database = {
     }
     Functions: {
       decide_reservation_extension: { Args: { p_extension_id: string; p_decision: string; p_decision_note?: string | null }; Returns: string }
+      update_pending_reservation: { Args: { p_business_id: string; p_reservation_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string }; Returns: string }
       is_global_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       create_reservation: { Args: { p_business_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string; p_notes?: string | null }; Returns: string }
       create_business: {
