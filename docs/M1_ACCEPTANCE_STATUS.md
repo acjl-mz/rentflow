@@ -99,3 +99,11 @@ Em 20-12-2026, o responsável determinou que os 40% pendentes do M1 fossem trans
 - CI run `50783341852`, commit `1b73d69b1800be9f1848392f2de0c20e4b6cfcf7`: SUCCESS.
 - O deployment Preview READY mais recente inspeccionado é do commit `d70e65eb7dd388a9c3e875522370e3e84f0f7fb2`, não do HEAD `1b73d69`; não deve ser apresentado como preview do HEAD actual.
 - Não foi iniciado deploy adicional nem alterada a configuração de produção.
+
+
+## Actualização M7/M2 — 21-12-2026
+
+- M2: API de alteração de reservas passou a validar transições explícitas e concorrência optimista; testes unitários cobrem transições válidas e inválidas.
+- Segurança: contrato SQL reforçado para RPCs de reservas e autoridade global; privilégios remotos confirmados (RPC authenticated permitido, anon negado; escrita directa em businesses negada).
+- CI para o HEAD `de5cff9bbcc34b4d53c357d3b0379275ec9df4db` foi iniciado como run `50784451354`; resultado ainda pendente no momento do registo.
+- Testes E2E com duas sessões reais independentes permanecem pendentes; não foram criadas contas artificiais.
