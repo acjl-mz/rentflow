@@ -37,6 +37,6 @@ export async function POST(request: NextRequest) {
     p_name: parsed.value.name,
     p_business_type: parsed.value.business_type,
   });
-  if (error || !businessId) return NextResponse.json({ error: "Não foi possível criar o negócio." }, { status: 400 });
+  if (error || !businessId) { console.error("RentFlow create_business failed", { code: error?.code, message: error?.message, details: error?.details, hint: error?.hint }); return NextResponse.json({ error: "Não foi possível criar o negócio.", code: error?.code ?? null }, { status: error?.code === "42501" ? 403 : 400 }); }
   return NextResponse.json({ business_id: businessId }, { status: 201 });
 }
