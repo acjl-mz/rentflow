@@ -137,3 +137,12 @@ begin
 end;
 $$;
 revoke all on function private.audit_reservation_change() from public, anon, authenticated;
+
+
+-- Attach the richer audit function to the reservation lifecycle.
+-- The trigger may already exist in environments where the function was reconciled
+-- separately; replace it idempotently so this migration is self-contained.
+drop trigger if exists reservations_audit on public.reservations;
+create trigger reservations_audit
+after insert or update on public.reservations
+for each row execute function private.audit_reservation_change();
