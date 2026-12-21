@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { BusinessOverview } from "@/components/workspace/business-overview";
 
 type Business = {
   id: string;
@@ -159,6 +160,7 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
           </form>
         </article>
       </section>
+      {active && <BusinessOverview businessId={active.id} />}
       <section className="workspace-next">
         <div>
           <span className="workspace-card-kicker">RENTFLOW CORE</span>
