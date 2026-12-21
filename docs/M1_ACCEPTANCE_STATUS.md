@@ -81,3 +81,11 @@ Em 20-12-2026, o responsável determinou que os 40% pendentes do M1 fossem trans
 - M2: edição e remoção integradas de viaturas/clientes, endpoint de indicadores tenant-scoped e resumo operacional; reservas/calendário já descritos no registo de intervenção.
 - M7: fonte global de super administrador e verificação server-side implementadas; a atribuição da conta indicada foi confirmada na tabela privada. Falta testar o papel por sessão real e executar cenários multi-tenant.
 - Nenhuma publicação ou merge foi realizado.
+
+## Actualização de segurança — 21-12-2026
+
+- Corrigida a criação de negócios com implementação privada `SECURITY DEFINER` e wrapper público `SECURITY INVOKER`.
+- Removidos privilégios directos de escrita de `authenticated` na tabela `businesses`; criação pelo RPC continua autorizada.
+- Teste transaccional com JWT subject de conta cliente confirmou execução do RPC e foi revertido.
+- Isolamento entre contas foi verificado em SQL transaccional com roles/JWT simulados; E2E real com sessões independentes continua pendente.
+- CI run `50782753410` passou no commit `10240fefa90b3efdcd28cd07ad866fc9cd781625`; a migration de least privilege e actualizações documentais posteriores ainda aguardam CI próprio.
