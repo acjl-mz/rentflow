@@ -3,7 +3,7 @@
 **Data da inspecção:** 21 de Dezembro de 2026  
 **Projecto Supabase:** `dgkegqtthjvnlnfmkamu`  
 **Branch de implementação:** `feat/m7-super-admin-and-business-web`  
-**Commit de referência antes desta intervenção:** `db5c75075948b46dbfe47a35b40ae46552e5859a`
+**Commit de referência da reconciliação:** `db5c75075948b46dbfe47a35b40ae46552e5859a`
 
 ## 1. Estado M2 confirmado no PostgreSQL remoto
 
@@ -14,12 +14,12 @@ A inspecção read-only do catálogo confirmou:
 | `public.vehicles` | Existe; RLS activo e forçado; políticas de membro/leitura, operador/escrita e owner/admin/manager/remoção |
 | `public.customers` | Existe; RLS activo e forçado; políticas equivalentes de negócio |
 | `public.reservations` | Existe; RLS activo e forçado; políticas de membro/leitura e operador/actualização |
-| `public.vehicle_documents` | Não existe |
-| `public.reservation_extensions` | Não existe |
-| Bucket privado `rentflow-vehicle-documents` | Não existe |
-| Políticas Storage `rentflow_vehicle_documents_*` | Não existem |
-| RPC `update_pending_reservation` | Não existe |
-| RPC `decide_reservation_extension` | Não existe |
+| `public.vehicle_documents` | Não existe antes das migrations; criada e confirmada depois |
+| `public.reservation_extensions` | Não existe antes das migrations; criada e confirmada depois |
+| Bucket privado `rentflow-vehicle-documents` | Não existe antes das migrations; criado e confirmado depois como privado |
+| Políticas Storage `rentflow_vehicle_documents_*` | Não existem antes das migrations; três políticas confirmadas depois |
+| RPC `update_pending_reservation` | Não existe antes das migrations; criada e confirmada depois |
+| RPC `decide_reservation_extension` | Não existe antes das migrations; criada e confirmada depois |
 | Trigger `reservations_audit` | Existe, mas chama a implementação antiga e incompleta de `private.audit_reservation_change()` |
 
 As tabelas base já têm os campos utilizados pelas rotas M2. A tabela `vehicles` já possui a chave única composta `(id,business_id)`; por isso, a migration M2 não deve criar um segundo índice equivalente. `reservations` precisa da chave única composta para suportar a FK tenant-safe de extensões.
@@ -47,25 +47,29 @@ Os oito registos continuam presentes no histórico remoto. Os conteúdos SQL ori
 - O histórico remoto não foi alterado e nenhuma versão histórica foi criada artificialmente.
 - A migration `20261221111500_revoke_direct_business_writes.sql` existente na branch não será reaplicada: o remoto já contém a versão `20261221104239_revoke_direct_business_writes`, e o catálogo confirma a ausência de escrita directa autenticada em `businesses`.
 
-## 3. Migrations M2 incrementais preparadas
+## 3. Migrations M2 incrementais aplicadas
 
 A partir do estado remoto confirmado, as migrations já existentes na branch cobrem apenas novos objectos e actualizações:
 
-1. `20261221150000_m2_vehicle_documents_and_reservation_extensions.sql`
+1. `20261221170001_m2_vehicle_documents_and_reservation_extensions.sql`
    - cria metadados documentais e pedidos de extensão;
    - define chaves compostas tenant-safe, RLS e grants mínimos;
    - cria o bucket privado com limite de 10 MB e PDF/JPEG/PNG;
    - cria políticas Storage por negócio, viatura e papel;
    - cria a decisão transaccional de extensão com bloqueio de concorrência e prevenção de sobreposição.
-2. `20261221170000_m2_pending_reservation_edit.sql`
+2. `20261221170014_m2_pending_reservation_edit.sql`
    - cria RPC transaccional para editar reservas pendentes;
    - recalcula snapshot da diária, dias facturáveis e total no backend;
    - substitui a função de auditoria para registar dados anteriores e posteriores;
    - volta a ligar o trigger de auditoria à função completa.
 
-Estas migrations não reescrevem nem tentam reparar o histórico antigo. A primeira foi ajustada para não duplicar a chave única composta de `vehicles`.
+Estas migrations foram aplicadas com sucesso ao projecto remoto. O Supabase atribuiu as versões `20261221170001` e `20261221170014`; os ficheiros foram alinhados com esses identificadores para evitar divergência em futuras execuções. Não reescrevem nem tentam reparar o histórico antigo. A primeira foi ajustada para não duplicar a chave única composta de `vehicles`.
 
-## 4. Estado da validação
+## 4. Índices de suporte e advisor
+
+A análise de performance após a criação das tabelas identificou oito FKs M2 sem índice de suporte. Foram criados os índices correspondentes na migration `20261221170135_m2_foreign_key_support_indexes.sql`, aplicada com sucesso. Uma nova consulta aos advisors deixou apenas uma FK não indexada fora do âmbito M2 (`private.global_admin_audit.user_id`). Os avisos de índices ainda não utilizados são esperados num projecto recém-criado e não justificam remoção prematura.
+
+## 5. Estado da validação
 
 - [x] Estado remoto e ledger consultados em modo read-only.
 - [x] Ausência das duas tabelas M2 confirmada.
@@ -73,8 +77,14 @@ Estas migrations não reescrevem nem tentam reparar o histórico antigo. A prime
 - [x] Função e trigger de auditoria antigos identificados.
 - [x] Efeitos efectivos das oito migrations históricas documentados.
 - [x] Pré-condições das migrations M2 verificadas contra o catálogo.
-- [ ] Aplicação das migrations M2 ao projecto remoto.
-- [ ] Verificação pós-aplicação de tabelas, RLS, bucket, políticas e RPCs.
+- [x] Aplicação das migrations M2 ao projecto remoto (`20261221170001`, `20261221170014`).
+- [x] Verificação pós-aplicação de tabelas, RLS forçado, bucket privado, três políticas Storage, políticas das tabelas, RPCs e trigger de auditoria.
+- [x] Criação dos oito índices de suporte às FKs M2 (`20261221170135`).
 - [ ] Validação funcional integrada com sessões reais e ficheiros reais — centralizada no M7, conforme directiva.
 
 A reconciliação documental não é confundida com validação funcional. Nenhum cenário E2E é declarado concluído neste documento.
+
+
+## 6. Limite de validação funcional
+
+A verificação feita nesta intervenção foi de catálogo, configuração e definição de funções. Não foram criadas reservas ou documentos de teste no ambiente real, nem foram utilizadas sessões humanas para simular uploads, downloads, aprovações ou conflitos. Por decisão permanente do responsável, esses testes integrados pertencem exclusivamente à campanha M7. Assim, o schema e as políticas estão instalados e estruturalmente confirmados; o comportamento E2E real continua por validar no M7.
