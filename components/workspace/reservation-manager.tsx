@@ -142,7 +142,6 @@ export function ReservationManager() {
             return (
               <button
                 type="button"
-                role="gridcell"
                 key={day.key}
                 className={`reservation-calendar-day${day.inCurrentMonth ? "" : " is-outside"}${active ? " is-selected" : ""}${reservations.length ? " has-reservations" : ""}`}
                 aria-pressed={active}
