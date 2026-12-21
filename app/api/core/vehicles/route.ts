@@ -5,6 +5,8 @@ import { getBusinessPermissions } from "@/lib/core/business-permissions";
 import { parseVehicleInput } from "@/lib/core/operational-validation";
 
 export const dynamic = "force-dynamic";
+
+const fields = ["registration_number","make","model","manufacture_year","color","transmission","fuel_type","seats","daily_rate","status","notes"] as const;
 export async function GET() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
