@@ -12,7 +12,7 @@ export async function GET() {
   const business = await getActiveBusiness();
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
   const { data, error: queryError } = await supabase.from("rental_contract_templates")
-    .select("id,business_id,name,description,status,current_version,created_at,updated_at")
+    .select("id,business_id,name,description,status,current_version,created_at,updated_at,rental_contract_template_versions(id,version_number,title,content_hash,published_at)")
     .eq("business_id", business.id).order("updated_at", { ascending: false });
   if (queryError) return NextResponse.json({ error: "Não foi possível consultar os modelos." }, { status: 500 });
   return NextResponse.json({ templates: data ?? [] });

@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read=(p)=>readFileSync(new URL(p,import.meta.url),"utf8");
+const migration=read("../supabase/migrations/20261221230000_m3_inspections_protection_incidents.sql");
+const issue=read("../app/api/core/contracts/[id]/issue/route.ts");
+const portal=read("../app/api/rental/[token]/route.ts");
+const inspections=read("../app/api/core/contracts/[id]/inspections/route.ts");
+const evidence=read("../app/api/core/inspections/[id]/evidence/route.ts");
+test("M3 inspection model is tenant-scoped and preserves immutable original evidence",()=>{
+ for(const t of ["rental_vehicle_inspections","rental_inspection_revisions","rental_inspection_reviews","rental_inspection_evidence","rental_incidents","rental_contract_protection"]){
+  assert.match(migration,new RegExp("create table public\\."+t));
+  assert.match(migration,new RegExp("alter table public\\."+t+" enable row level security"));
+  assert.match(migration,new RegExp("alter table public\\."+t+" force row level security"));
+ }
+ assert.match(migration,/review_deadline=v_now\+interval '48 hours'/);
+ assert.match(migration,/deadline_at=v_now\+interval '48 hours'/);
+ assert.match(migration,/The original inspection row and evidence are deliberately not overwritten/);
+ assert.match(migration,/status='review_expired'/);
+});
+test("M3 customer access uses random bearer token hashes, expiry and revocation",()=>{
+ assert.match(migration,/token_hash text not null unique/);
+ assert.match(migration,/encode\(extensions\.digest\(p_token,'sha256'\),'hex'\)/);
+ assert.match(migration,/revoked_at is null and expires_at>now\(\)/);
+ assert.match(portal,/Cache-Control/);
+ assert.match(portal,/get_rental_customer_portal/);
+});
+test("M3 evidence upload validates content signatures and private tenant paths",()=>{
+ assert.match(evidence,/bytes\.subarray\(0,5\)\.toString\(\)==="%PDF-"/);
+ assert.match(evidence,/createHash\("sha256"\)/);
+ assert.match(evidence,/rentflow-vehicle-documents/);
+ assert.match(migration,/rentflow_contract_evidence_insert/);
+});
+test("M3 contracts can be issued against a published version and APIs scope records",()=>{
+ assert.match(migration,/issue_rental_contract_from_template/);
+ assert.match(migration,/extensions\.digest\(v_content::text,'sha256'\)/);
+ assert.match(issue,/issue_rental_contract_from_template/);
+ assert.match(inspections,/eq\("business_id",business\.id\)/);
+});
