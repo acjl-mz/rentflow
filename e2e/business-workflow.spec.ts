@@ -1,6 +1,9 @@
 import {expect,test} from "@playwright/test";
+type VehicleMock={id:string;registration_number:string;make:string;model:string;[key:string]:unknown};
+type CustomerMock={id:string;full_name:string;[key:string]:unknown};
+type ReservationMock={id:string;status:string;[key:string]:unknown};
 test("fleet, customer and reservation workflows are operable through the UI",async({page})=>{
- const state={vehicles:[],customers:[],reservations:[]};
+ const state:{vehicles:VehicleMock[];customers:CustomerMock[];reservations:ReservationMock[]}={vehicles:[],customers:[],reservations:[]};
  const vehicleId="8c8b1c42-2e68-4f62-9a80-8d48cfa4a001";
  const customerId="8c8b1c42-2e68-4f62-9a80-8d48cfa4a002";
  const reservationId="8c8b1c42-2e68-4f62-9a80-8d48cfa4a003";
