@@ -104,3 +104,14 @@
 .vehicle-document-item a{overflow-wrap:anywhere;font-weight:600}
 .vehicle-document-item small,.reservation-extension-item small{color:var(--muted,#667085);font-size:.82rem}
 .reservation-extension-panel .business-form,.vehicle-documents-panel .business-form{margin-top:8px}
+
+/* M3.1 — contract management */
+.contract-workspace{display:grid;gap:16px;min-width:0}
+.contract-create-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:18px}
+.contract-create-row label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#536675}
+.contract-create-row select{min-height:40px;width:100%;border:1px solid #dfe5e8;border-radius:6px;padding:9px 11px;background:#fff;color:var(--ink);font:11px 'DM Sans',sans-serif}
+.contract-list-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.contract-list-heading h2{margin-bottom:0}
+.contract-success{padding:10px 12px;border-radius:6px;background:#eef6f0;color:#356c47;font-size:11px}
+.contract-legal-note{font-size:10px;line-height:1.6;color:#7b8992;margin:0}
+@media(max-width:760px){.contract-create-row{grid-template-columns:1fr}.contract-create-row .auth-submit{width:100%}.contract-list-heading{align-items:flex-start}}
