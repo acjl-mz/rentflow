@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 type Contract = { id:string; contract_number:string; status:string };
 type Evidence = { id:string; caption:string|null; media_type:string; uploaded_at:string };
 type Review = { id:string; reason:string; deadline_at:string; status:string };
-type Inspection = { id:string; inspection_type:"handover"|"return"; status:string; odometer_km:number; fuel_percent:number; notes:string|null; recorded_at:string; rental_inspection_evidence?:Evidence[]; rental_inspection_reviews?:Review[] };
+type Inspection = { id:string; inspection_type:"handover"|"return"; status:string; odometer_km:number; fuel_percent:number; checklist:Record<string,unknown>; notes:string|null; recorded_at:string; rental_inspection_evidence?:Evidence[]; rental_inspection_reviews?:Review[] };
 const dateFormat = new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium",timeStyle:"short"});
 
 export function ContractOperationsManager(){
@@ -21,6 +21,10 @@ export function ContractOperationsManager(){
  const [caption,setCaption]=useState("");
  const [reviewReason,setReviewReason]=useState<Record<string,string>>({});
  const [resolution,setResolution]=useState<Record<string,string>>({});
+ const [revisionOdometer,setRevisionOdometer]=useState<Record<string,string>>({});
+ const [revisionFuel,setRevisionFuel]=useState<Record<string,string>>({});
+ const [revisionChecklist,setRevisionChecklist]=useState<Record<string,string>>({});
+ const [revisionNotes,setRevisionNotes]=useState<Record<string,string>>({});
  const [shareUrl,setShareUrl]=useState("");
  const [protectionRequired,setProtectionRequired]=useState(false);
  const [protectionAmount,setProtectionAmount]=useState("");
@@ -69,7 +73,9 @@ export function ContractOperationsManager(){
  }
  async function finalize(id:string){
   const inspection=inspections.find(x=>x.id===id);if(!inspection)return;
-  await run(async()=>{const checklistValue:Record<string,unknown>={};await request("/api/core/inspections/"+id+"/finalize",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({odometer_km:inspection.odometer_km,fuel_percent:inspection.fuel_percent,checklist:checklistValue,notes:inspection.notes??"",resolution:resolution[id]??""})});setNotice("Revisão final registada como nova versão, mantendo o registo original.");await load();});
+  await run(async()=>{let checklistValue:Record<string,unknown>;
+  try{checklistValue=JSON.parse(revisionChecklist[id]??JSON.stringify(inspection.checklist??{}));if(!checklistValue||typeof checklistValue!=="object"||Array.isArray(checklistValue))throw new Error("invalid");}catch{throw new Error("A checklist final deve ser um objecto JSON válido.");}
+  await request("/api/core/inspections/"+id+"/finalize",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({odometer_km:Number(revisionOdometer[id]??inspection.odometer_km),fuel_percent:Number(revisionFuel[id]??inspection.fuel_percent),checklist:checklistValue,notes:revisionNotes[id]??inspection.notes??"",resolution:resolution[id]??""})});setNotice("Revisão final registada como nova versão, mantendo o registo original.");await load();});
  }
  async function saveProtection(){
   if(!selected)return;
@@ -104,7 +110,11 @@ export function ContractOperationsManager(){
     {item.notes&&<p>{item.notes}</p>}
     {(item.rental_inspection_evidence??[]).map(ev=><p key={ev.id}><button className="text-button" onClick={()=>void run(async()=>{const p=await request("/api/core/inspections/"+item.id+"/evidence/"+ev.id);window.open(p.url,"_blank","noopener,noreferrer");})}>Abrir evidência · {ev.caption??ev.media_type}</button></p>)}
     <div className="template-publish-grid"><label>Adicionar evidência<input type="file" accept="image/jpeg,image/png,application/pdf" onChange={e=>setFile(e.target.files?.[0]??null)}/></label><label>Legenda<input value={caption} onChange={e=>setCaption(e.target.value)} maxLength={500}/></label><button className="secondary-button" disabled={busy||!file} onClick={()=>void upload(item.id)}>Enviar evidência</button></div>
-    {(item.rental_inspection_reviews??[]).filter(r=>r.status==="open").map(review=><div key={review.id}><p><b>Pedido de revisão:</b> {review.reason}</p><p>Prazo: {dateFormat.format(new Date(review.deadline_at))}</p><label>Resposta final<textarea rows={3} value={resolution[item.id]??""} onChange={e=>setResolution(v=>({...v,[item.id]:e.target.value}))}/></label><button className="secondary-button" disabled={busy||(resolution[item.id]??"").trim().length<5} onClick={()=>void finalize(item.id)}>Registar estado final</button></div>)}
+    {(item.rental_inspection_reviews??[]).filter(r=>r.status==="open").map(review=><div key={review.id}><p><b>Pedido de revisão:</b> {review.reason}</p><p>Prazo: {dateFormat.format(new Date(review.deadline_at))}</p><label>Quilometragem final (km)<input type="number" min="0" value={revisionOdometer[item.id]??String(item.odometer_km)} onChange={e=>setRevisionOdometer(v=>({...v,[item.id]:e.target.value}))}/></label>
+    <label>Combustível final (%)<input type="number" min="0" max="100" value={revisionFuel[item.id]??String(item.fuel_percent)} onChange={e=>setRevisionFuel(v=>({...v,[item.id]:e.target.value}))}/></label>
+    <label>Checklist final (JSON)<textarea rows={4} value={revisionChecklist[item.id]??JSON.stringify(item.checklist??{},null,2)} onChange={e=>setRevisionChecklist(v=>({...v,[item.id]:e.target.value}))}/></label>
+    <label>Observações finais<textarea rows={2} value={revisionNotes[item.id]??item.notes??""} onChange={e=>setRevisionNotes(v=>({...v,[item.id]:e.target.value}))}/></label>
+    <label>Fundamento/justificação da actualização<textarea rows={3} value={resolution[item.id]??""} onChange={e=>setResolution(v=>({...v,[item.id]:e.target.value}))}/></label><button className="secondary-button" disabled={busy||(resolution[item.id]??"").trim().length<5||!Number.isInteger(Number(revisionOdometer[item.id]??item.odometer_km))||Number(revisionOdometer[item.id]??item.odometer_km)<0||!Number.isInteger(Number(revisionFuel[item.id]??item.fuel_percent))||Number(revisionFuel[item.id]??item.fuel_percent)<0||Number(revisionFuel[item.id]??item.fuel_percent)>100} onClick={()=>void finalize(item.id)}>Registar estado final</button></div>)}
    </div>)}
   </article>}
   {selected&&<article className="workspace-card">
