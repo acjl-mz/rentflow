@@ -43,3 +43,19 @@ A inspecção efectiva identificou grants SQL excessivos para `anon` em `vehicle
 - Não foi possível executar upload/download/remoção de bytes reais no Storage, porque o ambiente de execução disponível não disponibiliza uma sessão Auth de browser nem um cliente Storage autenticado. Não confundir a confirmação das políticas com teste funcional de ficheiro.
 - O contrato SQL M2 ampliado, incluindo grants de `anon` e privilégios estruturais de `authenticated`, foi executado no projecto remoto sem excepções após a migration `20261221184643`.
 - Não foi feito merge para `main` nem deploy.
+
+
+## Fecho técnico do M2 — 21-12-2026
+
+**Estado: FECHADO — 100% do âmbito técnico e validação própria do milestone.**
+
+A reconciliação final confirma que não existem pendências técnicas próprias do M2 que impeçam o fecho:
+- CI M2 run [50877704703](https://github.com/acjl-mz/rentflow/actions/runs/50877704703): testes unitários/contrato, TypeScript, ESLint e build de produção concluídos com sucesso.
+- CI de engenharia run [50877755922](https://github.com/acjl-mz/rentflow/actions/runs/50877755922): testes focados, TypeScript, ESLint e build de produção concluídos com sucesso.
+- Ledger Supabase confirma as migrations M2 20261221170001, 20261221170014, 20261221170135, 20261221170328 e 20261221184643.
+- Verificação read-only final confirma RLS e FORCE RLS nas cinco tabelas operacionais, ausência de SELECT directo para anon, grants autenticados mínimos, wrappers RPC invoker, índice único de extensão pendente, três triggers de auditoria e três políticas Storage.
+- Regressão transaccional de extensões com ROLLBACK já registada acima.
+
+**Fora do bloqueio de fecho M2:** os dois critérios reais transferidos por decisão 14.12 — fluxos com sessões humanas e upload/download/remoção de ficheiros reais — permanecem pendentes de confirmação administrativa no M7. Não são declarados testados nem aprovados.
+
+Não foi efectuado merge para main, deploy Vercel ou nova mutação de schema de produção nesta intervenção.
