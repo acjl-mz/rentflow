@@ -107,3 +107,14 @@ A verificação incluiu catálogo, configuração, definições de funções e t
 
 
 A aplicação remota das quatro migrations M2 foi confirmada pelo ledger do Supabase: `20261221170001`, `20261221170014`, `20261221170135` e `20261221170328`. A migration de grants `20261221184643` foi aplicada e confirmada no ledger remoto. A validação do domínio M2 é distribuída e inclui testes unitários e contratos de catálogo; a aceitação E2E transversal, com sessões humanas independentes e isolamento entre negócios, permanece no M7.
+
+
+## 8. Fecho técnico do M2 — 21-12-2026
+
+O M2 fica **FECHADO a 100% no seu âmbito técnico**, com evidência de domínio:
+- CI M2 run [50877704703](https://github.com/acjl-mz/rentflow/actions/runs/50877704703) aprovado: testes de domínio/contrato, TypeScript, ESLint e build.
+- CI engenharia run [50877755922](https://github.com/acjl-mz/rentflow/actions/runs/50877755922) aprovado: testes focados, TypeScript, ESLint e build.
+- Ledger remoto e catálogo read-only confirmam migrations, tabelas, RLS/FORCE RLS, grants, RPCs, índices, triggers e Storage policies.
+- A regressão transaccional de extensões com rollback permanece aprovada.
+
+Os dois testes que dependem de sessões humanas e ficheiros reais não são pendências técnicas M2: foram formalmente transferidos para M7 na secção 14.12 e continuam **Pendente de confirmação administrativa**, sem equivalência a aprovação funcional. Não há outra pendência própria M2 identificada após reconciliação dos documentos, critérios, código, CI e catálogo remoto.
