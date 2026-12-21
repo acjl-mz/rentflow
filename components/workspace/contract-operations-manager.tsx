@@ -1,0 +1,122 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+type Contract = { id:string; contract_number:string; status:string };
+type Evidence = { id:string; caption:string|null; media_type:string; uploaded_at:string };
+type Review = { id:string; reason:string; deadline_at:string; status:string };
+type Inspection = { id:string; inspection_type:"handover"|"return"; status:string; odometer_km:number; fuel_percent:number; notes:string|null; recorded_at:string; rental_inspection_evidence?:Evidence[]; rental_inspection_reviews?:Review[] };
+const dateFormat = new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium",timeStyle:"short"});
+
+export function ContractOperationsManager(){
+ const [contracts,setContracts]=useState<Contract[]>([]);
+ const [selected,setSelected]=useState("");
+ const [inspections,setInspections]=useState<Inspection[]>([]);
+ const [type,setType]=useState<"handover"|"return">("handover");
+ const [odometer,setOdometer]=useState("");
+ const [fuel,setFuel]=useState("100");
+ const [checklist,setChecklist]=useState("Pneus: OK\nCarroçaria: OK\nInterior: OK\nAcessórios: OK");
+ const [notes,setNotes]=useState("");
+ const [file,setFile]=useState<File|null>(null);
+ const [caption,setCaption]=useState("");
+ const [reviewReason,setReviewReason]=useState<Record<string,string>>({});
+ const [resolution,setResolution]=useState<Record<string,string>>({});
+ const [shareUrl,setShareUrl]=useState("");
+ const [protectionRequired,setProtectionRequired]=useState(false);
+ const [protectionAmount,setProtectionAmount]=useState("");
+ const [protectionTerms,setProtectionTerms]=useState("");
+ const [incidentTitle,setIncidentTitle]=useState("");
+ const [incidentDescription,setIncidentDescription]=useState("");
+ const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
+ const [error,setError]=useState(""),[notice,setNotice]=useState("");
+ const request=async(url:string,init?:RequestInit)=>{
+  const response=await fetch(url,{...init,cache:"no-store"});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.error||"Não foi possível concluir a operação.");
+  return payload;
+ };
+ const load=useCallback(async()=>{
+  setLoading(true);setError("");
+  try{
+   const p=await request("/api/core/contracts");
+   const rows=(p.contracts??[]) as Contract[];setContracts(rows);
+   const active=selected&&rows.some(c=>c.id===selected)?selected:(rows.find(c=>c.status==="issued")?.id??"");
+   setSelected(active);
+   if(active){const result=await request("/api/core/contracts/"+active+"/inspections");setInspections(result.inspections??[]);}
+   else setInspections([]);
+  }catch(e){setError(e instanceof Error?e.message:"Falha ao carregar operações.");}
+  finally{setLoading(false);}
+ },[selected]);
+ useEffect(()=>{void load();},[load]);
+ async function run(action:()=>Promise<void>){
+  setBusy(true);setError("");setNotice("");
+  try{await action();}catch(e){setError(e instanceof Error?e.message:"Falha na operação.");}
+  finally{setBusy(false);}
+ }
+ async function createInspection(){
+  if(!selected)return;
+  let parsed:Record<string,unknown>={};
+  for(const line of checklist.split("\n")){const i=line.indexOf(":");if(i>0)parsed[line.slice(0,i).trim()]=line.slice(i+1).trim();}
+  await run(async()=>{await request("/api/core/contracts/"+selected+"/inspections",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,odometer_km:Number(odometer),fuel_percent:Number(fuel),checklist:parsed,notes})});setNotice("Registo de "+(type==="handover"?"entrega":"devolução")+" guardado.");setNotes("");await load();});
+ }
+ async function share(){
+  if(!selected)return;
+  await run(async()=>{const p=await request("/api/core/contracts/"+selected+"/access-link",{method:"POST"});setShareUrl(p.url);setNotice("Ligação temporária criada. Partilhe-a directamente com o locatário.");});
+ }
+ async function upload(id:string){
+  if(!file)return;
+  await run(async()=>{const form=new FormData();form.set("file",file);form.set("caption",caption);await request("/api/core/inspections/"+id+"/evidence",{method:"POST",body:form});setFile(null);setCaption("");setNotice("Evidência guardada no arquivo privado.");await load();});
+ }
+ async function finalize(id:string){
+  const inspection=inspections.find(x=>x.id===id);if(!inspection)return;
+  await run(async()=>{const checklistValue:Record<string,unknown>={};await request("/api/core/inspections/"+id+"/finalize",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({odometer_km:inspection.odometer_km,fuel_percent:inspection.fuel_percent,checklist:checklistValue,notes:inspection.notes??"",resolution:resolution[id]??""})});setNotice("Revisão final registada como nova versão, mantendo o registo original.");await load();});
+ }
+ async function saveProtection(){
+  if(!selected)return;
+  await run(async()=>{await request("/api/core/contracts/"+selected+"/protection",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({required:protectionRequired,amount:protectionRequired?Number(protectionAmount):null,terms:protectionTerms})});setNotice("Condições de garantia guardadas. O RentFlow não movimenta fundos.");});
+ }
+ async function createIncident(){
+  if(!selected)return;
+  await run(async()=>{await request("/api/core/incidents",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract_id:selected,category:"other",severity:"medium",title:incidentTitle,description:incidentDescription,occurred_at:new Date().toISOString()})});setIncidentTitle("");setIncidentDescription("");setNotice("Ocorrência registada.");});
+ }
+ return <section className="contract-workspace">
+  <article className="workspace-card">
+   <span className="workspace-card-kicker">OPERAÇÕES DE ALUGUER · M3</span><h2>Entrega, devolução e acompanhamento</h2>
+   <p>Registe o estado da viatura, disponibilize a consulta ao locatário e acompanhe pedidos de revisão.</p>
+   {error&&<p className="workspace-error" role="alert">{error}</p>}{notice&&<p className="contract-success" role="status">{notice}</p>}
+   <label>Contrato emitido<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Seleccione um contrato</option>{contracts.filter(c=>c.status==="issued").map(c=><option key={c.id} value={c.id}>{c.contract_number}</option>)}</select></label>
+   {selected&&<div className="template-publish-grid">
+    <label>Tipo de registo<select value={type} onChange={e=>setType(e.target.value as "handover"|"return")}><option value="handover">Entrega ao locatário</option><option value="return">Devolução da viatura</option></select></label>
+    <label>Quilometragem (km)<input type="number" min="0" step="1" value={odometer} onChange={e=>setOdometer(e.target.value)}/></label>
+    <label>Combustível (%)<input type="number" min="0" max="100" step="1" value={fuel} onChange={e=>setFuel(e.target.value)}/></label>
+    <label className="template-body-field">Checklist (um item por linha: item: estado)<textarea rows={4} value={checklist} onChange={e=>setChecklist(e.target.value)}/></label>
+    <label className="template-body-field">Observações<textarea rows={3} maxLength={5000} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
+    <button className="auth-submit" disabled={busy||!odometer||!Number.isInteger(Number(odometer))||Number(odometer)<0} onClick={()=>void createInspection()}>Guardar registo</button>
+    <button className="secondary-button" disabled={busy} onClick={()=>void share()}>Criar ligação para o locatário</button>
+   </div>}
+   {shareUrl&&<p className="contract-success">Ligação temporária: <a href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a> <button className="secondary-button" type="button" onClick={()=>void navigator.clipboard.writeText(shareUrl)}>Copiar</button></p>}
+  </article>
+  {selected&&<article className="workspace-card">
+   <span className="workspace-card-kicker">REGISTOS E EVIDÊNCIAS</span><h2>Histórico de entrega e devolução</h2>
+   {loading?<p>A carregar registos…</p>:inspections.length===0?<p>Ainda não existem inspecções para este contrato.</p>:inspections.map(item=><div key={item.id} className="workspace-card" style={{marginTop:12}}>
+    <b>{item.inspection_type==="handover"?"Entrega":"Devolução"} · {dateFormat.format(new Date(item.recorded_at))}</b>
+    <p>Estado: {item.status} · {item.odometer_km.toLocaleString("pt-MZ")} km · Combustível {item.fuel_percent}%</p>
+    {item.notes&&<p>{item.notes}</p>}
+    {(item.rental_inspection_evidence??[]).map(ev=><p key={ev.id}><button className="text-button" onClick={()=>void run(async()=>{const p=await request("/api/core/inspections/"+item.id+"/evidence/"+ev.id);window.open(p.url,"_blank","noopener,noreferrer");})}>Abrir evidência · {ev.caption??ev.media_type}</button></p>)}
+    <div className="template-publish-grid"><label>Adicionar evidência<input type="file" accept="image/jpeg,image/png,application/pdf" onChange={e=>setFile(e.target.files?.[0]??null)}/></label><label>Legenda<input value={caption} onChange={e=>setCaption(e.target.value)} maxLength={500}/></label><button className="secondary-button" disabled={busy||!file} onClick={()=>void upload(item.id)}>Enviar evidência</button></div>
+    {(item.rental_inspection_reviews??[]).filter(r=>r.status==="open").map(review=><div key={review.id}><p><b>Pedido de revisão:</b> {review.reason}</p><p>Prazo: {dateFormat.format(new Date(review.deadline_at))}</p><label>Resposta final<textarea rows={3} value={resolution[item.id]??""} onChange={e=>setResolution(v=>({...v,[item.id]:e.target.value}))}/></label><button className="secondary-button" disabled={busy||(resolution[item.id]??"").trim().length<5} onClick={()=>void finalize(item.id)}>Registar estado final</button></div>)}
+   </div>)}
+  </article>}
+  {selected&&<article className="workspace-card">
+   <span className="workspace-card-kicker">PROTECÇÃO E OCORRÊNCIAS</span><h2>Garantia opcional</h2>
+   <label><input type="checkbox" checked={protectionRequired} onChange={e=>setProtectionRequired(e.target.checked)}/> Exigir garantia/caução neste contrato</label>
+   {protectionRequired&&<label>Valor (MZN)<input type="number" min="0" step="0.01" value={protectionAmount} onChange={e=>setProtectionAmount(e.target.value)}/></label>}
+   <label>Condições informativas<textarea rows={3} maxLength={5000} value={protectionTerms} onChange={e=>setProtectionTerms(e.target.value)}/></label>
+   <button className="secondary-button" disabled={busy||(protectionRequired&&(!protectionAmount||Number(protectionAmount)<0))} onClick={()=>void saveProtection()}>Guardar garantia</button>
+   <hr/><h3>Registar ocorrência</h3>
+   <label>Título<input value={incidentTitle} onChange={e=>setIncidentTitle(e.target.value)} maxLength={180}/></label>
+   <label>Descrição<textarea value={incidentDescription} onChange={e=>setIncidentDescription(e.target.value)} maxLength={5000}/></label>
+   <button className="secondary-button" disabled={busy||incidentTitle.trim().length<3||incidentDescription.trim().length<5} onClick={()=>void createIncident()}>Registar ocorrência</button>
+  </article>}
+ </section>;
+}

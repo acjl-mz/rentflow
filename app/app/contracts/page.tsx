@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
 import { ContractManager } from "@/components/workspace/contract-manager";
 import { ContractTemplateManager } from "@/components/workspace/contract-template-manager";
+import { ContractOperationsManager } from "@/components/workspace/contract-operations-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -20,5 +21,6 @@ export default async function ContractsPage() {
     </div>
     <ContractManager />
     <ContractTemplateManager />
+    <ContractOperationsManager />
   </main>;
 }
