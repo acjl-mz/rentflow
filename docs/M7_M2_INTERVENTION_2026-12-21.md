@@ -46,3 +46,32 @@
 
 ## Próxima unidade de trabalho
 Corrigir e validar a criação de negócio por sessão real; concluir CRUD integrado de frota/clientes, dashboard e reservas/calendário; implementar E2E com sessões isoladas; depois consolidar M7 e M2 com CI verde.
+
+## Continuação da intervenção — reservas, calendário e reconciliação
+
+### Implementado
+- Reconciliadas no repositório as migrations já aplicadas no Supabase para autoridade global, frota/clientes e permissões do schema privado. Os ficheiros espelham o estado remoto; não foram reaplicados para alterar dados.
+- Criada a estrutura tenant-scoped de reservas com chaves estrangeiras compostas para impedir associação de viatura/cliente de outro negócio.
+- RLS activo e forçado em reservas; leitura por membership activa e alteração de estado por roles operacionais.
+- Criação de reserva centralizada em RPC de backend: valida membership/role, viatura e cliente do negócio, datas, tarifa, cálculo de dias e total, e impede sobreposição concorrente através de advisory lock.
+- Preço diário e total são guardados como snapshot no momento da reserva; a interface não envia nem calcula valores financeiros definitivos.
+- Transições de estado protegidas por trigger e alterações registadas na auditoria.
+- API de reservas e página de calendário integradas no workspace.
+- Tipos Supabase actualizados para veículos, clientes, reservas e RPC.
+- CI estendido à branch de M2/M7.
+- Adicionado E2E de protecção das rotas autenticadas.
+
+### Validação e falhas observadas
+- Supabase confirma 19 migrations remotas; as novas versões de autoridade global, frota/clientes, reservas e hardening estão registadas.
+- Super administrador continua atribuído e confirmado na tabela privada.
+- Supabase Security Advisor já não reporta a função pública de administrador como SECURITY DEFINER; permanece apenas o aviso de protecção nativa contra palavras-passe comprometidas, limitação aceite no plano Free.
+- CI run 50774608680: npm ci, 8 testes unitários e 3 E2E passaram; TypeScript falhou por inferência dos campos enum da API de viaturas. A falha foi corrigida no commit seguinte.
+- CI run 50774969197, commit cb897e8891280982ff41c7cf3bfd7fd32abd3b0d: em execução na última consulta; aguarda TypeScript, ESLint e build.
+- Os testes E2E existentes simulam respostas Auth; ainda não são testes multi-tenant com sessões reais.
+- Não foi feito deploy, merge ou publicação.
+
+### Pendências
+- Confirmar CI verde no HEAD actual e corrigir qualquer falha restante.
+- Implementar edição e remoção integradas de viaturas/clientes.
+- Validar a criação de negócio por sessão real e executar cenários multi-tenant com as duas contas já existentes.
+- Confirmar funcionamento real das reservas e concorrência com sessões autenticadas.
