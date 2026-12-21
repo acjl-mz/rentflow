@@ -231,6 +231,22 @@ export type Database = {
           { foreignKeyName: "reservation_extensions_reservation_business_fkey"; columns: ["reservation_id", "business_id"]; isOneToOne: false; referencedRelation: "reservations"; referencedColumns: ["id", "business_id"] }
         ]
       }
+      rental_contracts: {
+        Row: { id: string; business_id: string; reservation_id: string; status: string; contract_number: string; snapshot: Json; issued_at: string | null; current_version: number | null; created_by: string; created_at: string; updated_at: string }
+        Insert: { id?: string; business_id: string; reservation_id: string; status?: string; contract_number: string; snapshot: Json; issued_at?: string | null; current_version?: number | null; created_by: string; created_at?: string; updated_at?: string }
+        Update: { status?: string; issued_at?: string | null; current_version?: number | null; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "rental_contracts_reservation_business_fkey"; columns: ["reservation_id","business_id"]; isOneToOne: false; referencedRelation: "reservations"; referencedColumns: ["id","business_id"] }
+        ]
+      }
+      rental_contract_versions: {
+        Row: { id: string; business_id: string; contract_id: string; version_number: number; content: Json; content_hash: string; issued_by: string; issued_at: string }
+        Insert: { id?: string; business_id: string; contract_id: string; version_number: number; content: Json; content_hash: string; issued_by: string; issued_at?: string }
+        Update: never
+        Relationships: [
+          { foreignKeyName: "rental_contract_versions_contract_business_fkey"; columns: ["contract_id","business_id"]; isOneToOne: false; referencedRelation: "rental_contracts"; referencedColumns: ["id","business_id"] }
+        ]
+      }
       profiles: {
         Row: {
           avatar_path: string | null
@@ -264,6 +280,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_rental_contract: { Args: { p_business_id: string; p_reservation_id: string }; Returns: string }
+      issue_rental_contract: { Args: { p_contract_id: string }; Returns: string }
       decide_reservation_extension: { Args: { p_extension_id: string; p_decision: string; p_decision_note?: string | null }; Returns: string }
       update_pending_reservation: { Args: { p_business_id: string; p_reservation_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string }; Returns: string }
       is_global_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
