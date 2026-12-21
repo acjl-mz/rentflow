@@ -4,6 +4,7 @@ import { getActiveBusiness } from "@/lib/auth/business-context";
 import { isUuid } from "@/lib/core/request-validation";
 import { canTransitionReservation } from "@/lib/core/reservation-transition";
 import { getBusinessPermissions } from "@/lib/core/business-permissions";
+import { parseZonedDateTime } from "@/lib/core/operational-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -39,12 +40,9 @@ export async function PATCH(
     return NextResponse.json({ error: "Dados inválidos." }, { status: 422 });
   }
 
-  const entries = Object.entries(body);
-  if (entries.length !== 1 || entries[0][0] !== "status") {
-    return NextResponse.json({ error: "Apenas a alteração do estado é permitida." }, { status: 422 });
-  }
-
-  const nextStatus = entries[0][1];
+  const value = body as Record<string, unknown>;
+  if (Object.keys(value).length === 1 && "status" in value) {
+    const nextStatus = value.status;
   if (typeof nextStatus !== "string" ||
       !["confirmed", "cancelled", "completed"].includes(nextStatus)) {
     return NextResponse.json({ error: "Estado de reserva inválido." }, { status: 422 });
@@ -84,4 +82,36 @@ export async function PATCH(
   }
 
   return NextResponse.json({ reservation: data });
+  }
+
+  const allowed = ["vehicle_id", "customer_id", "start_at", "end_at"];
+  if (Object.keys(value).some((key) => !allowed.includes(key)) ||
+      typeof value.vehicle_id !== "string" ||
+      (value.customer_id !== undefined && value.customer_id !== null && typeof value.customer_id !== "string") ||
+      typeof value.start_at !== "string" || typeof value.end_at !== "string") {
+    return NextResponse.json({ error: "Para editar, indique viatura, cliente e período válidos." }, { status: 422 });
+  }
+  const startAt = parseZonedDateTime(value.start_at);
+  const endAt = parseZonedDateTime(value.end_at);
+  if (!startAt || !endAt || new Date(endAt) <= new Date(startAt)) {
+    return NextResponse.json({ error: "O período da reserva é inválido." }, { status: 422 });
+  }
+  const { data: updatedId, error: updateError } = await supabase.rpc("update_pending_reservation", {
+    p_business_id: business.id,
+    p_reservation_id: id,
+    p_vehicle_id: value.vehicle_id,
+    p_customer_id: value.customer_id ?? null,
+    p_start_at: startAt,
+    p_end_at: endAt,
+  });
+  if (updateError || !updatedId) {
+    const code = updateError?.code;
+    const status = code === "42501" ? 403 : code === "P0002" ? 404 : code === "23P01" || code === "40001" ? 409 : 422;
+    return NextResponse.json({ error: code === "23P01" ? "A viatura já tem uma reserva neste período." : updateError?.message || "Não foi possível actualizar a reserva.", code: code ?? null }, { status });
+  }
+  const { data: reservation, error: readUpdatedError } = await supabase.from("reservations")
+    .select("id,vehicle_id,customer_id,start_at,end_at,status,daily_rate_snapshot,billable_days,total_amount,currency_code,notes,vehicles(registration_number,make,model),customers(full_name)")
+    .eq("id", id).eq("business_id", business.id).single();
+  if (readUpdatedError || !reservation) return NextResponse.json({ error: "Reserva actualizada, mas não foi possível carregar o registo." }, { status: 500 });
+  return NextResponse.json({ reservation });
 }
