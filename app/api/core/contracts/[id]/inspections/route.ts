@@ -26,7 +26,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Dados inválidos."},{status:422});
  const v=body as Record<string,unknown>;
  if(Object.keys(v).some(k=>!["type","odometer_km","fuel_percent","checklist","notes"].includes(k))||!["handover","return"].includes(String(v.type))||!Number.isInteger(v.odometer_km)||Number(v.odometer_km)<0||!Number.isInteger(v.fuel_percent)||Number(v.fuel_percent)<0||Number(v.fuel_percent)>100||!v.checklist||typeof v.checklist!=="object"||Array.isArray(v.checklist)||(v.notes!==undefined&&typeof v.notes!=="string"))return NextResponse.json({error:"Dados de inspecção inválidos."},{status:422});
- const {data,error:saveError}=await supabase.rpc("record_rental_vehicle_inspection",{p_contract_id:id,p_type:v.type,p_odometer:Number(v.odometer_km),p_fuel:Number(v.fuel_percent),p_checklist:v.checklist,p_notes:typeof v.notes==="string"?v.notes:null});
+ const {data,error:saveError}=await supabase.rpc("record_rental_vehicle_inspection",{p_contract_id:id,p_type:v.type as string,p_odometer:Number(v.odometer_km),p_fuel:Number(v.fuel_percent),p_checklist:v.checklist as import('@/lib/supabase/database.types').Json,p_notes:typeof v.notes==="string"?v.notes:null});
  if(saveError||!data)return NextResponse.json({error:saveError?.message||"Não foi possível guardar a inspecção."},{status:422});
  return NextResponse.json({inspection_id:data},{status:201});
 }
