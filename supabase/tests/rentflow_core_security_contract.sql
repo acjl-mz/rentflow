@@ -65,6 +65,16 @@ begin
     raise exception 'create_business execution grants are incorrect';
   end if;
 
+  if not has_function_privilege('authenticated', 'private.create_business(text,text,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'private.create_business(text,text,text)', 'EXECUTE') then
+    raise exception 'private create_business execution grants are incorrect';
+  end if;
+
+  if (select prosecdef from pg_proc where oid = 'private.create_business(text,text,text)'::regprocedure) is not true
+     or (select prosecdef from pg_proc where oid = 'public.create_business(text,text,text)'::regprocedure) is not false then
+    raise exception 'create_business must use a private SECURITY DEFINER implementation and a public SECURITY INVOKER wrapper';
+  end if;
+
   if has_schema_privilege('anon', 'private', 'USAGE')
      or not has_schema_privilege('authenticated', 'private', 'USAGE') then
     raise exception 'private schema usage grants are incorrect';
