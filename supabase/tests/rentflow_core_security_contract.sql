@@ -82,6 +82,36 @@ begin
     raise exception 'private schema usage grants are incorrect';
   end if;
 
+  if not has_function_privilege('authenticated', 'private.create_reservation(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'private.create_reservation(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,text)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.create_reservation(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.create_reservation(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,text)', 'EXECUTE') then
+    raise exception 'create_reservation execution grants are incorrect';
+  end if;
+
+  if (select prosecdef from pg_proc where oid = 'private.create_reservation(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,text)'::regprocedure) is not true
+     or (select prosecdef from pg_proc where oid = 'public.create_reservation(uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,text)'::regprocedure) is not false then
+    raise exception 'create_reservation must use a private SECURITY DEFINER implementation and a public SECURITY INVOKER wrapper';
+  end if;
+
+  if not has_function_privilege('authenticated', 'private.is_global_admin()', 'EXECUTE')
+     or has_function_privilege('anon', 'private.is_global_admin()', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.is_global_admin()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.is_global_admin()', 'EXECUTE') then
+    raise exception 'global admin RPC execution grants are incorrect';
+  end if;
+
+  if (select prosecdef from pg_proc where oid = 'private.is_global_admin()'::regprocedure) is not true
+     or (select prosecdef from pg_proc where oid = 'public.is_global_admin()'::regprocedure) is not false then
+    raise exception 'global admin must use a private SECURITY DEFINER implementation and a public SECURITY INVOKER wrapper';
+  end if;
+
+  if has_table_privilege('authenticated', 'private.global_admins', 'SELECT')
+     or has_table_privilege('authenticated', 'private.global_admins', 'INSERT')
+     or has_table_privilege('authenticated', 'private.global_admin_audit', 'SELECT') then
+    raise exception 'global admin authority or audit tables are directly accessible';
+  end if;
+
   if not exists (
     select 1
     from pg_trigger t
