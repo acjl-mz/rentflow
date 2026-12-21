@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { formatLocalDateTimeInput } from "@/lib/core/reservation-calendar";
 
 type Extension = {
   id: string;
@@ -24,7 +25,7 @@ export function ReservationExtensionTools({
 }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Extension[]>([]);
-  const [requestedEnd, setRequestedEnd] = useState(() => new Date(new Date(currentEndAt).getTime() + 86400000).toISOString().slice(0, 16));
+  const [requestedEnd, setRequestedEnd] = useState(() => formatLocalDateTimeInput(new Date(new Date(currentEndAt).getTime() + 86400000)));
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -107,7 +108,7 @@ export function ReservationExtensionTools({
           ))}
           {reservationStatus === "confirmed" && (
             <form className="business-form" onSubmit={requestExtension}>
-              <label>Nova data de fim<input type="datetime-local" required value={requestedEnd} min={new Date(currentEndAt).toISOString().slice(0, 16)} onChange={(event) => setRequestedEnd(event.target.value)} /></label>
+              <label>Nova data de fim<input type="datetime-local" required value={requestedEnd} min={formatLocalDateTimeInput(currentEndAt)} onChange={(event) => setRequestedEnd(event.target.value)} /></label>
               <label>Motivo<textarea maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
               <button className="auth-submit" disabled={busy}>{busy ? "A processar…" : "Registar pedido"}</button>
             </form>

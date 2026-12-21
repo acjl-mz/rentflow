@@ -47,3 +47,11 @@ export function getActiveReservationsForDay<T extends CalendarReservation>(reser
       reservationOverlapsLocalDay(reservation, dateKey),
   );
 }
+
+/** Formats an instant for a datetime-local control in the browser's local timezone. */
+export function formatLocalDateTimeInput(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}

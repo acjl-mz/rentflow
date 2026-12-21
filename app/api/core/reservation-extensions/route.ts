@@ -32,7 +32,11 @@ export async function POST(request: NextRequest) {
   const value = body as Record<string, unknown>;
   if (Object.keys(value).some((key) => !["reservation_id", "requested_end_at", "reason"].includes(key)) ||
       typeof value.reservation_id !== "string" || !isUuid(value.reservation_id) ||
-      typeof value.requested_end_at !== "string") return NextResponse.json({ error: "Dados do pedido inválidos." }, { status: 422 });
+      typeof value.requested_end_at !== "string" ||
+      (value.reason !== undefined && typeof value.reason !== "string")) return NextResponse.json({ error: "Dados do pedido inválidos." }, { status: 422 });
+  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value.requested_end_at)) {
+    return NextResponse.json({ error: "A data pretendida deve incluir fuso horário." }, { status: 422 });
+  }
   const requestedEnd = new Date(value.requested_end_at);
   if (!Number.isFinite(requestedEnd.getTime())) return NextResponse.json({ error: "Data pretendida inválida." }, { status: 422 });
   const reason = typeof value.reason === "string" ? value.reason.trim().slice(0, 1000) || null : null;

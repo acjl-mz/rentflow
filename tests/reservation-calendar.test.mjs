@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildMonthCalendar,
+  formatLocalDateTimeInput,
   getActiveReservationsForDay,
   localDateKey,
   reservationOverlapsLocalDay,
@@ -39,4 +40,12 @@ test("calendar occupancy excludes cancelled and completed reservations", () => {
     { start_at: "2026-12-21T10:00:00+02:00", end_at: "2026-12-22T10:00:00+02:00", status: "completed" },
   ];
   assert.equal(getActiveReservationsForDay(rows, "2026-12-21").length, 1);
+});
+
+test("datetime-local values represent the same instant in the browser timezone", () => {
+  const instant = "2026-12-21T10:30:00.000Z";
+  const expected = new Date(new Date(instant).getTime() - new Date(instant).getTimezoneOffset() * 60_000)
+    .toISOString().slice(0, 16);
+  assert.equal(formatLocalDateTimeInput(instant), expected);
+  assert.equal(formatLocalDateTimeInput("not-a-date"), "");
 });
