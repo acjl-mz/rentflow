@@ -105,7 +105,7 @@ export function ReservationExtensionTools({
               )}
             </div>
           ))}
-          {["pending", "confirmed"].includes(reservationStatus) && (
+          {reservationStatus === "confirmed" && (
             <form className="business-form" onSubmit={requestExtension}>
               <label>Nova data de fim<input type="datetime-local" required value={requestedEnd} min={new Date(currentEndAt).toISOString().slice(0, 16)} onChange={(event) => setRequestedEnd(event.target.value)} /></label>
               <label>Motivo<textarea maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></label>

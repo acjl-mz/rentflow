@@ -53,6 +53,8 @@ create index if not exists reservation_extensions_business_status_idx
   on public.reservation_extensions(business_id,status,created_at desc);
 create index if not exists reservation_extensions_reservation_idx
   on public.reservation_extensions(reservation_id,created_at desc);
+create unique index if not exists reservation_extensions_one_pending_per_reservation_uidx
+  on public.reservation_extensions(reservation_id) where status='pending';
 
 alter table public.vehicle_documents enable row level security;
 alter table public.vehicle_documents force row level security;

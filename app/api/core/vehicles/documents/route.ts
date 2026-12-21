@@ -98,9 +98,9 @@ export async function DELETE(request: NextRequest) {
   const { data: document, error: readError } = await supabase.from("vehicle_documents").select("id,object_path").eq("id", id).eq("business_id", business.id).maybeSingle();
   if (readError) return NextResponse.json({ error: "Não foi possível consultar o documento." }, { status: 500 });
   if (!document) return NextResponse.json({ error: "Documento não encontrado." }, { status: 404 });
-  const { error: removeError } = await supabase.storage.from(BUCKET).remove([document.object_path]);
-  if (removeError) return NextResponse.json({ error: "Não foi possível remover o ficheiro." }, { status: 400 });
   const { error: deleteError } = await supabase.from("vehicle_documents").delete().eq("id", id).eq("business_id", business.id);
-  if (deleteError) return NextResponse.json({ error: "Ficheiro removido; metadados aguardam reconciliação administrativa." }, { status: 500 });
+  if (deleteError) return NextResponse.json({ error: "Não foi possível remover o registo documental." }, { status: 400 });
+  const { error: removeError } = await supabase.storage.from(BUCKET).remove([document.object_path]);
+  if (removeError) return NextResponse.json({ deleted: true, warning: "Registo removido; ficheiro privado órfão requer limpeza administrativa." }, { status: 202 });
   return NextResponse.json({ deleted: true });
 }
