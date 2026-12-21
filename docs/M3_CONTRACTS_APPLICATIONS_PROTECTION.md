@@ -1,6 +1,6 @@
 # M3 — Contratos, aplicações e protecção: plano de execução e contratos de domínio
 
-**Estado:** preparação de domínio concluída; implementação funcional ainda não iniciada.  
+**Estado:** M3.1 em implementação; criação de contratos e emissão versionada implementadas na branch de trabalho. Modelos configuráveis, confirmação do locatário, entregas/devoluções e protecção permanecem por implementar.  
 **Milestone:** M3.  
 **Branch:** `feat/m7-super-admin-and-business-web`.
 
@@ -101,9 +101,13 @@ Entregar os percursos documentais e de mobilidade que ligam uma reserva M2 a um 
 - [ ] Confirmar modelo de contrato e campos/cláusulas obrigatórios.
 - [ ] Confirmar matriz de participantes na entrega/devolução.
 - [ ] Definir política de retenção documental.
-- [ ] Implementar schema, APIs, interfaces e testes de cada fatia.
+- [x] M3.1 — schema inicial, APIs autenticadas, interface Business Web e testes de contrato automatizados adicionados à branch; CI ainda em execução/não confirmado.
+- [ ] M3.2 — modelos configuráveis, identidade visual e histórico de modelos.
+- [ ] M3.3 — link seguro e consulta/aceitação do locatário (a modalidade jurídica continua por confirmar).
+- [ ] M3.4/M3.5 — entrega/devolução e evidências.
+- [ ] M3.6 — ocorrências, garantia opcional e QR.
 
-**Percentagem desta intervenção de preparação M3: 100%** — significa apenas que a decomposição, invariantes, dependências e decisões em aberto estão documentadas. **M3 permanece a 0% de implementação funcional** até existir código executável e evidência de validação.
+**M3.1 — primeira fatia funcional:** código implementado na branch de trabalho, sujeito a CI e validação de schema. A criação de rascunho e emissão de versão não constitui assinatura nem aceitação jurídica. **M3 global permanece parcial**; não declarar o milestone fechado enquanto as fatias M3.2–M3.6 e as validações próprias não estiverem concluídas.
 
 ## 9. Regra de avanço paralelo
 
