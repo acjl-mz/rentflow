@@ -75,3 +75,23 @@ Corrigir e validar a criação de negócio por sessão real; concluir CRUD integ
 - Implementar edição e remoção integradas de viaturas/clientes.
 - Validar a criação de negócio por sessão real e executar cenários multi-tenant com as duas contas já existentes.
 - Confirmar funcionamento real das reservas e concorrência com sessões autenticadas.
+
+## Segunda continuação — CRUD operacional e dashboard
+
+### Implementado
+- API de viaturas passou a suportar edição e remoção, sempre filtradas pelo negócio activo validado no servidor; validação estrita de campos e identificadores; matrícula duplicada devolve conflito; remoção associada a reservas é bloqueada pela FK.
+- API de clientes passou a suportar edição e remoção tenant-scoped; validação estrita dos campos; remoção associada a reservas é bloqueada pela FK.
+- Formulários integrados de viaturas e clientes substituíram a experiência apenas de criação: edição carrega os dados existentes, permite guardar alterações e cancelar; remoção pede confirmação e apresenta erros de integridade.
+- Criado endpoint de indicadores do dashboard com contagens de viaturas, viaturas disponíveis, clientes, reservas pendentes e confirmadas, todas limitadas ao negócio activo.
+- Integrado resumo operacional na página principal do workspace.
+
+### CI
+- CI run 50776709622, commit 2a63d4dfd219001fe989124de4fa8c95cc83e388: SUCCESS — npm ci, testes unitários, E2E de autenticação, TypeScript, ESLint e build de produção.
+- O commit posterior 0043c9887adf8788cb7947abf94b2d730b045c51 integra o dashboard no workspace. A validação desse HEAD tem de ser confirmada separadamente; não extrapolar o sucesso do commit anterior.
+
+### Limites da validação funcional
+- O estado real de Auth confirma as três contas conhecidas e a atribuição global exclusiva à conta indicada para super administrador.
+- Não foi possível estabelecer sessões autenticadas das contas a partir do MCP; não foram pedidos nem recolhidos passwords, tokens ou cookies.
+- A base de dados confirmou RLS forçado em negócios, memberships e settings, mas a consulta directa ao SQL Editor não reproduz o contexto JWT de uma sessão PostgREST. Assim, a criação real de negócio, CRUD, reservas e isolamento cruzado continuam sem prova de ponta a ponta.
+- O endpoint de dashboard só lê dados do negócio activo; a sua execução autenticada ainda precisa de teste funcional.
+- Nenhum deploy ou merge foi realizado.
