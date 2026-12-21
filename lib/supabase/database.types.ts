@@ -189,6 +189,18 @@ export type Database = {
         }
         Relationships: []
       }
+      customers: {
+        Row: { id: string; business_id: string; full_name: string; phone: string | null; email: string | null; document_type: string | null; document_number: string | null; notes: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; business_id: string; full_name: string; phone?: string | null; email?: string | null; document_type?: string | null; document_number?: string | null; notes?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; business_id?: string; full_name?: string; phone?: string | null; email?: string | null; document_type?: string | null; document_number?: string | null; notes?: string | null; updated_at?: string }
+        Relationships: []
+      }
+      vehicles: {
+        Row: { id: string; business_id: string; registration_number: string; make: string; model: string; manufacture_year: number | null; color: string | null; transmission: string; fuel_type: string; seats: number | null; daily_rate: number | null; status: string; notes: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; business_id: string; registration_number: string; make: string; model: string; manufacture_year?: number | null; color?: string | null; transmission?: string; fuel_type?: string; seats?: number | null; daily_rate?: number | null; status?: string; notes?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; business_id?: string; registration_number?: string; make?: string; model?: string; manufacture_year?: number | null; color?: string | null; transmission?: string; fuel_type?: string; seats?: number | null; daily_rate?: number | null; status?: string; notes?: string | null; updated_at?: string }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_path: string | null
@@ -222,6 +234,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      is_global_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       create_business: {
         Args: {
           p_business_type?: string
