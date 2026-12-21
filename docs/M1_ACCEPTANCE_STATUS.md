@@ -107,3 +107,15 @@ Em 20-12-2026, o responsável determinou que os 40% pendentes do M1 fossem trans
 - Segurança: contrato SQL reforçado para RPCs de reservas e autoridade global; privilégios remotos confirmados (RPC authenticated permitido, anon negado; escrita directa em businesses negada).
 - CI para o HEAD `de5cff9bbcc34b4d53c357d3b0379275ec9df4db` foi iniciado como run `50784451354`; resultado ainda pendente no momento do registo.
 - Testes E2E com duas sessões reais independentes permanecem pendentes; não foram criadas contas artificiais.
+
+
+## Actualização M2 — calendário de disponibilidade — 21-12-2026
+
+- Implementado calendário mensal de seis semanas, com início à segunda-feira, navegação entre meses, selecção de dias e consulta das reservas pendentes/confirmadas.
+- A lógica de calendário e sobreposição de períodos foi isolada em `lib/core/reservation-calendar.ts` e coberta por quatro testes unitários.
+- O componente de reservas integra o calendário com os endpoints existentes de viaturas, clientes e reservas; não foi criada uma nova migration nem alterado o schema remoto.
+- CI run `50785262466`, commit `0d391c137640d0360f5aa6237737c5cee9f0059c`: SUCCESS — testes unitários, oito E2E simulados, TypeScript e build passaram. ESLint reportou um aviso de acessibilidade sobre `aria-pressed` num elemento com role `gridcell`; não houve erros.
+- O aviso foi corrigido no commit `7b09e6d7a1035a0ef71b09ab15a9d97ef9bf9436`, mantendo os controlos de dia como botões nativos. O CI próprio desse commit é o run `50785487315`, ainda pendente na última consulta.
+- O CI E2E continua a validar autenticação simulada e protecção de rotas sem sessão; não equivale a testes de sessões Supabase reais independentes.
+- Percentuais mantidos: M1 100%, M2 25%, M3 0%, M4 0%, M5 0%, M6 0%, M7 15%, global 20,0%. A nova funcionalidade está implementada e o primeiro commit passou CI, mas a aceitação funcional integrada do M2 ainda está pendente.
+- Nenhum merge na `main` ou deploy foi executado.
