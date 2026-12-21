@@ -14,7 +14,7 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Dados inválidos."},{status:422});
  const v=body as Record<string,unknown>;
  if(Object.keys(v).some(k=>!["odometer_km","fuel_percent","checklist","notes","resolution"].includes(k))||!Number.isInteger(v.odometer_km)||Number(v.odometer_km)<0||!Number.isInteger(v.fuel_percent)||Number(v.fuel_percent)<0||Number(v.fuel_percent)>100||!v.checklist||typeof v.checklist!=="object"||Array.isArray(v.checklist)||typeof v.resolution!=="string"||v.resolution.trim().length<5)return NextResponse.json({error:"Dados de revisão inválidos."},{status:422});
- const {data,error:saveError}=await supabase.rpc("finalize_rental_inspection_review",{p_inspection_id:id,p_odometer:Number(v.odometer_km),p_fuel:Number(v.fuel_percent),p_checklist:v.checklist,p_notes:typeof v.notes==="string"?v.notes:null,p_resolution:v.resolution.trim()});
+ const {data,error:saveError}=await supabase.rpc("finalize_rental_inspection_review",{p_inspection_id:id,p_odometer:Number(v.odometer_km),p_fuel:Number(v.fuel_percent),p_checklist:v.checklist as import('@/lib/supabase/database.types').Json,p_notes:typeof v.notes==="string"?v.notes:null,p_resolution:v.resolution.trim()});
  if(saveError||!data)return NextResponse.json({error:saveError?.message||"Não foi possível finalizar a revisão."},{status:422});
  return NextResponse.json({revision_id:data});
 }
