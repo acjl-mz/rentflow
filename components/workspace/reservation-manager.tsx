@@ -2,12 +2,12 @@
 import { ReservationExtensionTools } from "@/components/workspace/reservation-extension-tools";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { buildMonthCalendar, getActiveReservationsForDay } from "@/lib/core/reservation-calendar";
+import { buildMonthCalendar, formatLocalDateTimeInput, getActiveReservationsForDay } from "@/lib/core/reservation-calendar";
 
 type Vehicle = { id: string; registration_number: string; make: string; model: string; daily_rate: number | null; status: string };
 type Customer = { id: string; full_name: string };
 type Reservation = {
-  id: string; vehicle_id: string; start_at: string; end_at: string; status: string;
+  id: string; vehicle_id: string; customer_id: string | null; start_at: string; end_at: string; status: string;
   billable_days: number; total_amount: number; currency_code: string;
   vehicles: { registration_number: string; make: string; model: string } | null;
   customers: { full_name: string } | null;
@@ -22,6 +22,8 @@ export function ReservationManager() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [rows, setRows] = useState<Reservation[]>([]);
+  const [canManage, setCanManage] = useState(false);
+  const [editing, setEditing] = useState<Reservation | null>(null);
   const [canManage, setCanManage] = useState(false);
   const [vehicle, setVehicle] = useState("");
   const [customer, setCustomer] = useState("");
@@ -50,6 +52,7 @@ export function ReservationManager() {
       setVehicles(vehicleRows);
       setCustomers((cj.customers ?? []) as Customer[]);
       setRows((rj.reservations ?? []) as Reservation[]);
+      setCanManage(rj.permissions?.canManageReservations === true);
       setCanManage(rj.permissions?.canManageReservations === true);
       setVehicle((current) => current || vehicleRows.find((item) => item.status === "available")?.id || "");
     } finally {
@@ -94,17 +97,27 @@ export function ReservationManager() {
       if (!Number.isFinite(startDate.getTime()) || !Number.isFinite(endDate.getTime()) || endDate <= startDate) {
         throw new Error("O período da reserva é inválido.");
       }
-      const response = await fetch("/api/core/reservations", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+      const response = await fetch(editing ? "/api/core/reservations/" + editing.id : "/api/core/reservations", {
+        method: editing ? "PATCH" : "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ vehicle_id: vehicle, customer_id: customer || null, start_at: startDate.toISOString(), end_at: endDate.toISOString() }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Falha ao criar reserva.");
-      setStart(""); setEnd("");
+      setStart(""); setEnd(""); setEditing(null);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Erro inesperado.");
     } finally { setBusy(false); }
+  }
+
+  function editReservation(item: Reservation) {
+    setEditing(item); setVehicle(item.vehicle_id); setCustomer(item.customer_id ?? "");
+    setStart(formatLocalDateTimeInput(item.start_at)); setEnd(formatLocalDateTimeInput(item.end_at));
+  }
+
+  function resetForm() {
+    setEditing(null); setStart(""); setEnd(""); setCustomer("");
+    setVehicle(vehicles.find((item) => item.status === "available")?.id ?? "");
   }
 
   async function change(id: string, status: "confirmed" | "cancelled" | "completed") {
@@ -209,6 +222,7 @@ export function ReservationManager() {
                     <td>{Number(item.total_amount).toLocaleString("pt-MZ")} {item.currency_code}</td>
                     <td>{statusLabels[item.status] ?? item.status}</td>
                     <td>{canManage && item.status === "pending" ? <>
+                      <button type="button" className="secondary-button" disabled={busy} onClick={() => editReservation(item)}>Editar</button>{" "}
                       <button type="button" className="secondary-button" disabled={busy} onClick={() => void change(item.id, "confirmed")}>Confirmar</button>{" "}
                       <button type="button" className="secondary-button" disabled={busy} onClick={() => void change(item.id, "cancelled")}>Cancelar</button>
                     </> : canManage && item.status === "confirmed" ? <>
@@ -223,17 +237,18 @@ export function ReservationManager() {
           )}
         </article>
 
-        {canManage && <article className="workspace-card">
-          <span className="workspace-card-kicker">NOVA RESERVA</span>
-          <h2>Verificar e reservar</h2>
+        {canManage && {canManage && <article className="workspace-card">
+          <span className="workspace-card-kicker">{editing ? "EDITAR RESERVA" : "NOVA RESERVA"}</span>
+          <h2>{editing ? "Actualizar reserva pendente" : "Verificar e reservar"}</h2>
           <form className="business-form" onSubmit={create}>
             <label>Viatura<select required value={vehicle} onChange={(event) => setVehicle(event.target.value)}><option value="">Seleccione</option>{vehicles.filter((item) => item.status === "available").map((item) => <option key={item.id} value={item.id}>{item.registration_number} · {item.make} {item.model} · {item.daily_rate ?? "Sem tarifa"} MZN/dia</option>)}</select></label>
             <label>Cliente<select value={customer} onChange={(event) => setCustomer(event.target.value)}><option value="">Sem cliente associado</option>{customers.map((item) => <option key={item.id} value={item.id}>{item.full_name}</option>)}</select></label>
             <label>Início<input type="datetime-local" required value={start} onChange={(event) => setStart(event.target.value)} /></label>
             <label>Fim<input type="datetime-local" required value={end} onChange={(event) => setEnd(event.target.value)} /></label>
-            <button className="auth-submit" disabled={busy || !vehicle}>{busy ? "A guardar…" : "Criar reserva"}</button>
+            <button className="auth-submit" disabled={busy || !vehicle}>{busy ? "A guardar…" : editing ? "Guardar alterações" : "Criar reserva"}</button>
+            {editing && <button type="button" className="secondary-button" disabled={busy} onClick={resetForm}>Cancelar edição</button>}
           </form>
-        </article>}
+        </article>}}
       </section>
     </section>
   );
