@@ -37,11 +37,42 @@ begin
     raise exception 'M2 tenant or role policies are incomplete';
   end if;
 
-  if has_table_privilege('anon','public.vehicle_documents','SELECT')
-     or has_table_privilege('anon','public.reservation_extensions','SELECT')
+  -- Public operational tables must never be directly accessible to anon.
+  foreach v_definition in array array['vehicles','customers','reservations','vehicle_documents','reservation_extensions'] loop
+    if has_table_privilege('anon',format('public.%I',v_definition),'SELECT')
+       or has_table_privilege('anon',format('public.%I',v_definition),'INSERT')
+       or has_table_privilege('anon',format('public.%I',v_definition),'UPDATE')
+       or has_table_privilege('anon',format('public.%I',v_definition),'DELETE')
+       or has_table_privilege('anon',format('public.%I',v_definition),'TRUNCATE')
+       or has_table_privilege('anon',format('public.%I',v_definition),'REFERENCES')
+       or has_table_privilege('anon',format('public.%I',v_definition),'TRIGGER') then
+      raise exception 'anon has an unexpected direct privilege on public.%',v_definition;
+    end if;
+    if has_table_privilege('authenticated',format('public.%I',v_definition),'TRUNCATE')
+       or has_table_privilege('authenticated',format('public.%I',v_definition),'REFERENCES')
+       or has_table_privilege('authenticated',format('public.%I',v_definition),'TRIGGER') then
+      raise exception 'authenticated has an unexpected structural privilege on public.%',v_definition;
+    end if;
+  end loop;
+
+  if not has_table_privilege('authenticated','public.vehicles','SELECT')
+     or not has_table_privilege('authenticated','public.vehicles','INSERT')
+     or not has_table_privilege('authenticated','public.vehicles','UPDATE')
+     or not has_table_privilege('authenticated','public.vehicles','DELETE')
+     or not has_table_privilege('authenticated','public.customers','SELECT')
+     or not has_table_privilege('authenticated','public.customers','INSERT')
+     or not has_table_privilege('authenticated','public.customers','UPDATE')
+     or not has_table_privilege('authenticated','public.customers','DELETE')
+     or not has_table_privilege('authenticated','public.reservations','SELECT')
+     or not has_table_privilege('authenticated','public.reservations','UPDATE')
+     or not has_table_privilege('authenticated','public.vehicle_documents','SELECT')
+     or not has_table_privilege('authenticated','public.vehicle_documents','INSERT')
+     or not has_table_privilege('authenticated','public.vehicle_documents','DELETE')
+     or not has_table_privilege('authenticated','public.reservation_extensions','SELECT')
+     or not has_table_privilege('authenticated','public.reservation_extensions','INSERT')
      or has_table_privilege('authenticated','public.reservation_extensions','UPDATE')
      or has_table_privilege('authenticated','public.reservation_extensions','DELETE') then
-    raise exception 'M2 direct table grants exceed the least-privilege contract';
+    raise exception 'M2 authenticated table grants do not match the least-privilege operational contract';
   end if;
 
   if not has_function_privilege('authenticated','public.update_pending_reservation(uuid,uuid,uuid,uuid,timestamp with time zone,timestamp with time zone)','EXECUTE')

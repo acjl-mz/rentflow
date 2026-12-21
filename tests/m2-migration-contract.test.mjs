@@ -55,3 +55,12 @@ test("M2 extension schema and decision RPC enforce single pending request and at
   assert.match(schema, /additional_days=v_days-v_reservation\.billable_days/);
   assert.match(schema, /additional_amount=greatest\(0,v_amount-v_reservation\.total_amount\)/);
 });
+
+test("M2 operational grants revoke anon access and limit authenticated privileges", () => {
+  const grants = read("../supabase/migrations/20261221170400_m2_least_privilege_operational_grants.sql");
+  assert.match(grants, /revoke all privileges on table[\s\S]*from public, anon, authenticated/i);
+  assert.match(grants, /grant select, insert, update, delete on table public\.vehicles, public\.customers to authenticated/i);
+  assert.match(grants, /grant select, update on table public\.reservations to authenticated/i);
+  assert.match(grants, /grant select, insert, delete on table public\.vehicle_documents to authenticated/i);
+  assert.match(grants, /grant select, insert on table public\.reservation_extensions to authenticated/i);
+});

@@ -31,9 +31,13 @@
 - Testes com sessões humanas independentes, upload/download de ficheiros reais e isolamento transversal entre negócios permanecem no M7; não são necessários para concluir as verificações próprias do domínio M2.
 - Nenhum teste de catálogo altera dados ou schema remoto. Não criar registos de teste no projecto de produção.
 
+## Achado de segurança de privilégios
+
+A inspecção efectiva identificou grants SQL excessivos para `anon` em `vehicles`, `customers` e `reservations`, além de privilégios estruturais desnecessários em `authenticated`. A migration `20261221170400_m2_least_privilege_operational_grants.sql` e o contrato de segurança foram preparados para revogar estes privilégios e manter apenas as operações requeridas pelas APIs autenticadas. A correcção ainda não está aplicada ao Supabase remoto; depende de autorização explícita para mutação de schema.
+
 ## Limites conhecidos
 
 - As oito migrations históricas sem ficheiros SQL permanecem reconciliadas por efeitos observáveis, sem reconstrução ou reexecução.
 - O estado remoto não foi alterado nesta intervenção; foram executadas apenas consultas de catálogo e o contrato SQL em transacção com rollback.
-- O contrato SQL M2 foi executado no projecto remoto sem excepções.
+- O contrato SQL M2 anterior foi executado no projecto remoto sem excepções. A versão ampliada que cobre grants de `anon` ainda não foi aprovada contra o estado remoto e deverá falhar até à aplicação da migration de correcção.
 - Não foi feito merge para `main` nem deploy.
