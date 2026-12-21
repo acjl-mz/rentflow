@@ -24,7 +24,7 @@ test("fleet, customer and reservation workflows are operable through the UI",asy
   if(path.endsWith("/"+reservationId)&&method==="PATCH"){state.reservations[0].status=req.postDataJSON().status;return route.fulfill({json:{reservation:state.reservations[0]}});}
   return route.fulfill({status:404,json:{error:"Endpoint não simulado."}});
  });
- await page.goto("/__e2e/workspace");
+ await page.goto("/e2e-workspace");
  await expect(page.getByTestId("e2e-workspace")).toBeVisible();
  await page.getByLabel("Matrícula").fill("AAB-123-MP");
  await page.getByLabel("Marca").fill("Toyota");
