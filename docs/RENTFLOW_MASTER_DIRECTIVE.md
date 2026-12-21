@@ -925,3 +925,15 @@ O responsável deve conseguir compreender, sem consultar commits ou interpretar 
 O relatório é obrigatório no final de **cada intervenção**, incluindo quando fica parcialmente concluída por bloqueio. Frentes paralelas devem ser consolidadas num único relatório da intervenção, com resultados e pendências separados. A ausência de evidência deve ser indicada como “não validado”, nunca “aprovado”. A ausência de pendência conhecida exige reconciliação com backlog, critérios de aceitação e estado real do repositório/ambiente.
 
 Esta secção prevalece, quanto à comunicação final, sobre instruções anteriores interpretadas como proibição de relatórios de conclusão. Continuam proibidos relatórios intermédios repetitivos e narração de progresso durante a execução.
+
+
+## 14.12. Transferência administrativa para M7 de validações reais pendentes — decisão de 21-12-2026
+
+- As duas validações M2 que dependem de utilização de sessões humanas reais e ficheiros reais — (a) fluxos funcionais integrados com sessões reais e (b) upload, download e remoção de documentos reais — deixam de ser bloqueadores do avanço e fecho técnico do M2.
+- Transferir formalmente estes dois critérios para o backlog de aceitação administrativa do M7, com estado **“Pendente de confirmação administrativa”**. A transferência é uma decisão de gestão de dependências e não uma aprovação técnica, funcional ou de segurança.
+- No M2, registar os dois critérios como **“Implementação/validação de domínio preparada; aceitação real adiada para M7”**. Não os contar como validados, aprovados ou concluídos e não elevar percentuais por efeito da transferência.
+- No M7, manter uma tarefa explícita de confirmação administrativa, que deverá organizar e registar a execução assistida dos fluxos com as contas reais existentes e operações reais de Storage, incluindo evidências, resultados, data, responsável e eventuais defeitos. Não recolher nem guardar palavras-passe ou tokens de sessão em documentação, commits ou relatórios.
+- A confirmação administrativa só pode fechar cada critério após evidência observável de autenticação e autorização, isolamento entre negócios, criação/leitura/actualização relevante e encerramento de sessão para os fluxos integrados; e upload/download/remoção de ficheiro real, acesso negado a utilizador/negócio não autorizado e limpeza de objectos/metadados, conforme aplicável.
+- Se as contas reais, sessões ou ambiente não estiverem disponíveis no momento da validação M7, manter o item pendente e indicar a dependência concreta; nunca substituir a confirmação por mocks, catálogo SQL ou CI.
+- Esta transferência não impede o M2 de fechar os restantes critérios próprios já implementados e validados, nem impede o avanço paralelo dos M3–M6. O M7 mantém a responsabilidade de aceitação final transversal.
+- Esta decisão não autoriza merge, deploy, criação de utilizadores fictícios, recolha de credenciais ou mutações adicionais de produção.

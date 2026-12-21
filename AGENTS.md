@@ -98,3 +98,14 @@ A centralização integral dos testes M1–M6 no M7 está revogada. Aplicar a se
 - Apresentar sempre M1–M7 e média global, justificando alterações com evidências.
 - O relatório final não é relatório intermédio e não pode ser omitido por causa das regras contra actualizações repetitivas durante a execução.
 - Manter este ficheiro sincronizado com a directiva primária.
+
+
+## Transferência administrativa de validações reais pendentes para M7 — decisão de 21-12-2026
+
+- Transferir para M7, como **“Pendente de confirmação administrativa”**, as duas validações M2 dependentes de testes reais: (1) fluxos funcionais integrados com sessões reais; (2) upload, download e remoção de documentos reais.
+- A transferência remove estes itens como bloqueadores do avanço/fecho técnico do M2, mas não significa aprovação, validação ou conclusão. Não aumentar percentuais do M2 por mera transferência.
+- M2 deve registar que a implementação e a preparação de validação de domínio estão concluídas quando houver evidência; M7 deve executar/organizar a confirmação administrativa com as contas reais existentes, ficheiros reais e evidências registadas.
+- A confirmação M7 exige evidência de sessões autenticadas, permissões e isolamento entre negócios, fluxos operacionais completos e operações reais de Storage, incluindo negação de acesso não autorizado. Mocks, CI e inspecção de catálogo não substituem esta prova.
+- Não recolher/guardar passwords ou tokens; não criar utilizadores fictícios; se as contas/sessões/ambiente não estiverem disponíveis, manter o item pendente e documentar a dependência.
+- Esta transferência não impede o avanço de M2 nos restantes critérios nem o desenvolvimento paralelo de M3–M6. Não altera as regras de autorização individual para mutações de produção, merge ou deploy.
+- Manter o registo cumulativo no backlog/relatório M7 e sincronizar este ficheiro com a directiva primária.
