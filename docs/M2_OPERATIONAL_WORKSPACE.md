@@ -33,11 +33,11 @@
 
 ## Achado de segurança de privilégios
 
-A inspecção efectiva identificou grants SQL excessivos para `anon` em `vehicles`, `customers` e `reservations`, além de privilégios estruturais desnecessários em `authenticated`. A migration `20261221170400_m2_least_privilege_operational_grants.sql` e o contrato de segurança foram preparados para revogar estes privilégios e manter apenas as operações requeridas pelas APIs autenticadas. A correcção ainda não está aplicada ao Supabase remoto; depende de autorização explícita para mutação de schema.
+A inspecção efectiva identificou grants SQL excessivos para `anon` em `vehicles`, `customers` e `reservations`, além de privilégios estruturais desnecessários em `authenticated`. A migration `20261221184643_m2_least_privilege_operational_grants.sql` foi aplicada ao Supabase remoto após autorização expressa. A consulta pós-aplicação confirmou a revogação de todos os privilégios directos de `anon`, a remoção dos privilégios estruturais de `authenticated` e a manutenção dos grants funcionais mínimos.
 
 ## Limites conhecidos
 
 - As oito migrations históricas sem ficheiros SQL permanecem reconciliadas por efeitos observáveis, sem reconstrução ou reexecução.
 - O estado remoto não foi alterado nesta intervenção; foram executadas apenas consultas de catálogo e o contrato SQL em transacção com rollback.
-- O contrato SQL M2 anterior foi executado no projecto remoto sem excepções. A versão ampliada que cobre grants de `anon` ainda não foi aprovada contra o estado remoto e deverá falhar até à aplicação da migration de correcção.
+- O contrato SQL M2 ampliado, incluindo grants de `anon` e privilégios estruturais de `authenticated`, foi executado no projecto remoto sem excepções após a migration `20261221184643`.
 - Não foi feito merge para `main` nem deploy.

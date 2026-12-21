@@ -1,6 +1,6 @@
 # RentFlow M2 — reconciliação do estado remoto
 
-**Data da inspecção:** 21 de Dezembro de 2026  
+**Data da inspecção e reconciliação:** 21 de Dezembro de 2026  
 **Projecto Supabase:** `dgkegqtthjvnlnfmkamu`  
 **Branch de implementação:** `feat/m7-super-admin-and-business-web`  
 **Branch de implementação:** `feat/m7-super-admin-and-business-web` (HEAD verificado em 21-12-2026)
@@ -75,7 +75,7 @@ A migration `20261221170328_m2_complete_reservation_audit.sql` refina a classifi
 
 A reconciliação de privilégios efectivos (`has_table_privilege`) detectou que `anon` ainda tinha privilégios directos de tabela em `vehicles`, `customers` e `reservations`, e que `authenticated` conservava privilégios estruturais desnecessários (TRUNCATE, REFERENCES e TRIGGER) nestas tabelas. RLS reduz a exposição de linhas, mas não substitui o princípio de não conceder privilégios SQL desnecessários.
 
-Foi preparada a migration `20261221170400_m2_least_privilege_operational_grants.sql` para revogar os grants de `PUBLIC`, `anon` e `authenticated` nos cinco objectos operacionais e conceder apenas as operações necessárias à API autenticada. A migration está apenas na branch de desenvolvimento e **não foi aplicada ao projecto remoto**, por exigir autorização explícita para alteração de schema em produção. O contrato SQL foi ampliado para verificar ausência total de privilégios operacionais de `anon`, ausência de privilégios estruturais de `authenticated` e preservação dos grants funcionais mínimos.
+A migration `20261221184643_m2_least_privilege_operational_grants.sql` foi aplicada ao projecto remoto após autorização expressa do responsável. O ledger remoto regista a versão `20261221184643`. A verificação pós-aplicação confirmou ausência de todos os privilégios de tabela de `anon` nos cinco objectos, ausência de TRUNCATE/REFERENCES/TRIGGER para `authenticated` e manutenção dos grants funcionais mínimos. O contrato SQL M2 ampliado foi executado no projecto remoto sem excepções.
 
 ## 6. Estado da validação
 
@@ -88,7 +88,7 @@ Foi preparada a migration `20261221170400_m2_least_privilege_operational_grants.
 - [x] Aplicação das migrations M2 ao projecto remoto (`20261221170001`, `20261221170014`).
 - [x] Verificação pós-aplicação de tabelas, RLS forçado, bucket privado, três políticas Storage, políticas das tabelas, RPCs, grants, índices e triggers de auditoria.
 - [x] Execução read-only do contrato SQL M2 remoto, sem excepções, antes da nova verificação de grants.
-- [ ] Aplicar a migration de least privilege e executar novamente o contrato SQL; pendente de autorização explícita para mutação do schema remoto.
+- [x] Aplicar a migration de least privilege (`20261221184643`) e executar novamente o contrato SQL M2 ampliado sem excepções.
 - [x] Criação dos oito índices de suporte às FKs M2 (`20261221170135`).
 - [x] Refinamento da auditoria de reservas, distinguindo alterações de estado e actualizações operacionais, com snapshots completos (`20261221170328`).
 - [ ] Validação transversal com sessões humanas independentes, isolamento entre negócios e ficheiros reais — M7.
@@ -101,4 +101,4 @@ A reconciliação documental não é confundida com validação funcional. Nenhu
 A verificação feita nesta intervenção incluiu catálogo, configuração, definição de funções e execução do contrato SQL read-only. Não foram criadas reservas ou documentos de teste no ambiente real, nem foram utilizadas sessões humanas para simular uploads, downloads, aprovações ou conflitos. Por decisão permanente do responsável, esses testes integrados pertencem exclusivamente à campanha M7. Assim, o schema e as políticas estão instalados e estruturalmente confirmados; o comportamento E2E real continua por validar no M7.
 
 
-A aplicação remota das quatro migrations M2 foi confirmada pelo ledger do Supabase: `20261221170001`, `20261221170014`, `20261221170135` e `20261221170328`. A migration de grants `20261221170400` permanece apenas na branch até existir autorização explícita. A validação do domínio M2 é distribuída e inclui testes unitários e contratos de catálogo; a aceitação E2E transversal, com sessões humanas independentes e isolamento entre negócios, permanece no M7.
+A aplicação remota das quatro migrations M2 foi confirmada pelo ledger do Supabase: `20261221170001`, `20261221170014`, `20261221170135` e `20261221170328`. A migration de grants `20261221184643` foi aplicada e confirmada no ledger remoto. A validação do domínio M2 é distribuída e inclui testes unitários e contratos de catálogo; a aceitação E2E transversal, com sessões humanas independentes e isolamento entre negócios, permanece no M7.
