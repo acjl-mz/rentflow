@@ -247,6 +247,80 @@ export type Database = {
           { foreignKeyName: "rental_contract_versions_contract_business_fkey"; columns: ["contract_id","business_id"]; isOneToOne: false; referencedRelation: "rental_contracts"; referencedColumns: ["id","business_id"] }
         ]
       }
+      rental_contract_templates: {
+        Row: {
+          id: string
+          business_id: string
+          name: string
+          description: string | null
+          status: string
+          current_version: number | null
+          created_by: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          name: string
+          description?: string | null
+          status?: string
+          current_version?: number | null
+          created_by: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          name?: string
+          description?: string | null
+          status?: string
+          current_version?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rental_contract_templates_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      rental_contract_template_versions: {
+        Row: {
+          id: string
+          business_id: string
+          template_id: string
+          version_number: number
+          title: string
+          body: string
+          content_hash: string
+          published_by: string
+          published_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          template_id: string
+          version_number: number
+          title: string
+          body: string
+          content_hash: string
+          published_by: string
+          published_at?: string
+        }
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "rental_contract_template_versions_template_business_fkey"
+            columns: ["template_id", "business_id"]
+            isOneToOne: false
+            referencedRelation: "rental_contract_templates"
+            referencedColumns: ["id", "business_id"]
+          }
+        ]
+      }
       profiles: {
         Row: {
           avatar_path: string | null
@@ -280,6 +354,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_rental_contract_template: { Args: { p_business_id: string; p_name: string; p_description?: string | null }; Returns: string }
+      publish_rental_contract_template: { Args: { p_template_id: string; p_title: string; p_body: string }; Returns: string }
       create_rental_contract: { Args: { p_business_id: string; p_reservation_id: string }; Returns: string }
       issue_rental_contract: { Args: { p_contract_id: string }; Returns: string }
       decide_reservation_extension: { Args: { p_extension_id: string; p_decision: string; p_decision_note?: string | null }; Returns: string }
