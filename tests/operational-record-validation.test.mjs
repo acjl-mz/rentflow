@@ -57,3 +57,14 @@ test("customer patch updates only supplied columns and retains explicit nulls", 
   assert.equal(buildCustomerPatch(current, { email: "invalid" }), null);
   assert.equal(buildCustomerPatch(current, { business_id: "other" }), null);
 });
+
+test("vehicle and customer patches reject empty updates", () => {
+  const vehicle = {
+    registration_number: "MZ-123-AB", make: "Toyota", model: "Corolla",
+    manufacture_year: 2022, color: null, transmission: "automatic",
+    fuel_type: "petrol", seats: 5, daily_rate: 4500, status: "available", notes: null
+  };
+  const customer = { full_name: "Ana Maria", phone: null, email: null, document_type: null, document_number: null, notes: null };
+  assert.equal(buildVehiclePatch(vehicle, {}), null);
+  assert.equal(buildCustomerPatch(customer, {}), null);
+});

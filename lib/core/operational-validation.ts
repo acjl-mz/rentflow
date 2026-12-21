@@ -123,14 +123,14 @@ export function mergeCustomerInput(current: unknown, patch: unknown): CustomerIn
 }
 
 export function buildVehiclePatch(current: unknown, patch: unknown): Partial<VehicleInput> | null {
-  if (!isRecord(patch)) return null;
+  if (!isRecord(patch) || Object.keys(patch).length === 0) return null;
   const merged = mergeVehicleInput(current, patch);
   if (!merged) return null;
   return Object.fromEntries(Object.keys(patch).map((key) => [key, merged[key as keyof VehicleInput]])) as Partial<VehicleInput>;
 }
 
 export function buildCustomerPatch(current: unknown, patch: unknown): Partial<CustomerInput> | null {
-  if (!isRecord(patch)) return null;
+  if (!isRecord(patch) || Object.keys(patch).length === 0) return null;
   const merged = mergeCustomerInput(current, patch);
   if (!merged) return null;
   return Object.fromEntries(Object.keys(patch).map((key) => [key, merged[key as keyof CustomerInput]])) as Partial<CustomerInput>;

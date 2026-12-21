@@ -66,6 +66,39 @@ begin
     where n.nspname='public' and c.relname='reservations' and t.tgname='reservations_audit' and not t.tgisinternal
   ) then raise exception 'reservation audit trigger is missing'; end if;
 
+  if not exists (
+    select 1 from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='vehicle_documents' and t.tgname='vehicle_documents_audit' and not t.tgisinternal
+  ) or not exists (
+    select 1 from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='reservation_extensions' and t.tgname='reservation_extensions_audit' and not t.tgisinternal
+  ) then raise exception 'M2 document and extension audit triggers are missing'; end if;
+
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='private' and p.proname='audit_operational_record' and p.prosecdef
+  ) then raise exception 'private operational audit function is missing or not SECURITY DEFINER'; end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='rentflow_vehicle_documents_select'
+      and (qual not ilike '%private.is_business_member%' or qual not ilike '%bucket_id%')
+  ) then raise exception 'Storage read policy does not enforce business membership'; end if;
+  if exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='rentflow_vehicle_documents_insert'
+      and (with_check not ilike '%private.has_business_role%' or with_check not ilike '%bucket_id%')
+  ) then raise exception 'Storage upload policy does not enforce operational role'; end if;
+  if exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='rentflow_vehicle_documents_delete'
+      and (qual not ilike '%private.has_business_role%' or qual not ilike '%bucket_id%')
+  ) then raise exception 'Storage delete policy does not enforce administrative role'; end if;
+
+
   select pg_get_functiondef('private.audit_reservation_change()'::regprocedure) into v_definition;
   if position('before_data' in v_definition)=0 or position('after_data' in v_definition)=0
      or position('daily_rate_snapshot' in v_definition)=0 or position('total_amount' in v_definition)=0
