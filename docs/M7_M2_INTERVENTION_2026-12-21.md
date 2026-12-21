@@ -118,3 +118,13 @@ Corrigir e validar a criação de negócio por sessão real; concluir CRUD integ
 - Removido ficheiro de migration global-admin duplicado e não aplicado, evitando colisão de timestamp/versão.
 - CI run `50781326024` para o commit `778f15bbfecf51c8720e4828270244fac16f20a1` passou unit tests, Playwright E2E simulado, TypeScript e ESLint; build estava em execução quando a consulta foi feita. Os commits posteriores do contrato SQL e limpeza de migration precisam de CI próprio.
 - Nenhum deploy ou merge foi realizado.
+
+## Quarta continuação — least privilege no registo de negócios
+
+- A revisão do baseline remoto revelou que a migration histórica `20261220164552` ainda concedia INSERT/UPDATE directos em `public.businesses`, apesar da criação já ter sido migrada para o RPC.
+- Aplicada migration remota `20261221111500_revoke_direct_business_writes`: removidos INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER directos a `anon` e `authenticated`; mantido SELECT autenticado; execução do RPC público e da implementação privada limitada a authenticated.
+- Verificação de privilégios após aplicação: direct INSERT=false, UPDATE=false, DELETE=false; RPC authenticated=true; RPC anon=false.
+- Smoke test de criação através do RPC, sob role authenticated e subject da conta cliente A, passou; transacção revertida. Nenhum registo de teste persistiu.
+- O ficheiro da migration foi incluído nesta branch. A alteração remota foi aplicada e está registada no histórico Supabase.
+- A execução CI `50782753410` no commit `10240fefa90b3efdcd28cd07ad866fc9cd781625` terminou SUCCESS (incluindo build). A migration e este registo foram adicionados depois; a validação do HEAD mais recente está em curso.
+- Nota de repositório: a migration foi inicialmente criada no branch por omissão por omissão de parâmetro da ferramenta; o ficheiro foi imediatamente removido desse branch. A branch de trabalho contém a migration; não foi feito merge nem deploy.
