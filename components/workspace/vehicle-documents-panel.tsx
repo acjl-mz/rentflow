@@ -26,6 +26,7 @@ export function VehicleDocumentsPanel({ vehicleId }: { vehicleId: string }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<VehicleDocument[]>([]);
   const [canDelete, setCanDelete] = useState(false);
+  const [canUpload, setCanUpload] = useState(false);
   const [documentType, setDocumentType] = useState("registration");
   const [expiresAt, setExpiresAt] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -38,6 +39,7 @@ export function VehicleDocumentsPanel({ vehicleId }: { vehicleId: string }) {
     if (!response.ok) throw new Error(payload.error || "Não foi possível consultar documentos.");
     setRows(payload.documents ?? []);
     setCanDelete(payload.can_delete === true);
+    setCanUpload(payload.can_upload === true);
   }, [vehicleId]);
 
   useEffect(() => {
@@ -101,14 +103,14 @@ export function VehicleDocumentsPanel({ vehicleId }: { vehicleId: string }) {
               {canDelete && <button type="button" className="secondary-button" disabled={busy} onClick={() => void remove(item.id)}>Remover</button>}
             </div>
           ))}
-          <form className="business-form" onSubmit={upload}>
+          {canUpload && <form className="business-form" onSubmit={upload}>
             <label>Tipo de documento<select value={documentType} onChange={(event) => setDocumentType(event.target.value)}>
               <option value="registration">Livrete</option><option value="insurance">Seguro</option><option value="inspection">Inspecção</option><option value="ownership">Propriedade</option><option value="authorisation">Autorização</option><option value="other">Outro</option>
             </select></label>
             <label>Validade (opcional)<input type="date" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} /></label>
             <label>Ficheiro PDF, JPG ou PNG (máx. 10 MB)<input id={"vehicle-document-" + vehicleId} type="file" accept="application/pdf,image/jpeg,image/png" required onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>
             <button className="auth-submit" disabled={busy || !file}>{busy ? "A carregar…" : "Carregar documento"}</button>
-          </form>
+          </form>}
         </div>
       )}
     </div>

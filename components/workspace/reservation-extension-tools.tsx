@@ -29,12 +29,16 @@ export function ReservationExtensionTools({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [canRequest, setCanRequest] = useState(false);
+  const [canDecide, setCanDecide] = useState(false);
 
   const load = useCallback(async () => {
     const response = await fetch("/api/core/reservation-extensions?reservation_id=" + encodeURIComponent(reservationId), { cache: "no-store" });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || "Não foi possível consultar extensões.");
     setRows(payload.extensions ?? []);
+    setCanRequest(payload.can_request === true);
+    setCanDecide(payload.can_decide === true);
   }, [reservationId]);
 
   useEffect(() => {
@@ -98,7 +102,7 @@ export function ReservationExtensionTools({
               {item.reason && <small>{item.reason}</small>}
               {item.status === "approved" && <small>+{item.additional_days ?? 0} dia(s) · {Number(item.additional_amount ?? 0).toLocaleString("pt-MZ")} MZN</small>}
               {item.decision_note && <small>{item.decision_note}</small>}
-              {item.status === "pending" && (
+              {item.status === "pending" && canDecide && (
                 <div>
                   <button type="button" className="secondary-button" disabled={busy} onClick={() => void decide(item.id, "approve")}>Aprovar</button>{" "}
                   <button type="button" className="secondary-button" disabled={busy} onClick={() => void decide(item.id, "reject")}>Rejeitar</button>
@@ -106,7 +110,7 @@ export function ReservationExtensionTools({
               )}
             </div>
           ))}
-          {reservationStatus === "confirmed" && (
+          {reservationStatus === "confirmed" && canRequest && (
             <form className="business-form" onSubmit={requestExtension}>
               <label>Nova data de fim<input type="datetime-local" required value={requestedEnd} min={formatLocalDateTimeInput(currentEndAt)} onChange={(event) => setRequestedEnd(event.target.value)} /></label>
               <label>Motivo<textarea maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></label>

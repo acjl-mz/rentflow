@@ -22,6 +22,7 @@ export function ReservationManager() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [rows, setRows] = useState<Reservation[]>([]);
+  const [canManage, setCanManage] = useState(false);
   const [vehicle, setVehicle] = useState("");
   const [customer, setCustomer] = useState("");
   const [start, setStart] = useState("");
@@ -49,6 +50,7 @@ export function ReservationManager() {
       setVehicles(vehicleRows);
       setCustomers((cj.customers ?? []) as Customer[]);
       setRows((rj.reservations ?? []) as Reservation[]);
+      setCanManage(rj.permissions?.canManageReservations === true);
       setVehicle((current) => current || vehicleRows.find((item) => item.status === "available")?.id || "");
     } finally {
       setLoading(false);
@@ -206,10 +208,10 @@ export function ReservationManager() {
                     <td>{item.billable_days}</td>
                     <td>{Number(item.total_amount).toLocaleString("pt-MZ")} {item.currency_code}</td>
                     <td>{statusLabels[item.status] ?? item.status}</td>
-                    <td>{item.status === "pending" ? <>
+                    <td>{canManage && item.status === "pending" ? <>
                       <button type="button" className="secondary-button" disabled={busy} onClick={() => void change(item.id, "confirmed")}>Confirmar</button>{" "}
                       <button type="button" className="secondary-button" disabled={busy} onClick={() => void change(item.id, "cancelled")}>Cancelar</button>
-                    </> : item.status === "confirmed" ? <>
+                    </> : canManage && item.status === "confirmed" ? <>
                       <button type="button" className="secondary-button" disabled={busy} onClick={() => void change(item.id, "completed")}>Concluir</button>{" "}
                       <button type="button" className="secondary-button" disabled={busy} onClick={() => void change(item.id, "cancelled")}>Cancelar</button>
                     </> : "—"}</td>
@@ -221,7 +223,7 @@ export function ReservationManager() {
           )}
         </article>
 
-        <article className="workspace-card">
+        {canManage && <article className="workspace-card">
           <span className="workspace-card-kicker">NOVA RESERVA</span>
           <h2>Verificar e reservar</h2>
           <form className="business-form" onSubmit={create}>
@@ -231,7 +233,7 @@ export function ReservationManager() {
             <label>Fim<input type="datetime-local" required value={end} onChange={(event) => setEnd(event.target.value)} /></label>
             <button className="auth-submit" disabled={busy || !vehicle}>{busy ? "A guardar…" : "Criar reserva"}</button>
           </form>
-        </article>
+        </article>}
       </section>
     </section>
   );
