@@ -50,5 +50,5 @@ test("fleet, customer and reservation workflows are operable through the UI",asy
  await page.getByRole("button",{name:"Frota"}).click();
  page.once("dialog",d=>d.accept());
  await page.getByRole("button",{name:"Remover"}).click();
- await expect(page.getByRole("alert")).toHaveText("Não é possível remover uma viatura associada a reservas.");
+ await expect(page.locator("p.workspace-error[role=\"alert\"]")).toHaveText("Não é possível remover uma viatura associada a reservas.");
 });

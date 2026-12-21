@@ -36,7 +36,7 @@ jobs:
         run: npm test
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
-      - name: Authentication E2E
+      - name: Business Web and authentication E2E
         run: npm run test:e2e
       - name: TypeScript
         run: npm run typecheck
