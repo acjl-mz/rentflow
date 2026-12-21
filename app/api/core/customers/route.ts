@@ -45,7 +45,7 @@ function parseCustomer(value: Record<string, unknown>) {
   const full_name = typeof value.full_name === "string" ? value.full_name.trim() : "";
   if (full_name.length < 2 || full_name.length > 160) return null;
   const email = typeof value.email === "string" && value.email.trim() ? value.email.trim().toLowerCase() : null;
-  if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return null;
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
   return {
     full_name, email,
     phone: typeof value.phone === "string" ? value.phone.trim().slice(0,40) || null : null,
@@ -67,7 +67,16 @@ export async function PATCH(request: NextRequest) {
   const { data: current, error: readError } = await supabase.from("customers").select("*").eq("id", value.id).eq("business_id", business.id).maybeSingle();
   if (readError) return NextResponse.json({ error: "Não foi possível consultar o cliente." }, { status: 500 });
   if (!current) return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
-  const merged = { ...current, ...Object.fromEntries(Object.entries(value).filter(([key]) => key !== "id" && key !== "business_id" && key !== "created_at" && key !== "updated_at")) };
+  const allowed = ["id","full_name","phone","email","document_type","document_number","notes"];
+  if (Object.keys(value).some((key) => !allowed.includes(key))) return NextResponse.json({ error: "Existem campos não permitidos." }, { status: 422 });
+  const merged = {
+    full_name: value.full_name ?? current.full_name,
+    phone: value.phone ?? current.phone,
+    email: value.email ?? current.email,
+    document_type: value.document_type ?? current.document_type,
+    document_number: value.document_number ?? current.document_number,
+    notes: value.notes ?? current.notes,
+  };
   const parsed = parseCustomer(merged);
   if (!parsed) return NextResponse.json({ error: "Dados do cliente inválidos." }, { status: 422 });
   const { data, error: updateError } = await supabase.from("customers").update(parsed).eq("id", value.id).eq("business_id", business.id).select("*").maybeSingle();
