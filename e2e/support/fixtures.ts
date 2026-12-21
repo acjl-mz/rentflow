@@ -111,13 +111,16 @@ async function installRuntime(page: Page, info: TestInfo, state: RuntimeState) {
 }
 
 export const test = base.extend<{ rentflow: RentFlowFixture }>({
-  rentflow: async ({ page }, use, testInfo) => {
+  rentflow: async ({ page }, applyFixture, testInfo) => {
     const state: RuntimeState = { vehicles: [], customers: [], reservations: [], dependencyCalls: [] };
     const runId = deterministicUuid("rentflow-run:" + testInfo.testId + ":" + testInfo.parallelIndex);
     const reset = () => { state.vehicles = []; state.customers = []; state.reservations = []; state.dependencyCalls = []; };
     await installRuntime(page, testInfo, state);
-    await use({ state, reset, runId });
-    reset();
+    try {
+      await applyFixture({ state, reset, runId });
+    } finally {
+      reset();
+    }
   },
 });
 export { expect };
