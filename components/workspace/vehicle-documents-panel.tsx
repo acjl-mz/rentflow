@@ -25,6 +25,7 @@ const labels: Record<string, string> = {
 export function VehicleDocumentsPanel({ vehicleId }: { vehicleId: string }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<VehicleDocument[]>([]);
+  const [canDelete, setCanDelete] = useState(false);
   const [documentType, setDocumentType] = useState("registration");
   const [expiresAt, setExpiresAt] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -36,6 +37,7 @@ export function VehicleDocumentsPanel({ vehicleId }: { vehicleId: string }) {
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || "Não foi possível consultar documentos.");
     setRows(payload.documents ?? []);
+    setCanDelete(payload.can_delete === true);
   }, [vehicleId]);
 
   useEffect(() => {
@@ -96,7 +98,7 @@ export function VehicleDocumentsPanel({ vehicleId }: { vehicleId: string }) {
             <div className="vehicle-document-item" key={item.id}>
               <a href={item.download_url} target="_blank" rel="noreferrer">{labels[item.document_type] ?? item.document_type}: {item.original_filename}</a>
               <small>{(item.size_bytes / 1024).toFixed(0)} KB · {item.expires_at ? "Validade: " + new Date(item.expires_at + "T00:00:00").toLocaleDateString("pt-MZ") : "Sem data de validade"}</small>
-              <button type="button" className="secondary-button" disabled={busy} onClick={() => void remove(item.id)}>Remover</button>
+              {canDelete && <button type="button" className="secondary-button" disabled={busy} onClick={() => void remove(item.id)}>Remover</button>}
             </div>
           ))}
           <form className="business-form" onSubmit={upload}>

@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     return { ...safeItem, download_url: signed.signedUrl };
   })).catch(() => null);
   if (!documents) return NextResponse.json({ error: "Não foi possível preparar o acesso aos documentos." }, { status: 500 });
-  return NextResponse.json({ documents });
+  return NextResponse.json({ documents, can_delete: business.role === "owner" || business.role === "admin" });
 }
 
 export async function POST(request: NextRequest) {
