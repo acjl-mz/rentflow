@@ -215,6 +215,22 @@ export type Database = {
           { foreignKeyName: "reservations_business_id_fkey"; columns: ["business_id"]; isOneToOne: false; referencedRelation: "businesses"; referencedColumns: ["id"] }
         ]
       }
+      vehicle_documents: {
+        Row: { id: string; business_id: string; vehicle_id: string; document_type: string; original_filename: string; object_path: string; mime_type: string; size_bytes: number; expires_at: string | null; uploaded_by: string; created_at: string; updated_at: string }
+        Insert: { id?: string; business_id: string; vehicle_id: string; document_type: string; original_filename: string; object_path: string; mime_type: string; size_bytes: number; expires_at?: string | null; uploaded_by: string; created_at?: string; updated_at?: string }
+        Update: { document_type?: string; original_filename?: string; object_path?: string; mime_type?: string; size_bytes?: number; expires_at?: string | null; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "vehicle_documents_vehicle_business_fkey"; columns: ["vehicle_id", "business_id"]; isOneToOne: false; referencedRelation: "vehicles"; referencedColumns: ["id", "business_id"] }
+        ]
+      }
+      reservation_extensions: {
+        Row: { id: string; business_id: string; reservation_id: string; requested_end_at: string; reason: string | null; status: string; requested_by: string; decided_by: string | null; decision_note: string | null; decided_at: string | null; additional_days: number | null; additional_amount: number | null; created_at: string; updated_at: string }
+        Insert: { id?: string; business_id: string; reservation_id: string; requested_end_at: string; reason?: string | null; status?: string; requested_by: string; decided_by?: string | null; decision_note?: string | null; decided_at?: string | null; additional_days?: number | null; additional_amount?: number | null; created_at?: string; updated_at?: string }
+        Update: { status?: string; decided_by?: string | null; decision_note?: string | null; decided_at?: string | null; additional_days?: number | null; additional_amount?: number | null; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "reservation_extensions_reservation_business_fkey"; columns: ["reservation_id", "business_id"]; isOneToOne: false; referencedRelation: "reservations"; referencedColumns: ["id", "business_id"] }
+        ]
+      }
       profiles: {
         Row: {
           avatar_path: string | null
@@ -248,6 +264,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      decide_reservation_extension: { Args: { p_extension_id: string; p_decision: string; p_decision_note?: string | null }; Returns: string }
       is_global_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       create_reservation: { Args: { p_business_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string; p_notes?: string | null }; Returns: string }
       create_business: {

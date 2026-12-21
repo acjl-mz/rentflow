@@ -1,4 +1,5 @@
 "use client";
+import { ReservationExtensionTools } from "@/components/workspace/reservation-extension-tools";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { buildMonthCalendar, getActiveReservationsForDay } from "@/lib/core/reservation-calendar";
@@ -195,7 +196,7 @@ export function ReservationManager() {
           {loading ? <p>A carregar reservas…</p> : filteredRows.length === 0 ? <p>Não existem reservas para os filtros seleccionados.</p> : (
             <div className="table-wrap">
               <table>
-                <thead><tr><th>VIATURA</th><th>CLIENTE</th><th>INÍCIO</th><th>FIM</th><th>DIAS</th><th>TOTAL</th><th>ESTADO</th><th>ACÇÃO</th></tr></thead>
+                <thead><tr><th>VIATURA</th><th>CLIENTE</th><th>INÍCIO</th><th>FIM</th><th>DIAS</th><th>TOTAL</th><th>ESTADO</th><th>ACÇÃO</th><th>EXTENSÕES</th></tr></thead>
                 <tbody>{filteredRows.map((item) => (
                   <tr key={item.id}>
                     <td><b>{item.vehicles?.registration_number || "—"}</b><small>{item.vehicles?.make} {item.vehicles?.model}</small></td>
@@ -212,6 +213,7 @@ export function ReservationManager() {
                       <button type="button" className="secondary-button" disabled={busy} onClick={() => void change(item.id, "completed")}>Concluir</button>{" "}
                       <button type="button" className="secondary-button" disabled={busy} onClick={() => void change(item.id, "cancelled")}>Cancelar</button>
                     </> : "—"}</td>
+                    <td><ReservationExtensionTools reservationId={item.id} currentEndAt={item.end_at} reservationStatus={item.status}/></td>
                   </tr>
                 ))}</tbody>
               </table>
