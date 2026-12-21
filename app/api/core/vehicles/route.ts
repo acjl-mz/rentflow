@@ -59,10 +59,13 @@ export async function PATCH(request: NextRequest) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Dados inválidos." }, { status: 422 });
   const value = body as Record<string, unknown>;
   if (typeof value.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.id)) return NextResponse.json({ error: "Identificador inválido." }, { status: 422 });
+  const allowed = ["id", ...fields];
+  if (Object.keys(value).some((key) => !allowed.includes(key))) return NextResponse.json({ error: "Existem campos não permitidos." }, { status: 422 });
   const { data: current, error: readError } = await supabase.from("vehicles").select("*").eq("id", value.id).eq("business_id", business.id).maybeSingle();
   if (readError) return NextResponse.json({ error: "Não foi possível consultar a viatura." }, { status: 500 });
   if (!current) return NextResponse.json({ error: "Viatura não encontrada." }, { status: 404 });
-  const parsed = parseVehicle(Object.fromEntries(Object.entries(value).filter(([key]) => key !== "id").length ? Object.entries({ ...current, ...value }).filter(([key]) => key !== "id" && key !== "business_id" && key !== "created_at" && key !== "updated_at") : []));
+  const merged = Object.fromEntries(fields.map((key) => [key, value[key] ?? current[key]]));
+  const parsed = parseVehicle(merged);
   if (!parsed) return NextResponse.json({ error: "Dados da viatura inválidos." }, { status: 422 });
   const { data, error: updateError } = await supabase.from("vehicles").update(parsed).eq("id", value.id).eq("business_id", business.id).select("*").maybeSingle();
   if (updateError) return NextResponse.json({ error: updateError.code === "23505" ? "Já existe uma viatura com essa matrícula neste negócio." : "Não foi possível actualizar a viatura." }, { status: updateError.code === "23505" ? 409 : 400 });
