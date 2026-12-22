@@ -25,6 +25,7 @@ export function ContractOperationsManager(){
  const [revisionChecklist,setRevisionChecklist]=useState<Record<string,string>>({});
  const [revisionNotes,setRevisionNotes]=useState<Record<string,string>>({});
  const [shareUrl,setShareUrl]=useState("");
+ const [verificationUrl,setVerificationUrl]=useState("");
  const [protectionRequired,setProtectionRequired]=useState(false);
  const [protectionAmount,setProtectionAmount]=useState("");
  const [protectionTerms,setProtectionTerms]=useState("");
@@ -64,6 +65,8 @@ export function ContractOperationsManager(){
  }
  async function share(){if(!selected)return;await run(async()=>{const p=await request("/api/core/contracts/"+selected+"/access-link",{method:"POST"});setShareUrl(p.url);setNotice("Ligação temporária criada para partilha pelo locador.");});}
  async function revokeShare(){if(!selected)return;await run(async()=>{const p=await request("/api/core/contracts/"+selected+"/access-link",{method:"DELETE"});setShareUrl("");setNotice(String(p.revoked)+" ligação(ões) activa(s) revogada(s).");});}
+ async function issueVerification(){if(!selected)return;await run(async()=>{const p=await request("/api/core/contracts/"+selected+"/verification",{method:"POST"});setVerificationUrl(p.url);setNotice("Verificação QR emitida. O endereço contém um token privado; partilhe apenas com quem precisa de verificar o registo.");});}
+ async function revokeVerification(){if(!selected)return;await run(async()=>{const p=await request("/api/core/contracts/"+selected+"/verification",{method:"DELETE"});setVerificationUrl("");setNotice(p.revoked?"Certificado QR revogado.":"Não existia certificado QR activo.");});}
  async function upload(id:string){
   if(!file)return;
   await run(async()=>{const form=new FormData();form.set("file",file);form.set("caption",caption);await request("/api/core/inspections/"+id+"/evidence",{method:"POST",body:form});setFile(null);setCaption("");setNotice("Evidência guardada no arquivo privado.");await load();});
@@ -98,6 +101,9 @@ export function ContractOperationsManager(){
     <button className="secondary-button" disabled={busy} onClick={()=>void share()}>Criar ligação para o locatário</button>
    </div>}
    {shareUrl&&<p className="contract-success">Ligação temporária: <a href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a> <button className="secondary-button" type="button" onClick={()=>void navigator.clipboard.writeText(shareUrl)}>Copiar</button></p>}{selected&&<button className="secondary-button" type="button" disabled={busy} onClick={()=>void revokeShare()}>Revogar ligações do locatário</button>}
+   {selected&&<div className="template-publish-grid"><button className="secondary-button" type="button" disabled={busy} onClick={()=>void issueVerification()}>Emitir QR de verificação</button><button className="secondary-button" type="button" disabled={busy} onClick={()=>void revokeVerification()}>Revogar QR</button></div>}
+   {verificationUrl&&<p className="contract-success">Página de verificação: <a href={verificationUrl} target="_blank" rel="noreferrer">{verificationUrl}</a> <button className="secondary-button" type="button" onClick={()=>void navigator.clipboard.writeText(verificationUrl)}>Copiar ligação</button></p>}
+   <p className="contract-legal-note">O QR confirma apenas a autenticidade e o estado de um registo RentFlow. Não comprova propriedade, licenciamento, seguro ou inexistência de ónus.</p>
   </article>
   {selected&&<article className="workspace-card">
    <span className="workspace-card-kicker">REGISTOS E EVIDÊNCIAS</span><h2>Histórico de entrega e devolução</h2>
