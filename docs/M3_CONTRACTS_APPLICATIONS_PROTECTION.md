@@ -40,6 +40,6 @@
 
 - CI M3: run `51183657461`, commit `088e787`, SUCCESS.
 - CI engenharia: run `51183657643`, commit `088e787`, SUCCESS.
-- PostgreSQL remoto: sete migrations M3 registadas; onze tabelas com RLS/FORCE RLS; bucket privado; duas execuções cron bem-sucedidas; teste SQL M3 aprovado.
+- PostgreSQL remoto: sete migrations M3 registadas; onze tabelas com RLS/FORCE RLS; bucket privado; duas execuções cron bem-sucedidas; asserções SQL M3 executadas e aprovadas; ficheiro de teste reproduzível adicionado ao repositório.
 - A validação SQL e CI não substituem o teste de autenticação por sessões reais, a validação jurídica nem o teste de envio externo.
 - M3 permanece na branch de trabalho. Não foi feito merge para `main` nem deploy.
