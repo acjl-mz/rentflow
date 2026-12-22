@@ -9,11 +9,11 @@
 1. **Lei n.º 3/2017, de 9 de Janeiro — Lei das Transacções Electrónicas.** Publicação no Boletim da República. Fonte institucional: https://intic.gov.mz/wp-content/uploads/2021/04/Lei-das-Transaccoes-Electronicas.pdf
 2. **Decreto-Lei n.º 3/2022, de 25 de Maio — Regime Jurídico dos Contratos Comerciais.** Cópia do Boletim da República consultada: https://revista.tempo.co.mz/wp-content/uploads/Decreto-Lei-3_2022.pdf
 3. **Lei n.º 22/2009, de 28 de Setembro — Lei de Defesa do Consumidor.** Cópia consultada: https://www.imahanjane.co.mz/wp-content/uploads/2021/03/Lei_22_2009_DefesaConsumidorMocambique.pdf
-4. **Balcão Virtual do Ministério dos Transportes e Logística.** Serviço oficial que inclui alvarás para actividade Rent-a-Car: https://balcaovirtual.mtl.gov.mz/
+4. **Balcão Virtual do Ministério dos Transportes e Logística.** Serviço oficial que inclui alvarás para actividade Rent-a-Car: https://balcaovirtual.mtl.gov.mz/\n5. **Decreto n.º 59/2023, de 27 de Outubro, alterado pelo Decreto n.º 44/2025, de 28 de Novembro.** Registo e licenciamento de provedores intermediários e operadores de plataformas digitais. Fontes INTIC: https://intic.gov.mz/registo-e-licenciamento/ e https://intic.gov.mz/aviso-licenciamento-de-provedores-intermediarios-de-servicos-electronicos-e-operadores-de-plataformas-digitais-2/\n6. **Proposta de Lei de Protecção de Dados Pessoais (Dezembro de 2026).** Aprovada na generalidade e na especialidade pela Assembleia da República, mas ainda carece de votação final global, promulgação e publicação; não deve ser tratada como lei já em vigor. Fonte INTIC, 18-12-2026: https://intic.gov.mz/parlamento-aprova-na-especialidade-proposta-de-lei-de-proteccao-de-dados-pessoais/
 
 A equipa jurídica deve confirmar a vigência, alterações, regulamentação complementar e aplicabilidade exacta de cada diploma à operação concreta do locador (empresário ou particular) e do locatário (consumidor ou entidade empresarial).
 
-## 2. Enquadramento preliminar
+## 2. Enquadramento preliminar\n\n**Actualização legislativa de 23-12-2026:** a proposta de Lei de Protecção de Dados Pessoais foi aprovada na especialidade em 18 de Dezembro de 2026, mas a fonte oficial indica que ainda seguirá para votação final global, promulgação e publicação. Portanto, não é apresentada neste documento como lei vigente. A Lei n.º 3/2017 continua a ser referência para dados electrónicos pessoais (artigos 63–65). Além disso, o regime do Decreto n.º 59/2023 foi alterado pelo Decreto n.º 44/2025; o enquadramento de licenciamento do RentFlow deve ser confirmado com o INTIC, em função do modelo real de intermediação/plataforma e dos serviços efectivamente prestados.\n
 
 ### 2.1 Formação e conteúdo do contrato
 
