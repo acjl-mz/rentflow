@@ -81,6 +81,18 @@ begin
           ) order by r.revision_number)
           from public.rental_inspection_revisions r
           where r.inspection_id=i.id and r.business_id=i.business_id
+        ),'[]'::jsonb),
+        'review_history',coalesce((
+          select jsonb_agg(jsonb_build_object(
+            'reason',rv.reason,
+            'status',case when rv.status='open' and rv.deadline_at<=now() then 'expired' else rv.status end,
+            'requested_at',rv.requested_at,
+            'deadline_at',rv.deadline_at,
+            'resolution',rv.resolution,
+            'resolved_at',rv.resolved_at
+          ) order by rv.requested_at)
+          from public.rental_inspection_reviews rv
+          where rv.inspection_id=i.id and rv.business_id=i.business_id
         ),'[]'::jsonb)
       ) order by i.recorded_at)
       from public.rental_vehicle_inspections i

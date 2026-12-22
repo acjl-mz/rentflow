@@ -85,3 +85,13 @@ test("M3 review expiry is reconciled automatically without accepting disputes",(
  assert.match(migration,/status='review_expired'/);
  assert.doesNotMatch(migration,/status='accepted'/);
 });
+
+test("M3 customer portal preserves and displays complete inspection review history",()=>{
+ assert.ok(portalSql.includes("'review_history',coalesce("));
+ assert.ok(portalSql.includes("'reason',rv.reason") && portalSql.includes("'resolution',rv.resolution"));
+ assert.ok(portalSql.includes("'deadline_at',rv.deadline_at") && portalSql.includes("'resolved_at',rv.resolved_at"));
+ assert.ok(portalSql.includes("where rv.inspection_id=i.id and rv.business_id=i.business_id"));
+ assert.match(customerPortalComponent,/Histórico de revisões/);
+ assert.match(customerPortalComponent,/Motivo indicado:/);
+ assert.match(customerPortalComponent,/Resposta do locador:/);
+});
