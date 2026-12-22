@@ -12,8 +12,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     return NextResponse.json({ error: "Evidência não encontrada." }, { status: 404, headers: { "Cache-Control": "no-store, private" } });
   }
 
-  const publicClient = await createClient();
-  const { data, error } = await publicClient.rpc("get_rental_customer_evidence_path", {
+  const privateClient = createPrivateClient();
+  const { data, error } = await privateClient.rpc("get_rental_customer_evidence_path", {
     p_token: token,
     p_evidence_id: evidenceId,
   });
@@ -26,7 +26,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     return NextResponse.json({ error: "Evidência não encontrada." }, { status: 404, headers: { "Cache-Control": "no-store, private" } });
   }
 
-  const privateClient = createPrivateClient();
   const { data: signed, error: signError } = await privateClient.storage
     .from("rentflow-vehicle-documents")
     .createSignedUrl(access.path, 120, { download: false });
