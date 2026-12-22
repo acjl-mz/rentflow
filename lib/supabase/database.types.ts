@@ -367,6 +367,7 @@ export type Database = {
       create_rental_customer_access_link: { Args: { p_contract_id:string; p_token_hash:string; p_expires_at:string }; Returns:string }
       revoke_rental_customer_access_links: { Args: { p_contract_id:string }; Returns:number }
       get_rental_customer_portal: { Args: { p_token:string }; Returns:Json }
+      get_rental_customer_evidence_path: { Args: { p_token:string; p_evidence_id:string }; Returns:Json }
       request_rental_inspection_review: { Args: { p_inspection_id:string; p_token:string; p_reason:string }; Returns:string }
       finalize_rental_inspection_review: { Args: { p_inspection_id:string; p_odometer:number; p_fuel:number; p_checklist:Json; p_notes?:string|null; p_resolution:string }; Returns:string|null }
       create_rental_incident: { Args: { p_contract_id:string; p_inspection_id:string|null; p_category:string; p_severity:string; p_title:string; p_description:string; p_occurred_at:string }; Returns:string }

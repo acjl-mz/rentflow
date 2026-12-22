@@ -12,14 +12,14 @@
 - Pedido de revisão pelo locatário através da ligação temporária. O prazo de resposta do locador é de 48 horas a partir do pedido.
 - A resposta final é guardada como revisão separada. O registo inicial e as evidências originais não são substituídos.
 - Após expirar o prazo, o estado efectivo é apresentado como expirado e reconciliado quando ocorre nova operação; não existe aceitação automática.
-- Upload privado de evidências PDF/JPEG/PNG até 10 MB, validação de assinatura do ficheiro, hash SHA-256 e acesso por URL temporário autenticado.
+- Upload privado de evidências PDF/JPEG/PNG até 10 MB, validação de assinatura do ficheiro, hash SHA-256 e acesso pelo locatário a URLs assinados de curta duração, emitidos apenas após validação da ligação activa e do ID da evidência.
 - Registo de incidentes e configuração opcional de garantia/caução. O módulo não movimenta fundos.
 
 ## Segurança e limites
 
 - Tabelas M3 com RLS e FORCE RLS, privilégios directos revogados e leitura apenas por membros do negócio.
 - RPCs de escrita verificam sessão e papel de negócio; referências usam negócio/contrato.
-- O portal público recebe apenas os dados do contrato associado ao token, não dados gerais do negócio.
+- O portal público recebe apenas os dados do contrato associado ao token, não dados gerais do negócio. O caminho interno do Storage nunca é devolvido ao browser; a API valida token, evidência, contrato, expiração e revogação antes de emitir um URL assinado de curta duração.
 - O conteúdo dos modelos é texto, não HTML executável.
 - A emissão, consulta ou visualização do contrato não é apresentada como assinatura ou aceitação jurídica.
 - A aplicação não define cláusulas legais obrigatórias, política de retenção, cobertura de seguro ou enquadramento jurídico da caução.

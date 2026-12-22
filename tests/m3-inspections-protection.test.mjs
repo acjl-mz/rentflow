@@ -52,3 +52,18 @@ test("M3 review expiry and access-link revocation are enforced",()=>{
  assert.match(migration,/revoked_at=now\(\)/);
  assert.match(finalizeApi,/status:410/);
 });
+
+const customerPortalComponent=read("../components/rental/customer-portal.tsx");
+const customerEvidenceRoute=read("../app/api/rental/[token]/evidence/[evidenceId]/route.ts");
+const privateClient=read("../lib/supabase/private.ts");
+const evidenceAccessMigration=read("../supabase/migrations/20261222073000_m3_customer_evidence_access.sql");
+test("M3 customer can open only evidence bound to an active contract token",()=>{
+ assert.match(evidenceAccessMigration,/revoked_at is null and l\.expires_at>now\(\)/);
+ assert.match(evidenceAccessMigration,/e\.id=p_evidence_id/);
+ assert.match(customerEvidenceRoute,/get_rental_customer_evidence_path/);
+ assert.match(customerEvidenceRoute,/createSignedUrl/);
+ assert.match(customerEvidenceRoute,/Cache-Control.*no-store/);
+ assert.match(privateClient,/NEXT_PRIVATE_SUPABASE_KEY/);
+ assert.match(customerPortalComponent,/api\/rental\/\$\{token\}\/evidence\/\$\{e\.id\}/);
+ assert.match(migration,/storage_path text not null/);
+});
