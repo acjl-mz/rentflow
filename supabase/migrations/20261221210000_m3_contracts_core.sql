@@ -52,7 +52,7 @@ revoke all privileges on table public.rental_contracts, public.rental_contract_v
 grant select on public.rental_contracts, public.rental_contract_versions to authenticated;
 
 create or replace function private.create_rental_contract(p_business_id uuid,p_reservation_id uuid)
-returns uuid language plpgsql security definer set search_path to 'pg_catalog'
+returns uuid language plpgsql security definer set search_path = pg_catalog
 as $$
 declare
   v_user uuid := (select auth.uid());
@@ -108,7 +108,7 @@ revoke all on function public.create_rental_contract(uuid,uuid) from public,anon
 grant execute on function public.create_rental_contract(uuid,uuid) to authenticated;
 
 create or replace function private.issue_rental_contract(p_contract_id uuid)
-returns uuid language plpgsql security definer set search_path to 'pg_catalog'
+returns uuid language plpgsql security definer set search_path = pg_catalog
 as $$
 declare
   v_user uuid := (select auth.uid());
