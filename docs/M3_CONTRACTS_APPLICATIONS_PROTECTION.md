@@ -1,6 +1,6 @@
 # M3 — Contratos, aplicações e protecção
 
-**Estado do código:** M3.1–M3.6 com implementação técnica integrada na branch de trabalho; validação CI e revisão de schema ainda em curso. Não aplicado à base de dados de produção.
+**Estado do código:** M3.1–M3.7 com implementação técnica integrada na branch de trabalho; validação CI aprovada para o estado anterior e a nova alteração aguarda CI. Migrations M3 não aplicadas à base de dados de produção.
 
 ## Comportamentos implementados
 
@@ -32,4 +32,4 @@
 - Testes com sessões reais do locador e locatário, incluindo isolamento multi-tenant.
 - Confirmação de notificações externas ao locatário; o fluxo gera link consultável, mas o envio por email/SMS/WhatsApp não foi activado sem canal aprovado.
 - Política de retenção/eliminação documental e validação jurídica de modelos, confirmação e caução.
-- Agendamento periódico global da expiração; a leitura já deriva o estado expirado e as novas operações reconciliam o registo, mas não existe job periódico configurado.
+- Agendamento periódico global da expiração: migration M3.7 versionada para activar `pg_cron` e executar `private.expire_rental_inspection_reviews()` a cada cinco minutos. Continua por aplicar ao projecto remoto até autorização própria e validação PostgreSQL; a expiração nunca equivale a aceitação automática.

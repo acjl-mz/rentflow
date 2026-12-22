@@ -72,3 +72,16 @@ test("M3 customer can open only evidence bound to an active contract token",()=>
 test("M3 customer portal evidence payload includes stable evidence IDs for secure download links",()=>{
  assert.ok(portalSql.includes("'id',e.id") && portalSql.includes("'caption',e.caption") && portalSql.includes("'media_type',e.media_type") && portalSql.includes("'uploaded_at',e.uploaded_at"), "portal evidence JSON must expose stable ID and metadata only");
 });
+
+const expirySchedule=read("../supabase/migrations/20261222100000_m3_schedule_inspection_review_expiry.sql");
+test("M3 review expiry is reconciled automatically without accepting disputes",()=>{
+ assert.match(expirySchedule,/create extension if not exists pg_cron with schema pg_catalog/);
+ assert.match(expirySchedule,/cron\.schedule\(/);
+ assert.match(expirySchedule,/'rentflow-expire-inspection-reviews'/);
+ assert.match(expirySchedule,/'\*\/5 \* \* \* \*'/);
+ assert.match(expirySchedule,/select private\.expire_rental_inspection_reviews\(\)/);
+ assert.match(migration,/create or replace function private\.expire_rental_inspection_reviews\(\)/);
+ assert.match(migration,/status='expired',resolved_at=now\(\)/);
+ assert.match(migration,/status='review_expired'/);
+ assert.doesNotMatch(migration,/status='accepted'/);
+});
