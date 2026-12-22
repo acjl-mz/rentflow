@@ -1,0 +1,71 @@
+# M3 — Arquitectura das aplicações móveis
+
+**Estado:** arquitectura técnica proposta; implementação das aplicações nativas ainda não iniciada.  
+**Produto:** RentFlow Business App (locador) e RentFlow Customer App (locatário).
+
+## 1. Decisão arquitectural proposta
+
+Usar **React Native + Expo** para Android e iOS, com duas experiências de aplicação no mesmo monorepo e partilha de componentes/utilitários quando apropriado. O backend continua a ser o RentFlow Core e Supabase existentes; não criar um segundo backend nem duplicar regras de negócio.
+
+A aplicação web actual permanece como Business Web e portal web do locatário.
+
+## 2. Business App — Locador
+
+- Login Supabase Auth e selecção de negócio activo.
+- Dashboard operacional resumido.
+- Frota, disponibilidade e reservas.
+- Aprovar/rejeitar pedidos de extensão.
+- Consulta de clientes e contratos.
+- Registar entrega/devolução, quilometragem, combustível e checklist.
+- Capturar e carregar fotografias/PDF como evidências.
+- Registar incidentes.
+- Consultar situação de garantia/caução, sem movimentar fundos.
+- Abrir/partilhar acesso seguro do locatário.
+- Notificações push numa fase posterior, sem depender do envio externo adiado.
+
+## 3. Customer App — Locatário
+
+- Entrada inicial através do link seguro existente, sem exigir instalação.
+- Associação opcional a uma conta Supabase Auth, após desenho de identidade do cliente.
+- Consulta de contrato e condições.
+- Consulta de registos de entrega/devolução e evidências.
+- Pedido de revisão do registo.
+- Consulta do histórico de revisões.
+- Submissão de evidências e documentos, quando autorizado.
+- Histórico de alugueres, quando a identidade do cliente estiver validada.
+
+A aplicação não deve exigir instalação para o fluxo básico; o portal web existente continua a funcionar como fallback.
+
+## 4. Segurança e dados
+
+- Sessões e tokens armazenados em armazenamento seguro nativo.
+- Nunca colocar service-role keys nas aplicações.
+- Usar APIs/RPCs já protegidas por sessão e papel de negócio.
+- Respeitar isolamento multi-tenant.
+- Uploads directos apenas para bucket privado e com as mesmas validações de tipo/tamanho/hash.
+- Customer App recebe apenas dados associados ao locatário autenticado ou ao link temporário validado.
+- Sem dados de outro negócio ou cliente em cache partilhada.
+- Logout limpa sessão local; tokens temporários não são convertidos em sessão permanente sem consentimento.
+
+## 5. Entrega técnica
+
+1. Monorepo Expo com projectos Business e Customer.
+2. Configuração de ambientes dev/staging/production sem segredos no bundle.
+3. Biblioteca comum de Supabase e tipos API.
+4. Navegação e autenticação.
+5. Funcionalidades operacionais Business.
+6. Funcionalidades Customer e ligação profunda para links temporários.
+7. Upload/câmara e permissões móveis.
+8. Testes unitários, de navegação e integração.
+9. Builds Android e iOS; distribuição interna antes de lojas.
+10. Publicação nas lojas só após revisão de privacidade, termos e aceitação M7.
+
+## 6. Dependências e limites
+
+- Definir identificadores de pacote, nome de loja, ícones e identidade visual.
+- Configurar credenciais de assinatura Android/iOS em ambiente seguro.
+- Confirmar contas de publicação e política de privacidade.
+- Push notifications externas ficam adiadas conforme decisão do responsável.
+- Sessões reais e testes ponta a ponta ficam centralizados no M7.
+
+**Nota:** a escolha Expo permite partilhar a base de código entre Android e iOS. Não se declara qualquer app móvel entregue até haver builds instaláveis e testes de dispositivo aprovados.
