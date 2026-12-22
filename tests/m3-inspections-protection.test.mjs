@@ -58,7 +58,7 @@ const customerEvidenceRoute=read("../app/api/rental/[token]/evidence/[evidenceId
 const privateClient=read("../lib/supabase/private.ts");
 const evidenceAccessMigration=read("../supabase/migrations/20261222073000_m3_customer_evidence_access.sql");
 test("M3 customer can open only evidence bound to an active contract token",()=>{
- assert.match(evidenceAccessMigration,/l\\.revoked_at is null[\\s\\S]*l\\.expires_at>now\\(\\)/);
+ assert.ok(evidenceAccessMigration.includes("and l.revoked_at is null") && evidenceAccessMigration.includes("and l.expires_at>now()"));
  assert.match(evidenceAccessMigration,/e\.id=p_evidence_id/);
  assert.match(customerEvidenceRoute,/get_rental_customer_evidence_path/);
  assert.match(customerEvidenceRoute,/createSignedUrl/);
