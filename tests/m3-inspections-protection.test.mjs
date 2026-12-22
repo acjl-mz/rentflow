@@ -95,3 +95,16 @@ test("M3 customer portal preserves and displays complete inspection review histo
  assert.match(customerPortalComponent,/Motivo indicado:/);
  assert.match(customerPortalComponent,/Resposta do locador:/);
 });
+
+test("M3 customer review API validates identifiers and returns precise safe conflict states",()=>{
+ assert.match(portal,/import \{ isUuid \} from "@\/lib\/core\/request-validation"/);
+ assert.match(portal,/!isUuid\(value\.inspection_id\)/);
+ assert.match(portal,/error\.code === "23505"/);
+ assert.match(portal,/status: 409/);
+ assert.match(portal,/error\.code === "42501" \|\| error\.code === "P0002"/);
+ assert.match(portal,/status: 404/);
+ assert.match(portal,/error\.code === "22023"/);
+ assert.match(portal,/status: 422/);
+ assert.match(portal,/status: 500/);
+ assert.match(portal,/no-store, private/);
+});

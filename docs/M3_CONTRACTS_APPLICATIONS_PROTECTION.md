@@ -1,6 +1,6 @@
 # M3 — Contratos, aplicações e protecção
 
-**Estado do código:** M3.1–M3.7 com implementação técnica integrada na branch de trabalho; validação CI aprovada para o estado anterior e a nova alteração aguarda CI. Migrations M3 não aplicadas à base de dados de produção.
+**Estado do código:** M3.1–M3.7 com implementação técnica integrada na branch de trabalho; CI de domínio e engenharia aprovados no commit `3fbe2b1`. A API de pedidos de revisão foi reforçada com validação UUID comum, respostas HTTP distintas para ligação inválida, conflito de revisão e dados inválidos, e cabeçalhos privados sem cache. Migrations M3 não aplicadas à base de dados de produção.
 
 ## Comportamentos implementados
 
@@ -9,7 +9,7 @@
 - Emissão a partir de uma versão específica do modelo. Campos suportados: `{{contract_number}}`, `{{customer_name}}`, `{{vehicle}}`, `{{vehicle_registration}}`, `{{start_at}}`, `{{end_at}}`, `{{total_amount}}`, `{{currency_code}}`.
 - Ligação temporária para consulta do locatário: token aleatório, hash SHA-256 em repouso, expiração e revogação das ligações activas do contrato.
 - Registo pelo locador de entrega e devolução, com quilometragem, combustível, checklist e observações.
-- Pedido de revisão pelo locatário através da ligação temporária. O prazo de resposta do locador é de 48 horas a partir do pedido.
+- Pedido de revisão pelo locatário através da ligação temporária. O prazo de resposta do locador é de 48 horas a partir do pedido. O endpoint distingue ligações inválidas/expiradas (404), pedido já aberto (409), dados inválidos (422) e falhas internas (500), sem expor detalhes SQL; as respostas não são armazenáveis em cache.
 - A resposta final é guardada como revisão separada. O registo inicial e as evidências originais não são substituídos.
 - Após expirar o prazo, o estado efectivo é apresentado como expirado e reconciliado quando ocorre nova operação; não existe aceitação automática.
 - Upload privado de evidências PDF/JPEG/PNG até 10 MB, validação de assinatura do ficheiro, hash SHA-256 e acesso pelo locatário a URLs assinados de curta duração, emitidos apenas após validação da ligação activa e do ID da evidência.
