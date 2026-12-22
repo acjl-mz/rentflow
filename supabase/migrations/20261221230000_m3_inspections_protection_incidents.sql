@@ -2,6 +2,9 @@
 -- This migration is code-only until separately authorised for production.
 create extension if not exists pgcrypto with schema extensions;
 
+alter table public.rental_contract_template_versions
+  add constraint rental_contract_template_versions_id_business_key unique(id,business_id);
+
 alter table public.rental_contracts
   add column template_version_id uuid,
   add column document_title text,
@@ -13,9 +16,6 @@ alter table public.rental_contracts
     references public.rental_contract_template_versions(id,business_id) on delete restrict,
   add constraint rental_contracts_document_hash_check
     check(document_hash is null or document_hash ~ '^[0-9a-f]{64}$');
-
-alter table public.rental_contract_template_versions
-  add constraint rental_contract_template_versions_id_business_key unique(id,business_id);
 
 create table public.rental_customer_access_links (
  id uuid primary key default gen_random_uuid(),
