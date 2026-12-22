@@ -117,7 +117,7 @@ create table public.rental_inspection_reviews (
  constraint rental_inspection_reviews_customer_business_fkey foreign key(requested_by_customer_id,business_id)
    references public.customers(id,business_id) on delete restrict,
  constraint rental_inspection_reviews_deadline_check check(deadline_at=requested_at+interval '48 hours'),
- constraint rental_inspection_reviews_resolution_check check(
+ constraint rental_inspection_reviews_resolution_state_check check(
   (status='open' and resolved_at is null and resolved_by is null)
   or (status='resolved' and resolved_at is not null and resolved_by is not null)
   or (status='expired' and resolved_at is not null)
