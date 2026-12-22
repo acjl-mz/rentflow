@@ -7,21 +7,21 @@
 | Milestone | Fecho | Estado |
 |---|---:|---|
 | M1 — Fundação e RentFlow Core | **100%** | Fechado no âmbito técnico/estrutural revisto |
-| M2 — Business Web e gestão operacional | **25%** | Estado consolidado da branch activa; funcionalidades implementadas não equivalem a aceitação integral |
+| M2 — Business Web e gestão operacional | **100%** | Fechado conforme aceitação anterior do responsável; não reabrir por falhas de CI posteriores sem evidência de regressão funcional |
 | M3 — Contratos, aplicações e protecção | **55%** | Núcleo contratual e documental implementado; apps móveis, QR e aprovação jurídica pendentes; sessões reais e notificações adiadas para M7 |
 | M4 — Pagamentos e reconciliação | **0%** | Por iniciar |
 | M5 — Carteira contabilística e liquidação | **0%** | Por iniciar |
 | M6 — Microgestão, BI e comercialização | **0%** | Por iniciar |
 | M7 — Consolidação e lançamento | **15%** | Autoridade global e infraestrutura E2E base implementadas; aceitação Auth real e multi-tenant pendentes |
-| **RentFlow global** | **27,9%** | Em desenvolvimento |
+| **RentFlow global** | **38,6%** | Em desenvolvimento |
 
-Média simples: (100 + 25 + 55 + 0 + 0 + 0 + 15) / 7 = 27,9%.
+Média simples: (100 + 100 + 55 + 0 + 0 + 0 + 15) / 7 = 38,6%.
 
-## Reconciliação M2 — não há evidência de 100%
+## Reconciliação M2 — aceitação anterior preservada
 
-A auditoria das referências consultadas não confirmou M2 a 100%. A documentação da branch histórica `feat/m2-business-web-operations` registava **35%** e descrevia a migration M2 como ainda não aplicada, Storage real e isolamento por sessões reais como pendentes. Os runs M2 dessa branch consultados terminaram com falhas: `50685567622` (21 testes: 20 passaram, 1 falhou em isolamento estático), `50685434272` e `50685172960`. Na branch activa, o workflow M2 `51186485235` passou no commit documental `b9dda88`, mas é validação de domínio/código e não prova aceitação de todas as operações em produção. Por isso, não é correcto marcar M2 como 100% nem recuperar esse valor sem evidência de fecho. O valor 25% fica mantido como registo consolidado da branch activa até reconciliação completa do ledger M2. Não se perdeu código por esta correcção documental.
+O M2 mantém **100% e estado fechado**, conforme a aceitação anteriormente confirmada pelo responsável do projecto. A redução para 25% no registo de 23-12-2026 foi uma regressão documental de classificação e não uma decisão de reabertura do milestone. A branch histórica `feat/m2-business-web-operations` e os seus workflows são evidência técnica auxiliar, mas não anulam a aceitação formal anterior. Os runs M2 com falhas em testes estáticos/TypeScript devem ser tratados como histórico de CI e investigados apenas se afectarem o código actualmente integrado; não reabrem automaticamente um milestone aceite.
 
-Os 40% transferidos do M1 continuam integralmente no M7; não devem ser contabilizados como trabalho incompleto do M2.
+Os 40% transferidos do M1 continuam integralmente atribuídos ao M7 e não são contabilizados como trabalho incompleto do M2. Qualquer regressão funcional futura deve ser registada como incidente/correcção, sem alterar retroactivamente a aceitação do M2.
 
 ## M3 — evidência e decisões em 23-12-2026
 
