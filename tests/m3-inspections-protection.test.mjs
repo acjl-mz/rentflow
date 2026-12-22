@@ -57,6 +57,7 @@ const customerPortalComponent=read("../components/rental/customer-portal.tsx");
 const customerEvidenceRoute=read("../app/api/rental/[token]/evidence/[evidenceId]/route.ts");
 const privateClient=read("../lib/supabase/private.ts");
 const evidenceAccessMigration=read("../supabase/migrations/20261222073000_m3_customer_evidence_access.sql");
+const portalSql=read("../supabase/migrations/20261222090000_m3_customer_portal_evidence_ids.sql");
 test("M3 customer can open only evidence bound to an active contract token",()=>{
  assert.ok(evidenceAccessMigration.includes("and l.revoked_at is null") && evidenceAccessMigration.includes("and l.expires_at>now()"));
  assert.match(evidenceAccessMigration,/e\.id=p_evidence_id/);
