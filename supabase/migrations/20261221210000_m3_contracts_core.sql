@@ -15,7 +15,8 @@ create table public.rental_contracts (
     foreign key (reservation_id,business_id)
     references public.reservations(id,business_id) on delete restrict,
   constraint rental_contracts_business_number_key unique (business_id,contract_number),
-  constraint rental_contracts_reservation_unique unique (reservation_id)
+  constraint rental_contracts_reservation_unique unique (reservation_id),
+  constraint rental_contracts_id_business_key unique (id,business_id)
 );
 create index rental_contracts_business_status_created_idx
   on public.rental_contracts(business_id,status,created_at desc);
