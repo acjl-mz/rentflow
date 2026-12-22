@@ -3,7 +3,6 @@
 create extension if not exists pgcrypto with schema extensions;
 
 alter table public.rental_contracts
-  add constraint rental_contracts_id_business_key unique(id,business_id),
   add column template_version_id uuid,
   add column document_title text,
   add column document_body text,
