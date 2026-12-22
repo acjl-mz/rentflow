@@ -26,7 +26,7 @@ create table public.rental_contract_versions (
   contract_id uuid not null,
   version_number integer not null check (version_number > 0),
   content jsonb not null,
-  content_hash text not null check (content_hash ~ '^[0-9a-f]{64}
+  content_hash text not null check (content_hash ~ '^[0-9a-f]{64}$'),
   issued_by uuid not null references auth.users(id) on delete restrict,
   issued_at timestamptz not null default now(),
   constraint rental_contract_versions_contract_business_fkey
