@@ -38,8 +38,17 @@ begin
  if not private.has_business_role(v_contract.business_id,array['owner','admin','manager']) then
   raise exception 'Business permission denied' using errcode='42501';
  end if;
- if v_contract.status<>'issued' or v_contract.document_hash is null then
-  raise exception 'Only issued contracts with immutable document hash can be certified' using errcode='22023';
+ if v_contract.status<>'issued' then
+  raise exception 'Only issued contracts can be certified' using errcode='22023';
+ end if;
+ if v_contract.document_hash is null then
+  select content_hash into v_contract.document_hash
+   from public.rental_contract_versions
+   where contract_id=v_contract.id and business_id=v_contract.business_id
+   order by version_number desc limit 1;
+ end if;
+ if v_contract.document_hash is null then
+  raise exception 'Issued contract has no immutable document fingerprint' using errcode='22023';
  end if;
  update public.rental_contract_certificates set status='revoked',revoked_at=now(),revoked_by=auth.uid()
   where contract_id=p_contract_id and status='active';
