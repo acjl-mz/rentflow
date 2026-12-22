@@ -67,3 +67,7 @@ test("M3 customer can open only evidence bound to an active contract token",()=>
  assert.match(customerPortalComponent,/api\/rental\/\$\{token\}\/evidence\/\$\{e\.id\}/);
  assert.match(migration,/storage_path text not null/);
 });
+
+test("M3 customer portal evidence payload includes stable evidence IDs for secure download links",()=>{
+ assert.match(portalSql,/jsonb_build_object\('id',e\.id,'caption',e\.caption,'media_type',e\.media_type,'uploaded_at',e\.uploaded_at\)/);
+});
