@@ -1,6 +1,6 @@
 # M3 — Especificação de verificação QR do RentFlow
 
-**Estado:** implementação técnica do QR adicionada à branch: migration, RPCs, endpoints, página pública, controlos de emissão/revogação, gerador local SVG e licença MIT. Testes de domínio e TypeScript passaram no workflow M3 mais recente; ESLint/build ainda em validação. A migration ainda não foi aplicada ao Supabase, e a integração real depende da sua aplicação e de teste de dispositivo/ambiente.  
+**Estado:** implementação técnica do QR adicionada à branch: migration, RPCs, endpoints, página pública, controlos de emissão/revogação, gerador local SVG e licença MIT. Os workflows M3 e M2 passaram no commit `db9ce164`; Engineering permanece pendente. A migration QR ainda não foi aplicada ao Supabase. Rate limiting distribuído e teste de dispositivo/ambiente continuam pendentes.  
 **Finalidade:** permitir a terceiros verificar se um registo/certificado foi emitido pelo RentFlow e se continua activo.  
 **Não é:** certificado de propriedade, registo automóvel, alvará, seguro, atestado policial, prova de inexistência de ónus ou assinatura electrónica do contrato.
 
@@ -79,7 +79,7 @@ Nunca devolver:
 - Aprovação do texto público e nome do emissor.
 - Definição do domínio canónico RentFlow para URLs definitivos.
 - Gerador QR local implementado no frontend, sem enviar tokens a serviços QR de terceiros.
-- Migration e RPCs próprias, sem alterar as sete migrations M3 já aplicadas. A migration QR adicional permanece pendente de aplicação e autorização.
+- Migration e RPCs próprias, sem alterar as sete migrations M3 já aplicadas. A migration QR adicional permanece pendente de aplicação e autorização. A emissão valida a origem canónica antes de criar o certificado, evitando registos activos sem URL devolvido.
 - Revisão jurídica do texto e do âmbito de divulgação.
 
 **Decisão de segurança:** QR confirma apenas a autenticidade e o estado de um registo RentFlow. Não afirma nem sugere propriedade ou regularidade oficial da viatura.

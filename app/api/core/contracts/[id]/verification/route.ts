@@ -13,8 +13,6 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
  const {data:contract,error:lookupError}=await supabase.from("rental_contracts").select("id").eq("id",id).eq("business_id",business.id).maybeSingle();
  if(lookupError)return NextResponse.json({error:"Não foi possível consultar o contrato."},{status:500});
  if(!contract)return NextResponse.json({error:"Contrato não encontrado."},{status:404});
- const {data:token,error:issueError}=await supabase.rpc("issue_rental_contract_certificate",{p_contract_id:id});
- if(issueError||!token)return NextResponse.json({error:"Não foi possível emitir a verificação."},{status:issueError?.code==="42501"?403:422});
  const configuredOrigin=process.env.NEXT_PUBLIC_APP_URL ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null);
  if(!configuredOrigin)return NextResponse.json({error:"Domínio público de verificação não configurado."},{status:503,headers:{"Cache-Control":"no-store"}});
  let origin:string;
@@ -27,6 +25,8 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
  }catch{
   return NextResponse.json({error:"Domínio público de verificação inválido."},{status:503,headers:{"Cache-Control":"no-store"}});
  }
+ const {data:token,error:issueError}=await supabase.rpc("issue_rental_contract_certificate",{p_contract_id:id});
+ if(issueError||!token)return NextResponse.json({error:"Não foi possível emitir a verificação."},{status:issueError?.code==="42501"?403:422});
  return NextResponse.json({url:origin+"/verify/"+token},{status:201,headers:{"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 }
 export async function DELETE(_request:Request,{params}:{params:Promise<{id:string}>}){

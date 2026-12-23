@@ -36,6 +36,7 @@ test("QR issue and revoke are authenticated and use manager-level permission che
   assert.ok(issueRoute.includes("NEXT_PUBLIC_APP_URL"));
   assert.ok(issueRoute.includes("VERCEL_URL"));
   assert.ok(!issueRoute.includes("new URL(request.url).origin"));
+  assert.ok(issueRoute.indexOf("Domínio público de verificação não configurado") < issueRoute.indexOf("issue_rental_contract_certificate"));
 });
 
 test("Public QR verification accepts only opaque hex tokens and never caches", () => {
