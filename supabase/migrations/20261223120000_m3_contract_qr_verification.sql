@@ -14,7 +14,7 @@ create table public.rental_contract_certificates (
  constraint rental_contract_certificates_contract_business_fkey
   foreign key(contract_id,business_id) references public.rental_contracts(id,business_id) on delete restrict,
  constraint rental_contract_certificates_revocation_check
-  check((status='active' and revoked_at is null and revoked_by is null) or (status='revoked' and revoked_at is not null))
+  check((status='active' and revoked_at is null and revoked_by is null) or (status='revoked' and revoked_at is not null and revoked_by is not null))
 );
 create unique index rental_contract_certificates_one_active_idx
  on public.rental_contract_certificates(contract_id) where status='active';
@@ -27,7 +27,6 @@ alter table public.rental_contract_certificates force row level security;
 create policy rental_contract_certificates_member_select on public.rental_contract_certificates
  for select to authenticated using(private.is_business_member(business_id));
 revoke all on public.rental_contract_certificates from public,anon,authenticated;
-grant select on public.rental_contract_certificates to authenticated;
 
 create or replace function private.issue_rental_contract_certificate(p_contract_id uuid)
 returns text language plpgsql security definer set search_path=pg_catalog
@@ -64,8 +63,8 @@ end $$;
 revoke all on function private.issue_rental_contract_certificate(uuid) from public,anon,authenticated;
 grant execute on function private.issue_rental_contract_certificate(uuid) to authenticated;
 create or replace function public.issue_rental_contract_certificate(p_contract_id uuid)
-returns text language sql security invoker set search_path=''
-as $$ select private.issue_rental_contract_certificate(p_contract_id); $$;
+returns text language sql security definer set search_path=''
+as $ select private.issue_rental_contract_certificate(p_contract_id); $;
 revoke all on function public.issue_rental_contract_certificate(uuid) from public,anon;
 grant execute on function public.issue_rental_contract_certificate(uuid) to authenticated;
 
@@ -87,8 +86,8 @@ end $$;
 revoke all on function private.revoke_rental_contract_certificate(uuid) from public,anon,authenticated;
 grant execute on function private.revoke_rental_contract_certificate(uuid) to authenticated;
 create or replace function public.revoke_rental_contract_certificate(p_contract_id uuid)
-returns boolean language sql security invoker set search_path=''
-as $$ select private.revoke_rental_contract_certificate(p_contract_id); $$;
+returns boolean language sql security definer set search_path=''
+as $ select private.revoke_rental_contract_certificate(p_contract_id); $;
 revoke all on function public.revoke_rental_contract_certificate(uuid) from public,anon;
 grant execute on function public.revoke_rental_contract_certificate(uuid) to authenticated;
 
@@ -110,7 +109,7 @@ $$;
 revoke all on function private.verify_rental_contract_certificate(text) from public,anon,authenticated;
 create or replace function public.verify_rental_contract_certificate(p_token text)
 returns jsonb language sql stable security definer set search_path=''
-as $ select private.verify_rental_contract_certificate(p_token); $;
+as $$ select private.verify_rental_contract_certificate(p_token); $$;
 revoke all on function public.verify_rental_contract_certificate(text) from public,authenticated;
 grant execute on function public.verify_rental_contract_certificate(text) to anon;
 -- The public SECURITY DEFINER wrapper exposes only the minimal read-only payload.
