@@ -109,11 +109,9 @@ as $$
 $$;
 revoke all on function private.verify_rental_contract_certificate(text) from public,anon,authenticated;
 create or replace function public.verify_rental_contract_certificate(p_token text)
-returns jsonb language sql stable security invoker set search_path=''
+returns jsonb language sql stable security definer set search_path=''
 as $ select private.verify_rental_contract_certificate(p_token); $;
 revoke all on function public.verify_rental_contract_certificate(text) from public,authenticated;
 grant execute on function public.verify_rental_contract_certificate(text) to anon;
--- The only private function exposed to anon is a read-only verifier returning a minimal public payload.
-grant usage on schema private to anon;
-revoke all on function private.verify_rental_contract_certificate(text) from public,authenticated;
-grant execute on function private.verify_rental_contract_certificate(text) to anon;
+-- The public SECURITY DEFINER wrapper exposes only the minimal read-only payload.
+-- Keep the private verifier inaccessible to anon and do not grant private-schema usage.
