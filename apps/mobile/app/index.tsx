@@ -76,7 +76,20 @@ export default function HomeScreen() {
 
   if (loading) return <SafeAreaView style={styles.center}><ActivityIndicator color="#C5A46D" size="large" /></SafeAreaView>;
 
-  async function loadCustomerPortal(token: string) {
+  function normalizeCustomerToken(value: string) {
+    const trimmed = value.trim();
+    try {
+      const parsed = new URL(trimmed);
+      const match = parsed.pathname.match(/\\/rental\\/([A-Za-z0-9_-]{40,64})\\/?$/);
+      return match?.[1] ?? "";
+    } catch {
+      return /^[A-Za-z0-9_-]{40,64}$/.test(trimmed) ? trimmed : "";
+    }
+  }
+
+  async function loadCustomerPortal(value: string) {
+    const token = normalizeCustomerToken(value);
+    if (!token) { setCustomerError("Introduza o código ou a ligação segura completa recebida do locador."); return; }
     if (!webUrl) { setCustomerError("O endereço oficial do portal não está configurado."); return; }
     setCustomerBusy(true); setCustomerError(""); setCustomerPortal(null);
     try {
@@ -110,9 +123,9 @@ export default function HomeScreen() {
       {!customerPortal ? <View style={styles.card}>
         <Text style={styles.heading}>Acompanhe o seu aluguer</Text>
         <Text style={styles.body}>Introduza o código de acesso recebido do locador. A ligação é privada e temporária; não partilhe o código com terceiros.</Text>
-        <TextInput autoCapitalize="none" autoCorrect={false} placeholder="Código de acesso" placeholderTextColor="#8290A0" style={styles.input} value={customerToken} onChangeText={setCustomerToken} />
+        <TextInput autoCapitalize="none" autoCorrect={false} placeholder="Cole aqui a ligação ou o código de acesso" placeholderTextColor="#8290A0" style={styles.input} value={customerToken} onChangeText={setCustomerToken} />
         {customerError ? <Text style={styles.error}>{customerError}</Text> : null}
-        <Pressable accessibilityRole="button" disabled={customerBusy || customerToken.trim().length < 40} onPress={() => void loadCustomerPortal(customerToken.trim())} style={[styles.button, (customerBusy || customerToken.trim().length < 40) && styles.disabled]}>
+        <Pressable accessibilityRole="button" disabled={customerBusy || !normalizeCustomerToken(customerToken)} onPress={() => void loadCustomerPortal(customerToken)} style={[styles.button, (customerBusy || customerToken.trim().length < 40) && styles.disabled]}>
           <Text style={styles.buttonText}>{customerBusy ? "A consultar…" : "Consultar aluguer"}</Text>
         </Pressable>
         <Text style={styles.note}>O portal utiliza o mesmo acesso seguro do RentFlow Web. Não é necessária uma conta permanente.</Text>
