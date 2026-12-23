@@ -30,9 +30,12 @@ test("QR RPC wrappers use a fixed empty search path and enforce tenant roles", (
 
 test("QR issue and revoke are authenticated and use manager-level permission checks", () => {
   assert.match(issueRoute, /supabase\.auth\.getUser\(\)/);
-  assert.equal((issueRoute.match(/canDecideExtensions/g) || []).length, 2);
+  assert.equal((issueRoute.match(/canManageContracts/g) || []).length, 2);
   assert.ok(issueRoute.includes("issue_rental_contract_certificate"));
   assert.ok(issueRoute.includes("revoke_rental_contract_certificate"));
+  assert.ok(issueRoute.includes("NEXT_PUBLIC_APP_URL"));
+  assert.ok(issueRoute.includes("VERCEL_URL"));
+  assert.ok(!issueRoute.includes("new URL(request.url).origin"));
 });
 
 test("Public QR verification accepts only opaque hex tokens and never caches", () => {
