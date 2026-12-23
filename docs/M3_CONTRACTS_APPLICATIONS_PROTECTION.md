@@ -35,14 +35,14 @@
 - **Notificações externas:** envio por email/SMS/WhatsApp fica adiado. A API continua a criar e devolver o link seguro; não foi escolhida uma transportadora nem armazenada credencial.
 
 ### Trabalho M3 em curso
-- **Aplicações móveis:** Business App e Customer App ainda não foram entregues. A arquitectura proposta está em `docs/M3_MOBILE_APPS_ARCHITECTURE.md`; proposta React Native + Expo para Android/iOS, reutilizando o RentFlow Core.
-- **QR:** ainda não implementado. Âmbito e segurança definidos em `docs/M3_QR_VERIFICATION_SPEC.md`; verificar apenas a autenticidade/estado de registo RentFlow, sem alegar propriedade ou regularidade oficial e sem expor dados pessoais.
+- **Aplicações móveis:** Business App e Customer App ainda não foram entregues. A arquitectura proposta está em `docs/M3_MOBILE_APPS_ARCHITECTURE.md`; React Native + Expo para Android/iOS, reutilizando o RentFlow Core.
+- **QR:** scaffold técnico adicionado (migration, RPCs, endpoints, página pública e controlos de emissão/revogação); falta concluir testes, aplicar migration com autorização, gerar QR gráfico/imprimível e validar em ambiente integrado. Âmbito e segurança em `docs/M3_QR_VERIFICATION_SPEC.md`.
 - **Validação jurídica:** pesquisa normativa e matriz preliminar concluídas em `docs/M3_LEGAL_REVIEW_MOZAMBIQUE.md`. A aprovação formal continua dependente de profissional jurídico habilitado em Moçambique.
 
 ## Evidência e limites
 
 - PostgreSQL remoto: sete migrations M3 registadas; onze tabelas com RLS/FORCE RLS; bucket privado; scheduler activo; teste SQL M3 aprovado.
-- CI M3 e engenharia anteriores no commit `088e787`: SUCCESS.
+- CI M3 e engenharia anteriores no commit `088e787`: SUCCESS. CI do scaffold QR teve TypeScript inicialmente corrigido; a validação final/build dos commits mais recentes ainda está em curso.
 - CI documental no commit `b9dda88`: SUCCESS.
 - Sessões reais e envio externo estão expressamente adiados; não são bloqueios para o trabalho técnico actual, mas permanecem critérios de aceitação M7.
 - M3 continua na branch de trabalho. Não foi feito merge para `main` nem deploy.
