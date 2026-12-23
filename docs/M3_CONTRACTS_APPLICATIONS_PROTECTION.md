@@ -25,7 +25,7 @@
 - Portal público recebe apenas dados associados ao token; Storage paths não são expostos.
 - Modelos são texto, não HTML executável.
 - Emissão, consulta ou visualização não são apresentadas como assinatura ou aceitação jurídica.
-- QR ainda não está implementado.
+- QR: scaffold de emissão/revogação e verificação pública já está na branch; falta aplicar migration, gerar QR gráfico e validar integração.
 - Garantia/caução não recebe, movimenta nem devolve fundos.
 
 ## Pendências e decisões actualizadas em 23-12-2026
