@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ContractVerificationQr } from "@/components/rental/contract-verification-qr";
 
 type Contract = { id:string; contract_number:string; status:string };
 type Evidence = { id:string; caption:string|null; media_type:string; uploaded_at:string };
@@ -103,6 +104,7 @@ export function ContractOperationsManager(){
    {shareUrl&&<p className="contract-success">Ligação temporária: <a href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a> <button className="secondary-button" type="button" onClick={()=>void navigator.clipboard.writeText(shareUrl)}>Copiar</button></p>}{selected&&<button className="secondary-button" type="button" disabled={busy} onClick={()=>void revokeShare()}>Revogar ligações do locatário</button>}
    {selected&&<div className="template-publish-grid"><button className="secondary-button" type="button" disabled={busy} onClick={()=>void issueVerification()}>Emitir QR de verificação</button><button className="secondary-button" type="button" disabled={busy} onClick={()=>void revokeVerification()}>Revogar QR</button></div>}
    {verificationUrl&&<p className="contract-success">Página de verificação: <a href={verificationUrl} target="_blank" rel="noreferrer">{verificationUrl}</a> <button className="secondary-button" type="button" onClick={()=>void navigator.clipboard.writeText(verificationUrl)}>Copiar ligação</button></p>}
+    {verificationUrl&&<ContractVerificationQr url={verificationUrl}/>}
    <p className="contract-legal-note">O QR confirma apenas a autenticidade e o estado de um registo RentFlow. Não comprova propriedade, licenciamento, seguro ou inexistência de ónus.</p>
   </article>
   {selected&&<article className="workspace-card">
