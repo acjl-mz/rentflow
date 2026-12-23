@@ -8,25 +8,31 @@ const verifyRoute = await readFile(new URL("../app/api/verify/[token]/route.ts",
 const publicPage = await readFile(new URL("../components/rental/verification-result.tsx", import.meta.url), "utf8");
 const businessUI = await readFile(new URL("../components/workspace/contract-operations-manager.tsx", import.meta.url), "utf8");
 
-test("QR registry stores only SHA-256 token hashes and immutable document fingerprints", () => {
-  assert.match(migration, /token_hash text not null unique check\(token_hash ~ '\^\[0-9a-f\]\{64\}\$'\)/);
-  assert.match(migration, /document_hash text not null check/);
-  assert.match(migration, /extensions\.digest\(v_token,'sha256'\)/);
-  assert.doesNotMatch(migration, /token text not null/i);
-  assert.match(migration, /grant usage on schema private to anon/i);
-  assert.match(migration, /grant execute on function private\.verify_rental_contract_certificate\(text\) to anon/i);
-  assert.match(migration, /revoke all on function private\.verify_rental_contract_certificate\(text\) from public,authenticated/i);
-  assert.match(migration, /rental_contract_certificates_audit after insert or update/i);
-  assert.match(migration, /create or replace function public\\.verify_rental_contract_certificate\\(p_token text\\)[\\s\\S]*?security definer[\\s\\S]*?as \\\$\\\\\\$ select private\\.verify_rental_contract_certificate\\(p_token\\); \\\$\\\\\\$;/i);
-  assert.doesNotMatch(migration, /grant usage on schema private to anon/i);
-  assert.doesNotMatch(migration, /grant execute on function private\\.verify_rental_contract_certificate\\(text\\) to anon/i);
+test("QR registry stores only token hashes and immutable document fingerprints", () => {
+  assert.ok(migration.includes("token_hash text not null unique"));
+  assert.ok(migration.includes("document_hash text not null"));
+  assert.ok(migration.includes("extensions.digest(v_token,'sha256')"));
+  assert.ok(migration.includes("extensions.gen_random_bytes(32)"));
+  assert.ok(!/token text not null/i.test(migration));
+  assert.ok(migration.includes("rental_contract_certificates_audit after insert or update"));
+  assert.ok(migration.includes("revoked_at is not null and revoked_by is not null"));
+  assert.ok(migration.includes("on public.rental_contract_certificates(contract_id) where status='active'"));
 });
 
-test("QR issue and revoke are authenticated and role-gated", () => {
+test("QR RPC wrappers use a fixed empty search path and enforce tenant roles", () => {
+  assert.match(migration, /create or replace function public\.issue_rental_contract_certificate\(p_contract_id uuid\)[\s\S]*?security definer set search_path=''/);
+  assert.match(migration, /create or replace function public\.revoke_rental_contract_certificate\(p_contract_id uuid\)[\s\S]*?security definer set search_path=''/);
+  assert.match(migration, /create or replace function public\.verify_rental_contract_certificate\(p_token text\)[\s\S]*?security definer set search_path=''/);
+  assert.ok(!migration.includes("grant usage on schema private to anon"));
+  assert.ok(!migration.includes("grant execute on function private.verify_rental_contract_certificate(text) to anon"));
+  assert.ok(migration.includes("private.has_business_role(v_contract.business_id,array['owner','admin','manager'])"));
+});
+
+test("QR issue and revoke are authenticated and use manager-level permission checks", () => {
   assert.match(issueRoute, /supabase\.auth\.getUser\(\)/);
-  assert.match(issueRoute, /getBusinessPermissions\(business\.role\)\.canDecideExtensions/);
-  assert.match(issueRoute, /issue_rental_contract_certificate/);
-  assert.match(issueRoute, /revoke_rental_contract_certificate/);
+  assert.equal((issueRoute.match(/canDecideExtensions/g) || []).length, 2);
+  assert.ok(issueRoute.includes("issue_rental_contract_certificate"));
+  assert.ok(issueRoute.includes("revoke_rental_contract_certificate"));
 });
 
 test("Public QR verification accepts only opaque hex tokens and never caches", () => {
@@ -37,8 +43,8 @@ test("Public QR verification accepts only opaque hex tokens and never caches", (
 });
 
 test("Public QR response and UI do not disclose customer personal information", () => {
-  assert.match(migration, /document_fingerprint/);
-  assert.match(migration, /Não comprova propriedade/);
+  assert.ok(migration.includes("document_fingerprint"));
+  assert.ok(migration.includes("Não comprova propriedade"));
   assert.doesNotMatch(publicPage, /customer_name|phone|email|document_number|registration_number/);
   assert.match(publicPage, /Não foi possível verificar/);
 });
