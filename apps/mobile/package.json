@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "main": "expo-router/entry",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "start": "expo start",
     "start:business": "cross-env APP_VARIANT=business EXPO_PUBLIC_APP_VARIANT=business expo start",
@@ -13,15 +16,14 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
-    "expo": "~59.0.0",
-    "expo-constants": "~59.0.0",
-    "expo-linking": "~59.0.0",
-    "expo-router": "~59.0.0",
-    "expo-sqlite": "~59.0.0",
+    "expo": "~58.1.4",
+    "expo-constants": "~58.0.16",
+    "expo-router": "~58.1.2",
+    "expo-sqlite": "~58.0.20",
     "react": "19.3.0",
-    "react-native": "0.89.0",
-    "react-native-safe-area-context": "~5.6.2",
-    "react-native-screens": "~4.23.0"
+    "react-native": "0.88.0",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
