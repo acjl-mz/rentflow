@@ -50,6 +50,7 @@ begin
  if v_contract.document_hash is null then
   raise exception 'Issued contract has no immutable document fingerprint' using errcode='22023';
  end if;
+ update public.rental_contracts set document_hash=v_contract.document_hash where id=v_contract.id and document_hash is null;
  update public.rental_contract_certificates set status='revoked',revoked_at=now(),revoked_by=auth.uid()
   where contract_id=p_contract_id and status='active';
  v_token:=encode(extensions.gen_random_bytes(32),'hex');
