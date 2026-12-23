@@ -20,6 +20,8 @@ create unique index rental_contract_certificates_one_active_idx
  on public.rental_contract_certificates(contract_id) where status='active';
 create index rental_contract_certificates_business_issued_idx
  on public.rental_contract_certificates(business_id,issued_at desc);
+create trigger rental_contract_certificates_audit after insert or update on public.rental_contract_certificates
+ for each row execute function private.audit_operational_record();
 alter table public.rental_contract_certificates enable row level security;
 alter table public.rental_contract_certificates force row level security;
 create policy rental_contract_certificates_member_select on public.rental_contract_certificates
