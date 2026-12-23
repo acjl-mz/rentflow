@@ -91,7 +91,7 @@ export function ContractOperationsManager(){
    <span className="workspace-card-kicker">OPERAÇÕES DE ALUGUER · M3</span><h2>Entrega, devolução e acompanhamento</h2>
    <p>Registe o estado da viatura, disponibilize a consulta ao locatário e acompanhe pedidos de revisão.</p>
    {error&&<p className="workspace-error" role="alert">{error}</p>}{notice&&<p className="contract-success" role="status">{notice}</p>}
-   <label>Contrato emitido<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Seleccione um contrato</option>{contracts.filter(c=>c.status==="issued").map(c=><option key={c.id} value={c.id}>{c.contract_number}</option>)}</select></label>
+   <label>Contrato emitido<select value={selected} onChange={e=>{setSelected(e.target.value);setVerificationUrl("");}}><option value="">Seleccione um contrato</option>{contracts.filter(c=>c.status==="issued").map(c=><option key={c.id} value={c.id}>{c.contract_number}</option>)}</select></label>
    {selected&&<div className="template-publish-grid">
     <label>Tipo de registo<select value={type} onChange={e=>setType(e.target.value as "handover"|"return")}><option value="handover">Entrega ao locatário</option><option value="return">Devolução da viatura</option></select></label>
     <label>Quilometragem (km)<input type="number" min="0" step="1" value={odometer} onChange={e=>setOdometer(e.target.value)}/></label>
