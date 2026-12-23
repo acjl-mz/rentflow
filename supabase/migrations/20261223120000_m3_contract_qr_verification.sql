@@ -115,4 +115,5 @@ revoke all on function public.verify_rental_contract_certificate(text) from publ
 grant execute on function public.verify_rental_contract_certificate(text) to anon;
 -- The only private function exposed to anon is a read-only verifier returning a minimal public payload.
 grant usage on schema private to anon;
+revoke all on function private.verify_rental_contract_certificate(text) from public,authenticated;
 grant execute on function private.verify_rental_contract_certificate(text) to anon;
