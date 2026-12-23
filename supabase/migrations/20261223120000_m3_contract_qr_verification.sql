@@ -64,7 +64,7 @@ revoke all on function private.issue_rental_contract_certificate(uuid) from publ
 grant execute on function private.issue_rental_contract_certificate(uuid) to authenticated;
 create or replace function public.issue_rental_contract_certificate(p_contract_id uuid)
 returns text language sql security definer set search_path=''
-as $ select private.issue_rental_contract_certificate(p_contract_id); $;
+as $$ select private.issue_rental_contract_certificate(p_contract_id); $$;
 revoke all on function public.issue_rental_contract_certificate(uuid) from public,anon;
 grant execute on function public.issue_rental_contract_certificate(uuid) to authenticated;
 
@@ -87,7 +87,7 @@ revoke all on function private.revoke_rental_contract_certificate(uuid) from pub
 grant execute on function private.revoke_rental_contract_certificate(uuid) to authenticated;
 create or replace function public.revoke_rental_contract_certificate(p_contract_id uuid)
 returns boolean language sql security definer set search_path=''
-as $ select private.revoke_rental_contract_certificate(p_contract_id); $;
+as $$ select private.revoke_rental_contract_certificate(p_contract_id); $$;
 revoke all on function public.revoke_rental_contract_certificate(uuid) from public,anon;
 grant execute on function public.revoke_rental_contract_certificate(uuid) to authenticated;
 
