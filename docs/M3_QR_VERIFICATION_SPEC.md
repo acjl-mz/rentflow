@@ -1,6 +1,6 @@
 # M3 — Especificação de verificação QR do RentFlow
 
-**Estado:** especificação concluída; scaffold de migration, RPCs, endpoints, página de consulta e controlos de emissão/revogação adicionados à branch. A migration ainda não foi aplicada ao Supabase, os testes completos ainda não passaram e o QR gráfico/ficheiro imprimível ainda não está entregue.  
+**Estado:** especificação concluída; scaffold de migration, RPCs, endpoints, página de consulta e controlos de emissão/revogação adicionados à branch. Os testes estáticos do domínio e engenharia estão em validação CI; a migration ainda não foi aplicada ao Supabase e o QR gráfico/ficheiro imprimível ainda não está entregue.  
 **Finalidade:** permitir a terceiros verificar se um registo/certificado foi emitido pelo RentFlow e se continua activo.  
 **Não é:** certificado de propriedade, registo automóvel, alvará, seguro, atestado policial, prova de inexistência de ónus ou assinatura electrónica do contrato.
 
@@ -45,7 +45,7 @@ Nunca devolver:
 
 ## 4. Segurança
 
-- Token com pelo menos 256 bits de entropia, codificado em base64url.
+- Token com 256 bits de entropia, codificado como 64 caracteres hexadecimais minúsculos (32 bytes aleatórios).
 - Hash SHA-256 em repouso; token original não é persistido.
 - Comparação por hash no servidor; respostas indistinguíveis para token inválido/inexistente.
 - Rate limiting por IP e token, sem expor se um contrato existe.
