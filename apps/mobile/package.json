@@ -1,0 +1,27 @@
+{
+  "name": "rentflow-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start:business": "APP_VARIANT=business expo start",
+    "start:customer": "APP_VARIANT=customer expo start",
+    "android:business": "APP_VARIANT=business expo start --android",
+    "android:customer": "APP_VARIANT=customer expo start --android",
+    "typecheck": "tsc --noEmit",
+    "lint": "expo lint"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "expo": "~58.0.0",
+    "expo-router": "~58.1.2",
+    "expo-sqlite": "~58.0.20",
+    "react": "19.3.0",
+    "react-native": "0.88.0",
+    "react-native-url-polyfill": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~5.9.3"
+  }
+}
