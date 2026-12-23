@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { supabase } from "../lib/supabase";
 
 type Business = { business_id: string; role: string; businesses: { name: string } | { name: string }[] | null };
 type Counts = { vehicles: number; reservations: number; contracts: number };
+type CustomerPortal = {
+  contract: { contract_number: string; status: string; document_title: string | null; document_body: string | null; issued_at: string | null; current_version: number | null };
+  inspections: { id: string; inspection_type: string; status: string; odometer_km: number; fuel_percent: number; checklist: Record<string, unknown>; notes: string | null; recorded_at: string; review_deadline: string | null; review_reason: string | null; review_history: { reason: string; status: string; requested_at: string; deadline_at: string; resolution: string | null }[]; revisions: { revision_number: number; odometer_km: number; fuel_percent: number; revision_reason: string; notes: string | null }[]; evidence: { id: string; caption: string | null; media_type: string; uploaded_at: string }[] }[];
+};
 const variant = process.env.EXPO_PUBLIC_APP_VARIANT === "customer" ? "customer" : "business";
 const webUrl = process.env.EXPO_PUBLIC_RENTFLOW_WEB_URL?.replace(/\/$/, "");
 
@@ -12,7 +16,7 @@ export default function HomeScreen() {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [businesses, setBusinesses] = useState<Business[]>([]); const [selected, setSelected] = useState<Business | null>(null);
   const [counts, setCounts] = useState<Counts | null>(null); const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false); const [error, setError] = useState("");\n  const [customerToken, setCustomerToken] = useState(""); const [customerPortal, setCustomerPortal] = useState<CustomerPortal | null>(null); const [customerError, setCustomerError] = useState(""); const [reviewReason, setReviewReason] = useState<Record<string, string>>({}); const [customerBusy, setCustomerBusy] = useState(false);
 
   const loadMemberships = useCallback(async (userId: string) => {
     const { data, error: queryError } = await supabase.from("business_memberships")
@@ -72,16 +76,72 @@ export default function HomeScreen() {
 
   if (loading) return <SafeAreaView style={styles.center}><ActivityIndicator color="#C5A46D" size="large" /></SafeAreaView>;
 
+  async function loadCustomerPortal(token: string) {
+    if (!webUrl) { setCustomerError("O endereço oficial do portal não está configurado."); return; }
+    setCustomerBusy(true); setCustomerError(""); setCustomerPortal(null);
+    try {
+      const response = await fetch(webUrl + "/api/rental/" + encodeURIComponent(token), { headers: { Accept: "application/json" } });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Ligação inválida ou expirada.");
+      setCustomerPortal(payload as CustomerPortal); setCustomerToken(token);
+    } catch (e) { setCustomerError(e instanceof Error ? e.message : "Não foi possível abrir o aluguer."); }
+    finally { setCustomerBusy(false); }
+  }
+
+  async function requestCustomerReview(inspectionId: string) {
+    if (!webUrl || !customerToken) return;
+    setCustomerBusy(true); setCustomerError("");
+    try {
+      const response = await fetch(webUrl + "/api/rental/" + encodeURIComponent(customerToken), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ inspection_id: inspectionId, reason: reviewReason[inspectionId] ?? "" }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Não foi possível pedir revisão.");
+      await loadCustomerPortal(customerToken);
+      setReviewReason(v => ({ ...v, [inspectionId]: "" }));
+    } catch (e) { setCustomerError(e instanceof Error ? e.message : "Falha no pedido de revisão."); }
+    finally { setCustomerBusy(false); }
+  }
+
   if (variant === "customer") return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe}><ScrollView contentContainerStyle={styles.content}>
       <View style={styles.header}><Text style={styles.brand}>RentFlow</Text><Text style={styles.kicker}>CUSTOMER APP</Text></View>
-      <View style={styles.card}>
+      {!customerPortal ? <View style={styles.card}>
         <Text style={styles.heading}>Acompanhe o seu aluguer</Text>
-        <Text style={styles.body}>O acesso seguro do locatário continua disponível através da ligação enviada pelo locador. Não precisa de criar uma conta para consultar o portal web.</Text>
-        <Text style={styles.note}>Para proteger os seus dados, abra a ligação original recebida. Esta versão móvel ainda não substitui o portal seguro.</Text>
-        {webUrl ? <Text style={styles.small}>Portal configurado: {webUrl}</Text> : <Text style={styles.error}>Configure EXPO_PUBLIC_RENTFLOW_WEB_URL para associar o portal.</Text>}
-      </View>
-    </SafeAreaView>
+        <Text style={styles.body}>Introduza o código de acesso recebido do locador. A ligação é privada e temporária; não partilhe o código com terceiros.</Text>
+        <TextInput autoCapitalize="none" autoCorrect={false} placeholder="Código de acesso" placeholderTextColor="#8290A0" style={styles.input} value={customerToken} onChangeText={setCustomerToken} />
+        {customerError ? <Text style={styles.error}>{customerError}</Text> : null}
+        <Pressable accessibilityRole="button" disabled={customerBusy || customerToken.trim().length < 40} onPress={() => void loadCustomerPortal(customerToken.trim())} style={[styles.button, (customerBusy || customerToken.trim().length < 40) && styles.disabled]}>
+          <Text style={styles.buttonText}>{customerBusy ? "A consultar…" : "Consultar aluguer"}</Text>
+        </Pressable>
+        <Text style={styles.note}>O portal utiliza o mesmo acesso seguro do RentFlow Web. Não é necessária uma conta permanente.</Text>
+        {!webUrl ? <Text style={styles.error}>O endereço oficial do portal ainda não foi configurado nesta build.</Text> : null}
+      </View> : <>
+        <View style={styles.card}>
+          <Text style={styles.heading}>{customerPortal.contract.document_title ?? "Contrato de aluguer"}</Text>
+          <Text style={styles.body}>Referência {customerPortal.contract.contract_number} · Versão {customerPortal.contract.current_version ?? "—"}</Text>
+          {customerPortal.contract.issued_at ? <Text style={styles.small}>Emitido: {new Date(customerPortal.contract.issued_at).toLocaleString("pt-MZ")}</Text> : null}
+          {customerPortal.contract.document_body ? <Text style={styles.body}>{customerPortal.contract.document_body}</Text> : null}
+          <Text style={styles.note}>A consulta não equivale a assinatura ou aceitação jurídica.</Text>
+          <Pressable onPress={() => { setCustomerPortal(null); setCustomerToken(""); }}><Text style={styles.link}>Fechar consulta</Text></Pressable>
+        </View>
+        {customerPortal.inspections.map(item => <View key={item.id} style={styles.card}>
+          <Text style={styles.heading}>{item.inspection_type === "handover" ? "Registo de entrega" : "Registo de devolução"}</Text>
+          <Text style={styles.body}>{item.odometer_km.toLocaleString("pt-MZ")} km · {item.fuel_percent}% combustível</Text>
+          <Text style={styles.small}>{new Date(item.recorded_at).toLocaleString("pt-MZ")}</Text>
+          {item.notes ? <Text style={styles.body}>{item.notes}</Text> : null}
+          {item.review_history?.map((review, index) => <View key={review.requested_at + index}><Text style={styles.note}>Revisão: {review.status} · {review.reason}</Text>{review.resolution ? <Text style={styles.body}>Resposta: {review.resolution}</Text> : null}</View>)}
+          {item.revisions?.map(rev => <Text key={rev.revision_number} style={styles.note}>Actualização final #{rev.revision_number}: {rev.odometer_km} km · {rev.fuel_percent}% · {rev.revision_reason}</Text>)}
+          {item.evidence.map(ev => <Pressable key={ev.id} onPress={() => void Linking.openURL(webUrl + "/api/rental/" + encodeURIComponent(customerToken) + "/evidence/" + ev.id)}><Text style={styles.link}>{ev.caption ?? (ev.media_type === "application/pdf" ? "Abrir PDF" : "Abrir fotografia")}</Text></Pressable>)}
+          {item.status === "review_requested" ? <Text style={styles.note}>Pedido em curso. Prazo do locador: {item.review_deadline ? new Date(item.review_deadline).toLocaleString("pt-MZ") : "—"}</Text> : item.status === "review_expired" ? <Text style={styles.note}>O prazo de 48 horas terminou sem actualização final. O registo original foi preservado.</Text> : <>
+            <TextInput multiline placeholder="Indique os pontos que pretende rever" placeholderTextColor="#8290A0" style={[styles.input, { minHeight: 90, textAlignVertical: "top" }]} value={reviewReason[item.id] ?? ""} onChangeText={value => setReviewReason(v => ({ ...v, [item.id]: value }))} />
+            <Pressable disabled={customerBusy || (reviewReason[item.id] ?? "").trim().length < 5} onPress={() => void requestCustomerReview(item.id)} style={[styles.button, (customerBusy || (reviewReason[item.id] ?? "").trim().length < 5) && styles.disabled]}><Text style={styles.buttonText}>Pedir revisão</Text></Pressable>
+          </>}
+        </View>)}
+        {customerError ? <Text style={styles.error}>{customerError}</Text> : null}
+      </>}
+    </ScrollView></SafeAreaView>
   );
 
   if (!session) return (
