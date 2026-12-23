@@ -21,7 +21,7 @@ test("QR registry stores only SHA-256 token hashes and immutable document finger
 
 test("QR issue and revoke are authenticated and role-gated", () => {
   assert.match(issueRoute, /supabase\.auth\.getUser\(\)/);
-  assert.match(issueRoute, /\["owner","admin","manager"\]/);
+  assert.match(issueRoute, /getBusinessPermissions\(business\.role\)\.canManageReservations/);
   assert.match(issueRoute, /issue_rental_contract_certificate/);
   assert.match(issueRoute, /revoke_rental_contract_certificate/);
 });
