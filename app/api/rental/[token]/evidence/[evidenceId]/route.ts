@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { createPrivateClient } from "@/lib/supabase/private";
 import { isUuid } from "@/lib/core/request-validation";
 
