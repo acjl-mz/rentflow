@@ -106,7 +106,7 @@ as $$
 $$;
 revoke all on function private.verify_rental_contract_certificate(text) from public,anon,authenticated;
 create or replace function public.verify_rental_contract_certificate(p_token text)
-returns jsonb language sql stable security invoker set search_path=''
+returns jsonb language sql stable security definer set search_path=''
 as $$ select private.verify_rental_contract_certificate(p_token); $$;
 revoke all on function public.verify_rental_contract_certificate(text) from public,authenticated;
 grant execute on function public.verify_rental_contract_certificate(text) to anon;
