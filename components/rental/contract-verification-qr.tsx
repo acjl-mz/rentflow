@@ -34,10 +34,12 @@ function loadQrGenerator() {
 export function ContractVerificationQr({ url }: { url: string }) {
   const target = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let active = true;
     setError("");
+    setReady(false);
     void loadQrGenerator().then(() => {
       const QRCode = window.QRCode;
       if (!active || !target.current || !QRCode) return;
@@ -53,6 +55,9 @@ export function ContractVerificationQr({ url }: { url: string }) {
         svg.setAttribute("aria-label", "Código QR de verificação do contrato");
         svg.style.width = "100%";
         svg.style.height = "auto";
+        setReady(true);
+      } else {
+        setError("O gerador não produziu um QR válido.");
       }
     }).catch(() => { if (active) setError("Não foi possível gerar o QR neste dispositivo."); });
     return () => { active = false; };
@@ -61,7 +66,12 @@ export function ContractVerificationQr({ url }: { url: string }) {
   function downloadSvg() {
     const svg = target.current?.querySelector("svg");
     if (!svg) return;
-    const source = new XMLSerializer().serializeToString(svg);
+    const printable = svg.cloneNode(true) as SVGSVGElement;
+    printable.setAttribute("width", "360");
+    printable.setAttribute("height", "360");
+    printable.style.width = "360px";
+    printable.style.height = "360px";
+    const source = new XMLSerializer().serializeToString(printable);
     const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
     const href = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -75,6 +85,6 @@ export function ContractVerificationQr({ url }: { url: string }) {
     <div className="contract-qr-image" ref={target} aria-live="polite" />
     {error && <p className="workspace-error" role="alert">{error}</p>}
     <p>Este código permite consultar o estado do registo no RentFlow. Não comprova propriedade ou regularidade legal da viatura.</p>
-    <button className="secondary-button" type="button" onClick={downloadSvg} disabled={Boolean(error)}>Descarregar QR em SVG</button>
+    <button className="secondary-button" type="button" onClick={downloadSvg} disabled={!ready || Boolean(error)}>Descarregar QR em SVG</button>
   </div>;
 }
