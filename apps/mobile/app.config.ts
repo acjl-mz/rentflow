@@ -1,9 +1,7 @@
-import type { ExpoConfig } from "expo/config";
-
 const variant = process.env.APP_VARIANT === "customer" ? "customer" : "business";
 const customer = variant === "customer";
 
-const config: ExpoConfig = {
+const config = {
   name: customer ? "RentFlow Cliente" : "RentFlow Business",
   slug: customer ? "rentflow-customer" : "rentflow-business",
   version: "0.1.0",
