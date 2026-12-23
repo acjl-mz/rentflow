@@ -22,7 +22,7 @@ export async function DELETE(_request:Request,{params}:{params:Promise<{id:strin
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();
  if(error||!user)return NextResponse.json({error:"Autenticação necessária."},{status:401});
  const business=await getActiveBusiness();if(!business)return NextResponse.json({error:"Seleccione um negócio activo."},{status:409});
- if(!["owner","admin","manager"].includes(business.role))return NextResponse.json({error:"Sem permissão para revogar certificado."},{status:403});
+ if(!getBusinessPermissions(business.role).canDecideExtensions)return NextResponse.json({error:"Sem permissão para revogar certificado."},{status:403});
  const {id}=await params;if(!isUuid(id))return NextResponse.json({error:"Contrato inválido."},{status:422});
  const {data,error:revokeError}=await supabase.rpc("revoke_rental_contract_certificate",{p_contract_id:id});
  if(revokeError)return NextResponse.json({error:"Não foi possível revogar o certificado."},{status:422});
