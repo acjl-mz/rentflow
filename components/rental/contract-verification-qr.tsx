@@ -19,7 +19,7 @@ function loadQrGenerator() {
   if (typeof window === "undefined") return Promise.reject(new Error("QR apenas disponível no navegador."));
   if (window.QRCode) return Promise.resolve();
   if (!qrScriptPromise) {
-    qrScriptPromise = new Promise((resolve, reject) => {
+    qrScriptPromise = new Promise<void>((resolve, reject) => {
       const script = document.createElement("script");
       script.src = "/vendor/qrcode.js";
       script.async = true;
@@ -39,11 +39,12 @@ export function ContractVerificationQr({ url }: { url: string }) {
     let active = true;
     setError("");
     void loadQrGenerator().then(() => {
-      if (!active || !target.current || !window.QRCode) return;
+      const QRCode = window.QRCode;
+      if (!active || !target.current || !QRCode) return;
       target.current.replaceChildren();
-      new window.QRCode(target.current, {
+      new QRCode(target.current, {
         text: url, width: 360, height: 360, colorDark: "#142B45",
-        colorLight: "#FFFFFF", correctLevel: window.QRCode.CorrectLevel.M, useSVG: true,
+        colorLight: "#FFFFFF", correctLevel: QRCode.CorrectLevel.M, useSVG: true,
       });
       const svg = target.current.querySelector("svg");
       if (svg) {
