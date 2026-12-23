@@ -74,7 +74,7 @@ as $$
 declare v_business uuid;
 begin
  if auth.uid() is null then raise exception 'Authentication required' using errcode='28000'; end if;
- select business_id into v_business from public.rental_contracts where id=p_contract_id;
+ select business_id into v_business from public.rental_contracts where id=p_contract_id for update;
  if v_business is null then raise exception 'Contract not found' using errcode='P0002'; end if;
  if not private.has_business_role(v_business,array['owner','admin','manager']) then
   raise exception 'Business permission denied' using errcode='42501';
