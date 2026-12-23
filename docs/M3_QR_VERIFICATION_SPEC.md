@@ -1,6 +1,6 @@
 # M3 — Especificação de verificação QR do RentFlow
 
-**Estado:** âmbito de segurança definido; implementação e testes ainda pendentes de desenvolvimento.  
+**Estado:** especificação concluída; scaffold de migration, RPCs, endpoints, página de consulta e controlos de emissão/revogação adicionados à branch. A migration ainda não foi aplicada ao Supabase, os testes completos ainda não passaram e o QR gráfico/ficheiro imprimível ainda não está entregue.  
 **Finalidade:** permitir a terceiros verificar se um registo/certificado foi emitido pelo RentFlow e se continua activo.  
 **Não é:** certificado de propriedade, registo automóvel, alvará, seguro, atestado policial, prova de inexistência de ónus ou assinatura electrónica do contrato.
 
