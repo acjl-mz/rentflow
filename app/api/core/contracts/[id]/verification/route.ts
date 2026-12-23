@@ -8,7 +8,7 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
  const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();
  if(error||!user)return NextResponse.json({error:"Autenticação necessária."},{status:401});
  const business=await getActiveBusiness();if(!business)return NextResponse.json({error:"Seleccione um negócio activo."},{status:409});
- if(!getBusinessPermissions(business.role).canManageReservations)return NextResponse.json({error:"Sem permissão para emitir certificado."},{status:403});
+ if(!getBusinessPermissions(business.role).canDecideExtensions)return NextResponse.json({error:"Sem permissão para emitir certificado."},{status:403});
  const {id}=await params;if(!isUuid(id))return NextResponse.json({error:"Contrato inválido."},{status:422});
  const {data:contract,error:lookupError}=await supabase.from("rental_contracts").select("id").eq("id",id).eq("business_id",business.id).maybeSingle();
  if(lookupError)return NextResponse.json({error:"Não foi possível consultar o contrato."},{status:500});
