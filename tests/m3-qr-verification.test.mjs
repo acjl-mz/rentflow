@@ -17,6 +17,9 @@ test("QR registry stores only SHA-256 token hashes and immutable document finger
   assert.match(migration, /grant execute on function private\.verify_rental_contract_certificate\(text\) to anon/i);
   assert.match(migration, /revoke all on function private\.verify_rental_contract_certificate\(text\) from public,authenticated/i);
   assert.match(migration, /rental_contract_certificates_audit after insert or update/i);
+  assert.match(migration, /create or replace function public\\.verify_rental_contract_certificate\\(p_token text\\)[\\s\\S]*?security definer[\\s\\S]*?as \\\$\\\\\\$ select private\\.verify_rental_contract_certificate\\(p_token\\); \\\$\\\\\\$;/i);
+  assert.doesNotMatch(migration, /grant usage on schema private to anon/i);
+  assert.doesNotMatch(migration, /grant execute on function private\\.verify_rental_contract_certificate\\(text\\) to anon/i);
 });
 
 test("QR issue and revoke are authenticated and role-gated", () => {
