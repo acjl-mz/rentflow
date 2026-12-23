@@ -25,7 +25,7 @@
 - Portal público recebe apenas dados associados ao token; Storage paths não são expostos.
 - Modelos são texto, não HTML executável.
 - Emissão, consulta ou visualização não são apresentadas como assinatura ou aceitação jurídica.
-- QR: scaffold de emissão/revogação e verificação pública já está na branch; falta aplicar migration, gerar QR gráfico e validar integração.
+- QR: migration, RPCs, endpoints, página pública, controlos de emissão/revogação e gerador SVG local vendorizado (licença MIT) implementados na branch. CI M3 e TypeScript passaram num commit intermédio; build final ainda em validação. Migration QR não aplicada ao Supabase.
 - Garantia/caução não recebe, movimenta nem devolve fundos.
 
 ## Pendências e decisões actualizadas em 23-12-2026
@@ -36,13 +36,13 @@
 
 ### Trabalho M3 em curso
 - **Aplicações móveis:** Business App e Customer App ainda não foram entregues. A arquitectura proposta está em `docs/M3_MOBILE_APPS_ARCHITECTURE.md`; React Native + Expo para Android/iOS, reutilizando o RentFlow Core.
-- **QR:** scaffold técnico adicionado (migration, RPCs, endpoints, página pública e controlos de emissão/revogação); falta concluir testes, aplicar migration com autorização, gerar QR gráfico/imprimível e validar em ambiente integrado. Âmbito e segurança em `docs/M3_QR_VERIFICATION_SPEC.md`.
+- **QR:** implementação técnica na branch inclui emissão/revogação, verificação pública, gerador SVG local e exportação imprimível. Rate limiting partilhado, testes de dispositivo, validação integrada e aplicação da migration continuam pendentes. Âmbito e segurança em `docs/M3_QR_VERIFICATION_SPEC.md`.
 - **Validação jurídica:** pesquisa normativa e matriz preliminar concluídas em `docs/M3_LEGAL_REVIEW_MOZAMBIQUE.md`. A aprovação formal continua dependente de profissional jurídico habilitado em Moçambique.
 
 ## Evidência e limites
 
 - PostgreSQL remoto: sete migrations M3 registadas; onze tabelas com RLS/FORCE RLS; bucket privado; scheduler activo; teste SQL M3 aprovado.
-- CI M3 e engenharia anteriores no commit `088e787`: SUCCESS. CI do scaffold QR teve TypeScript inicialmente corrigido; a validação final/build dos commits mais recentes ainda está em curso.
+- CI M3, engenharia e M2 no commit `3660b775`: TypeScript e testes focados passaram no workflow M3; ESLint/build ainda estavam em execução. Workflows posteriores devem ser consultados antes de considerar a branch aprovada.
 - CI documental no commit `b9dda88`: SUCCESS.
 - Sessões reais e envio externo estão expressamente adiados; não são bloqueios para o trabalho técnico actual, mas permanecem critérios de aceitação M7.
 - M3 continua na branch de trabalho. Não foi feito merge para `main` nem deploy.
