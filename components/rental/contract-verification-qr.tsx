@@ -78,7 +78,7 @@ export function ContractVerificationQr({ url }: { url: string }) {
     anchor.href = href;
     anchor.download = "rentflow-verificacao-contrato.svg";
     anchor.click();
-    URL.revokeObjectURL(href);
+    window.setTimeout(() => URL.revokeObjectURL(href), 1000);
   }
 
   return <div className="contract-qr-panel">
