@@ -374,6 +374,9 @@ export type Database = {
       save_rental_contract_protection: { Args: { p_contract_id:string; p_required:boolean; p_amount:number|null; p_terms:string|null }; Returns:string }
       register_rental_inspection_evidence: { Args: { p_inspection_id:string; p_storage_path:string; p_media_type:string; p_size:number; p_sha256:string|null; p_caption:string|null }; Returns:string }
       issue_rental_contract_from_template: { Args: { p_contract_id:string; p_template_version_id:string }; Returns:string }
+      issue_rental_contract_certificate: { Args: { p_contract_id:string }; Returns:string }
+      revoke_rental_contract_certificate: { Args: { p_contract_id:string }; Returns:boolean }
+      verify_rental_contract_certificate: { Args: { p_token:string }; Returns:Json }
 
       create_rental_contract_template: { Args: { p_business_id: string; p_name: string; p_description?: string | null }; Returns: string }
       publish_rental_contract_template: { Args: { p_template_id: string; p_title: string; p_body: string }; Returns: string }
