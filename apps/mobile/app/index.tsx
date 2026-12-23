@@ -1,0 +1,142 @@
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { supabase } from "../lib/supabase";
+
+type Business = { business_id: string; role: string; businesses: { name: string } | { name: string }[] | null };
+type Counts = { vehicles: number; reservations: number; contracts: number };
+const variant = process.env.EXPO_PUBLIC_APP_VARIANT === "customer" ? "customer" : "business";
+const webUrl = process.env.EXPO_PUBLIC_RENTFLOW_WEB_URL?.replace(/\/$/, "");
+
+export default function HomeScreen() {
+  const [session, setSession] = useState<{ user: { id: string; email?: string } } | null>(null);
+  const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
+  const [businesses, setBusinesses] = useState<Business[]>([]); const [selected, setSelected] = useState<Business | null>(null);
+  const [counts, setCounts] = useState<Counts | null>(null); const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+
+  const loadMemberships = useCallback(async (userId: string) => {
+    const { data, error: queryError } = await supabase.from("business_memberships")
+      .select("business_id, role, businesses(name)").eq("user_id", userId).eq("status", "active");
+    if (queryError) throw queryError;
+    setBusinesses((data ?? []) as unknown as Business[]);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getSession().then(async ({ data, error: sessionError }) => {
+      if (!alive) return;
+      if (sessionError) setError("Não foi possível recuperar a sessão.");
+      if (data.session) {
+        setSession({ user: { id: data.session.user.id, email: data.session.user.email } });
+        if (variant === "business") {
+          try { await loadMemberships(data.session.user.id); }
+          catch { if (alive) setError("Não foi possível carregar os negócios associados à conta."); }
+        }
+      }
+      if (alive) setLoading(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+      if (!alive) return;
+      setSession(next ? { user: { id: next.user.id, email: next.user.email } } : null);
+      if (!next) { setBusinesses([]); setSelected(null); setCounts(null); }
+    });
+    return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, [loadMemberships]);
+
+  async function signIn() {
+    setBusy(true); setError("");
+    const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (authError) setError("Credenciais inválidas ou acesso indisponível.");
+    else if (data.user && variant === "business") {
+      try { await loadMemberships(data.user.id); }
+      catch { setError("Sessão iniciada, mas não foi possível carregar os negócios."); }
+    }
+    setBusy(false);
+  }
+
+  async function selectBusiness(item: Business) {
+    setSelected(item); setCounts(null); setBusy(true); setError("");
+    const id = item.business_id;
+    const [vehicles, reservations, contracts] = await Promise.all([
+      supabase.from("vehicles").select("id", { count: "exact", head: true }).eq("business_id", id),
+      supabase.from("reservations").select("id", { count: "exact", head: true }).eq("business_id", id),
+      supabase.from("rental_contracts").select("id", { count: "exact", head: true }).eq("business_id", id),
+    ]);
+    const failure = vehicles.error || reservations.error || contracts.error;
+    if (failure) setError("Não foi possível carregar o resumo operacional deste negócio.");
+    else setCounts({ vehicles: vehicles.count ?? 0, reservations: reservations.count ?? 0, contracts: contracts.count ?? 0 });
+    setBusy(false);
+  }
+
+  async function signOut() { setBusy(true); await supabase.auth.signOut(); setBusy(false); }
+
+  if (loading) return <SafeAreaView style={styles.center}><ActivityIndicator color="#C5A46D" size="large" /></SafeAreaView>;
+
+  if (variant === "customer") return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.header}><Text style={styles.brand}>RentFlow</Text><Text style={styles.kicker}>CUSTOMER APP</Text></View>
+      <View style={styles.card}>
+        <Text style={styles.heading}>Acompanhe o seu aluguer</Text>
+        <Text style={styles.body}>O acesso seguro do locatário continua disponível através da ligação enviada pelo locador. Não precisa de criar uma conta para consultar o portal web.</Text>
+        <Text style={styles.note}>Para proteger os seus dados, abra a ligação original recebida. Esta versão móvel ainda não substitui o portal seguro.</Text>
+        {webUrl ? <Text style={styles.small}>Portal configurado: {webUrl}</Text> : <Text style={styles.error}>Configure EXPO_PUBLIC_RENTFLOW_WEB_URL para associar o portal.</Text>}
+      </View>
+    </SafeAreaView>
+  );
+
+  if (!session) return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.header}><Text style={styles.brand}>RentFlow</Text><Text style={styles.kicker}>BUSINESS APP</Text></View>
+      <View style={styles.card}>
+        <Text style={styles.heading}>Entrar na sua operação</Text><Text style={styles.body}>Aceda com a conta RentFlow já registada.</Text>
+        <TextInput autoCapitalize="none" autoComplete="email" keyboardType="email-address" placeholder="Email" placeholderTextColor="#8290A0" style={styles.input} value={email} onChangeText={setEmail} />
+        <TextInput secureTextEntry autoComplete="password" placeholder="Palavra-passe" placeholderTextColor="#8290A0" style={styles.input} value={password} onChangeText={setPassword} />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Pressable accessibilityRole="button" disabled={busy || !email.trim() || !password} onPress={signIn} style={({ pressed }) => [styles.button, pressed && styles.pressed, (busy || !email.trim() || !password) && styles.disabled]}>
+          <Text style={styles.buttonText}>{busy ? "A autenticar…" : "Iniciar sessão"}</Text>
+        </Pressable>
+        <Text style={styles.note}>A autenticação usa Supabase Auth. A aplicação não contém chaves de serviço.</Text>
+      </View>
+    </SafeAreaView>
+  );
+
+  return (
+    <SafeAreaView style={styles.safe}><ScrollView contentContainerStyle={styles.content}>
+      <View style={styles.headerRow}><View><Text style={styles.brand}>RentFlow</Text><Text style={styles.kicker}>BUSINESS APP</Text></View><Pressable onPress={signOut} disabled={busy}><Text style={styles.link}>Terminar sessão</Text></Pressable></View>
+      <View style={styles.card}><Text style={styles.heading}>Os seus negócios</Text><Text style={styles.body}>{session.user.email ?? "Conta autenticada"}</Text>
+        {businesses.length === 0 ? <Text style={styles.note}>Não existem memberships activos associados a esta conta.</Text> : businesses.map(item => {
+          const business = Array.isArray(item.businesses) ? item.businesses[0] : item.businesses;
+          return <Pressable key={item.business_id} onPress={() => void selectBusiness(item)} style={[styles.business, selected?.business_id === item.business_id && styles.businessSelected]}>
+            <Text style={styles.businessName}>{business?.name ?? "Negócio RentFlow"}</Text><Text style={styles.small}>Função: {item.role}</Text>
+          </Pressable>;
+        })}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </View>
+      {selected ? <View style={styles.card}><Text style={styles.heading}>Resumo operacional</Text>
+        {busy && !counts ? <ActivityIndicator color="#C5A46D" /> : counts ? <View style={styles.stats}>
+          <View style={styles.stat}><Text style={styles.statValue}>{counts.vehicles}</Text><Text style={styles.statLabel}>Viaturas</Text></View>
+          <View style={styles.stat}><Text style={styles.statValue}>{counts.reservations}</Text><Text style={styles.statLabel}>Reservas</Text></View>
+          <View style={styles.stat}><Text style={styles.statValue}>{counts.contracts}</Text><Text style={styles.statLabel}>Contratos</Text></View>
+        </View> : null}
+        <Text style={styles.note}>Os dados são consultados com a sessão do utilizador e sujeitos às políticas RLS do negócio.</Text>
+      </View> : null}
+    </ScrollView></SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: "#F5F7FA" }, center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F5F7FA" },
+  content: { padding: 22, gap: 18 }, header: { paddingHorizontal: 24, paddingTop: 42, paddingBottom: 20 },
+  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: 24 },
+  brand: { color: "#142B45", fontSize: 29, fontWeight: "800", letterSpacing: -0.8 }, kicker: { color: "#A17E49", fontSize: 10, fontWeight: "800", letterSpacing: 2, marginTop: 3 },
+  card: { marginHorizontal: 20, padding: 22, borderRadius: 18, backgroundColor: "#FFFFFF", gap: 14, borderWidth: 1, borderColor: "#E4E9EF" },
+  heading: { color: "#142B45", fontSize: 23, fontWeight: "700" }, body: { color: "#5C6876", fontSize: 14, lineHeight: 21 },
+  input: { borderWidth: 1, borderColor: "#DCE3EA", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 13, color: "#142B45", backgroundColor: "#FFFFFF" },
+  button: { backgroundColor: "#142B45", padding: 15, borderRadius: 10, alignItems: "center" }, buttonText: { color: "#FFFFFF", fontWeight: "700" },
+  pressed: { opacity: 0.85 }, disabled: { opacity: 0.45 }, note: { color: "#788594", fontSize: 12, lineHeight: 18 }, small: { color: "#718093", fontSize: 12 },
+  error: { color: "#B42318", fontSize: 13 }, link: { color: "#8B6A3E", fontWeight: "700", fontSize: 12 },
+  business: { borderWidth: 1, borderColor: "#E2E8EF", borderRadius: 12, padding: 14, gap: 5 },
+  businessSelected: { borderColor: "#C5A46D", backgroundColor: "#FCFAF6" }, businessName: { color: "#142B45", fontWeight: "700", fontSize: 15 },
+  stats: { flexDirection: "row", gap: 10 }, stat: { flex: 1, backgroundColor: "#F5F7FA", borderRadius: 12, padding: 12, alignItems: "center" },
+  statValue: { color: "#142B45", fontSize: 24, fontWeight: "800" }, statLabel: { color: "#718093", fontSize: 11, marginTop: 4 },
+});
