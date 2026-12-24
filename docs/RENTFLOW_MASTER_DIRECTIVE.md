@@ -604,6 +604,52 @@ Deverá manter registos separados para:
 
 As interfaces não devem calcular ou alterar directamente os valores financeiros definitivos.
 
+
+## 8.4. Serviços externos, tracking e ecossistema de parceiros
+
+O RentFlow deverá suportar um ecossistema extensível de prestadores externos, sem acoplar os fluxos Core a um fornecedor específico. O âmbito inclui, progressivamente, telemática/GPS, seguros, assistência automóvel, oficinas, inspecções e serviços complementares.
+
+### Princípios de arquitectura
+- Criar um Partner Integration Hub no backend, com catálogo de parceiros, adaptadores versionados, credenciais protegidas, configuração por negócio/viatura, sincronização, webhooks, auditoria e monitorização de falhas.
+- Normalizar os dados externos em contratos internos estáveis. A troca de fornecedor não pode exigir reconstruir os módulos de frota, contratos ou aplicações.
+- O cliente móvel e Web nunca recebem credenciais de prestadores. A comunicação com parceiros é servidor-a-servidor.
+- Cada ligação deve identificar o negócio, proprietário/viatura, prestador, dispositivo/serviço, estado contratual, finalidade, consentimentos/autorização, validade e origem dos dados.
+- Isolar dados por negócio e aplicar controlo de acesso por papel, titularidade e finalidade. Localização é dado de elevado risco: acesso mínimo, rastreabilidade, retenção configurável e revogação.
+- Webhooks devem validar assinatura/origem, timestamp e idempotência; processamentos repetidos não podem duplicar eventos, cobranças ou comissões.
+- Guardar estado da última sincronização, qualidade/frescura dos dados, falhas, tentativas e possibilidade de suspender o conector sem apagar histórico.
+- Nenhuma integração deve ser anunciada como activa ou disponível sem credenciais, contrato, autorização e testes com o parceiro.
+
+### Tracking na aplicação RentFlow
+- O proprietário/locador poderá consultar, na sua aplicação RentFlow, a última posição conhecida, data/hora da última comunicação, estado do dispositivo e, conforme o plano, trajectos, quilometragem, geofencing e alertas.
+- A aplicação RentFlow consome a API normalizada do Hub; não necessita de abrir a aplicação do prestador para as funções suportadas pelo conector.
+- A localização não deve ser apresentada como tempo real quando o dispositivo ou parceiro não fornecer actualização em tempo real. A UI deve mostrar sempre a frescura/idade da posição e estados offline/sem sinal.
+- O acesso do locatário é separado e limitado ao que estiver previsto no contrato e legalmente permitido. Não se presume consentimento nem se permite vigilância indiscriminada.
+- A instalação, activação, manutenção física, conectividade e cobertura de rede continuam sob responsabilidade do prestador, salvo acordo escrito diferente.
+- Não se garante bloqueio remoto, imobilização ou comandos do veículo na primeira versão. Qualquer comando remoto exige avaliação de segurança, autorização expressa, desenho de contingência e aprovação específica do parceiro.
+
+### Seguros e ocorrências
+- Modelar apólices, seguradora, número, coberturas, vigência, comprovativos, estado de validação e histórico.
+- Relacionar participações/sinistros com viatura, contrato, incidente e evidências, mantendo o registo original e as actualizações auditáveis.
+- Distinguir documento carregado, informação declarada pelo utilizador e confirmação recebida directamente da seguradora. Só a última, por canal autorizado, pode ser apresentada como validação externa.
+- Não emitir, intermediar, aconselhar ou confirmar cobertura em nome de seguradora sem enquadramento contratual e regulatório aplicável.
+
+### Modelo comercial e receita
+- O catálogo de serviços deve apresentar parceiro, serviço, cobertura geográfica, preço/condições, instalação, periodicidade, elegibilidade e responsabilidades.
+- Cada oportunidade/ordem deve ter identificador, origem RentFlow, negócio, viatura, cliente, serviço, parceiro, estado, preço cotado, conversão, prova de activação e regra de comissão.
+- Suportar modelos comerciais configuráveis: comissão por lead qualificada, comissão por instalação/activação, percentagem ou valor fixo por subscrição, margem de revenda e licença premium de funcionalidades RentFlow.
+- O motor financeiro centralizado regista comissão prevista, comissão confirmada, montante devido, liquidação, reconciliação, reversão e disputa. Não calcular valores financeiros definitivos nas aplicações.
+- A comissão recorrente deve depender de estado confirmado pelo parceiro (subscrição activa/paga), com regra para cancelamentos, reembolsos, períodos gratuitos, impostos e atrasos.
+- O modelo inicial recomendado é descoberta e pedido dentro do RentFlow, com contratação/pagamento e instalação executados pelo parceiro; o RentFlow recebe comissão contratual por lead convertida ou serviço activado. A integração financeira em checkout RentFlow pode ser adicionada quando houver PSP autorizado, acordo de liquidação e validação jurídica/fiscal.
+- O RentFlow não deve custodiar fundos de terceiros nem prometer split settlement até confirmação formal de admissibilidade, titularidade de contas, responsabilidades fiscais e enquadramento regulatório.
+- Não inventar preços, percentagens de comissão ou disponibilidade. Estes são parâmetros de cada acordo comercial.
+
+### Sequência de implementação
+1. Fundação: catálogo de parceiros, adaptadores, credenciais, associações, estados, consentimentos e auditoria.
+2. Tracking read-only: dispositivo/viatura, última posição, frescura, histórico e alertas conforme capacidade da API.
+3. Comercialização: catálogo, pedidos, encaminhamento, tracking da conversão e ledger de comissões.
+4. Seguros: apólices, validade, comprovativos e ligações a incidentes/participações.
+5. Checkout e liquidação integrada apenas após aprovação jurídica, fiscal, contratual e do prestador de pagamentos.
+6. Testes integrados e aceitação transversal no M7.
 ---
 
 # 9. Roadmap de desenvolvimento e fecho incremental
