@@ -57,24 +57,30 @@ test("Customer App exposes native camera and gallery upload for each inspection"
  assert.match(config,/expo-image-picker/);
 });
 
-test("Business App exposes issued-contract inspection, checklist and evidence workflows",()=>{
+test("Business App consumes the authenticated shared Core API for all inspection workflows",()=>{
  const app=readFileSync(new URL("../apps/mobile/app/index.tsx",import.meta.url),"utf8");
- assert.match(app,/loadBusinessContracts/);
- assert.match(app,/selectContract/);
+ const client=readFileSync(new URL("../apps/mobile/lib/business-api.ts",import.meta.url),"utf8");
+ const businesses=readFileSync(new URL("../app/api/core/businesses/route.ts",import.meta.url),"utf8");
+ const inspections=readFileSync(new URL("../app/api/core/contracts/[id]/inspections/route.ts",import.meta.url),"utf8");
+ const evidence=readFileSync(new URL("../app/api/core/inspections/[id]/evidence/route.ts",import.meta.url),"utf8");
+ const evidenceGet=readFileSync(new URL("../app/api/core/inspections/[id]/evidence/[evidenceId]/route.ts",import.meta.url),"utf8");
+ const finalize=readFileSync(new URL("../app/api/core/inspections/[id]/finalize/route.ts",import.meta.url),"utf8");
  assert.match(app,/businessApiRequest/);
  assert.match(app,/\/api\/core\/businesses/);
  assert.match(app,/\/api\/core\/dashboard/);
  assert.match(app,/\/api\/core\/contracts/);
  assert.match(app,/\/api\/core\/inspections/);
- assert.match(app,/inspectionChecklist/);
- assert.match(app,/uploadBusinessEvidence/);
- assert.match(app,/openBusinessEvidence\(inspectionId: string, evidenceId: string\)/);
- assert.match(app,/finalizeBusinessReview/);
- assert.match(app,/Authorization: `Bearer \\${options.accessToken}`/);
+ assert.match(app,/openBusinessEvidence\(item\.id, ev\.id\)/);
+ assert.match(app,/form\.append\("file"/);
+ assert.match(client,/Authorization: `Bearer \\${options.accessToken}`/);
+ assert.match(client,/x-rentflow-business-id/);
+ for(const source of [businesses,inspections,evidence,evidenceGet,finalize]) assert.match(source,/createApiContext\(/);
+ assert.match(inspections,/record_rental_vehicle_inspection/);
+ assert.match(evidence,/register_rental_inspection_evidence/);
+ assert.match(evidenceGet,/createSignedUrl/);
+ assert.match(finalize,/finalize_rental_inspection_review/);
  assert.match(app,/Concluir revisão/);
  assert.match(app,/Prazo de resposta: 48 horas/);
- assert.match(app,/form.append\("file"/);
- assert.match(app,/\/api\/core\/inspections\/\$\{inspectionId\}\/evidence/);
  assert.match(app,/Registar entrega|Entrega/);
  assert.match(app,/Registar devolução|Devolução/);
 });
