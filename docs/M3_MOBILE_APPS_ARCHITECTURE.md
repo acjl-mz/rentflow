@@ -79,3 +79,6 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 - Sessões reais e testes ponta a ponta ficam centralizados no M7.
 
 **Nota:** a escolha Expo permite partilhar a base de código entre Android e iOS. Não se declara qualquer app móvel entregue até haver builds instaláveis e testes de dispositivo aprovados.
+
+
+**Regra de integração:** as operações de alteração de reserva e extensões devem manter o mesmo contrato de autenticação Bearer e contexto de negócio da Core API, com testes de contrato por endpoint. Nenhuma interface móvel deve recorrer a cookies da sessão Web ou contornar a autorização do servidor.
