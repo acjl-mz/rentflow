@@ -48,18 +48,18 @@ const sharedApiFiles = [
 
 test("M3.1 API enforces authenticated active-tenant context for Web and Bearer clients", () => {
   for (const source of [contractsApi, issueApi, templateApi, templatePublishApi, ...sharedApiFiles]) {
-    assert.match(source,/createApiContext\\(request\\)/);
-    assert.doesNotMatch(source,/getActiveBusiness\\(\\)|createClient\\(\\)/);
+    assert.match(source,/createApiContext\(request\)/);
+    assert.doesNotMatch(source,/getActiveBusiness\(\)|createClient\(\)/);
   }
-  assert.match(apiContext,/supabase\\.auth\\.getUser\\(bearer\\)/);
+  assert.match(apiContext,/supabase\.auth\.getUser\(bearer\)/);
   assert.match(apiContext,/business_memberships/);
   assert.match(apiContext,/eq\\("user_id", user\\.id\\)/);
-  assert.match(apiContext,/eq\\("status", "active"\\)/);
+  assert.match(apiContext,/eq\("status", "active"\)/);
   assert.match(apiContext,/x-rentflow-business-id/);
   assert.match(apiContext,/Bearer/);
-  for (const source of mobileCoreApiFiles) assert.match(source,/createApiContext\\(request\\)/);
+  for (const source of mobileCoreApiFiles) assert.match(source,/createApiContext\(request\)/);
   assert.match(contractsApi,/isUuid\\(value\\.reservation_id\\)/);
-  assert.match(issueApi,/isUuid\\(id\\)/);
+  assert.match(issueApi,/isUuid\(id\)/);
   assert.match(issueApi,/eq\\("business_id", business\\.id\\)/);
 });
 test("M3.1 UI separates draft creation and document issuance from legal acceptance", () => {
@@ -75,7 +75,7 @@ test("M3.2 templates are tenant-scoped with immutable published revisions", () =
   assert.match(templateMigration,/private\.has_business_role\(v_template\.business_id/);
 });
 test("M3.2 template APIs validate content and scope every record to active business", () => {
-  assert.match(templateApi,/getActiveBusiness\(\)/);
+  assert.match(templateApi,/createApiContext\(request\)/);
   assert.match(templateApi,/create_rental_contract_template/);
   assert.match(templatePublishApi,/publish_rental_contract_template/);
   assert.match(templatePublishApi,/eq\("business_id", business\.id\)/);
