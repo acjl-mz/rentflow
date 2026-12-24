@@ -6,11 +6,13 @@ type Vehicle = { id: string; registration_number: string; make: string; model: s
 type Reservation = { id: string; start_at: string; end_at: string; status: string; total_amount: number | null; currency_code: string; vehicles?: { registration_number: string; make: string; model: string } | null; customers?: { full_name: string } | null };
 type ContractTemplate = { id: string; name: string; status: string; current_version: number; rental_contract_template_versions?: { id: string; version_number: number; title: string; published_at: string | null }[] };
 type Incident = { id: string; contract_id: string; inspection_id: string | null; category: string; severity: string; title: string; description: string; status: string; resolution: string | null; occurred_at: string };
+type BusinessContract = { id: string; contract_number: string; status: string };
 
 export function BusinessOperations({ businessId, accessToken, onError, onContractCreated }: { businessId: string; accessToken: string; onError: (message: string) => void; onContractCreated: () => Promise<void> }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [templates, setTemplates] = useState<ContractTemplate[]>([]);
+  const [contracts, setContracts] = useState<BusinessContract[]>([]);
   const [templateByReservation, setTemplateByReservation] = useState<Record<string,string>>({});
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [incidentForm, setIncidentForm] = useState({ contract_id: "", inspection_id: "", category: "damage", severity: "medium", title: "", description: "" });
@@ -18,16 +20,18 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
-      const [fleet, bookings, templatePayload, incidentPayload] = await Promise.all([
+      const [fleet, bookings, templatePayload, incidentPayload, contractPayload] = await Promise.all([
         businessApiRequest<{ vehicles: Vehicle[] }>("/api/core/vehicles", { accessToken, businessId }),
         businessApiRequest<{ reservations: Reservation[] }>("/api/core/reservations", { accessToken, businessId }),
         businessApiRequest<{ templates: ContractTemplate[] }>("/api/core/contract-templates", { accessToken, businessId }),
         businessApiRequest<{ incidents: Incident[] }>("/api/core/incidents", { accessToken, businessId }),
+        businessApiRequest<{ contracts: BusinessContract[] }>("/api/core/contracts", { accessToken, businessId }),
       ]);
       setVehicles(fleet.vehicles ?? []);
       setReservations(bookings.reservations ?? []);
       setTemplates(templatePayload.templates ?? []);
       setIncidents(incidentPayload.incidents ?? []);
+      setContracts(contractPayload.contracts ?? []);
     } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível carregar frota e reservas."); }
   }, [accessToken, businessId, onError]);
   useEffect(() => { void load(); }, [load]);
@@ -123,8 +127,9 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
     <Pressable disabled={busy} onPress={()=>void createVehicle()} style={styles.button}><Text style={styles.buttonText}>{busy ? "A guardar…" : "Registar viatura"}</Text></Pressable>
     <Text style={styles.section}>Ocorrências ({incidents.length})</Text>
     <Text style={styles.muted}>Registe danos, acidentes, atrasos, avarias e outras situações associadas ao contrato.</Text>
-    <TextInput placeholder="ID do contrato" style={styles.input} value={incidentForm.contract_id} onChangeText={v=>setIncidentForm(s=>({...s,contract_id:v}))}/>
-    <TextInput placeholder="ID da inspecção (opcional)" style={styles.input} value={incidentForm.inspection_id} onChangeText={v=>setIncidentForm(s=>({...s,inspection_id:v}))}/>
+    <Text style={styles.muted}>Contrato associado</Text>
+    {contracts.filter(c => c.status === "issued").length === 0 ? <Text style={styles.muted}>Não existem contratos emitidos para associar.</Text> : contracts.filter(c => c.status === "issued").map(c => <Pressable key={c.id} onPress={()=>setIncidentForm(s=>({...s,contract_id:c.id,inspection_id:""}))} style={[styles.action,incidentForm.contract_id===c.id&&styles.selectedAction]}><Text style={styles.actionText}>{incidentForm.contract_id===c.id ? "✓ " : ""}{c.contract_number}</Text></Pressable>)}
+    <Text style={styles.muted}>A ocorrência ficará associada ao contrato seleccionado. A associação a uma inspecção específica poderá ser feita no detalhe do registo.</Text>
     <View style={styles.row}>{[["damage","Dano"],["accident","Acidente"],["theft","Furto"],["late_return","Atraso"],["mechanical","Avaria"],["other","Outro"]].map(([value,label])=><Pressable key={value} onPress={()=>setIncidentForm(s=>({...s,category:value}))} style={[styles.action,incidentForm.category===value&&styles.selectedAction]}><Text style={styles.actionText}>{label}</Text></Pressable>)}</View>
     <View style={styles.row}>{[["low","Baixa"],["medium","Média"],["high","Alta"],["critical","Crítica"]].map(([value,label])=><Pressable key={value} onPress={()=>setIncidentForm(s=>({...s,severity:value}))} style={[styles.action,incidentForm.severity===value&&styles.selectedAction]}><Text style={styles.actionText}>{label}</Text></Pressable>)}</View>
     <TextInput placeholder="Título da ocorrência" style={styles.input} value={incidentForm.title} onChangeText={v=>setIncidentForm(s=>({...s,title:v}))}/>
