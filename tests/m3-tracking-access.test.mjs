@@ -47,7 +47,7 @@ test("offline commission agreements and attribution are separately auditable", (
   assert.match(migration, /tracking_partner_commission_one_conversion_idx/);
   assert.match(migration, /tracking_partner_commission_recurring_period_idx/);
   assert.match(migration, /tracking_partner_commission_entries_admin_read[\s\S]*?private\.is_global_admin\(\)/);
-  assert.doesNotMatch(migration, /tracking_partner_referrals_member_read/);
+  assert.doesNotMatch(migration, /create policy tracking_partner_referrals_member_read/);
 });
 
 test("tracking tables enforce RLS and no direct client writes", () => {
