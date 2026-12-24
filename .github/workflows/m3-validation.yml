@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/m7-super-admin-and-business-web
+      - feat/tracking-in-app-access-foundation
   pull_request:
     branches:
       - main
