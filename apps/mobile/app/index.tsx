@@ -30,6 +30,7 @@ export default function HomeScreen() {
   const [inspectionOdometer, setInspectionOdometer] = useState("");
   const [inspectionFuel, setInspectionFuel] = useState("100");
   const [inspectionNotes, setInspectionNotes] = useState("");
+  const [inspectionResolution, setInspectionResolution] = useState("");
   const [inspectionChecklist, setInspectionChecklist] = useState<Record<string, boolean>>({ exterior: false, interior: false, tires: false, lights: false, documents: false });
   const [customerToken, setCustomerToken] = useState(""); const [customerPortal, setCustomerPortal] = useState<CustomerPortal | null>(null); const [customerError, setCustomerError] = useState(""); const [reviewReason, setReviewReason] = useState<Record<string, string>>({}); const [customerBusy, setCustomerBusy] = useState(false);
 
@@ -157,6 +158,28 @@ export default function HomeScreen() {
     if (saveError) setError(saveError.message.includes("duplicate") ? "Este contrato já tem um registo deste tipo." : "Não foi possível registar a inspecção.");
     else {
       setInspectionOdometer(""); setInspectionNotes("");
+      await selectContract(selectedContract);
+    }
+    setBusy(false);
+  }
+
+  async function finalizeBusinessReview(inspectionId: string) {
+    if (!selectedContract || !inspectionOdometer.trim() || !/^\\d+$/.test(inspectionOdometer) || !/^\\d+$/.test(inspectionFuel) || inspectionResolution.trim().length < 5) {
+      setError("Indique quilometragem, combustível e resolução válida."); return;
+    }
+    setBusy(true); setError("");
+    const { data, error: finalizeError } = await supabase.rpc("finalize_rental_inspection_review", {
+      p_inspection_id: inspectionId,
+      p_odometer: Number(inspectionOdometer),
+      p_fuel: Number(inspectionFuel),
+      p_checklist: inspectionChecklist,
+      p_notes: inspectionNotes.trim() || null,
+      p_resolution: inspectionResolution.trim(),
+    });
+    if (finalizeError || !data) setError(finalizeError ? "Não foi possível concluir a revisão." : "O prazo de 48 horas terminou. O registo original foi preservado.");
+    else {
+      setInspectionResolution("");
+      setInspectionNotes("");
       await selectContract(selectedContract);
     }
     setBusy(false);
@@ -361,6 +384,14 @@ export default function HomeScreen() {
           <Text style={styles.body}>{item.odometer_km.toLocaleString("pt-MZ")} km · {item.fuel_percent}% combustível</Text>
           <Text style={styles.small}>{new Date(item.recorded_at).toLocaleString("pt-MZ")}</Text>
           {item.notes ? <Text style={styles.note}>{item.notes}</Text> : null}
+          {item.status === "review_requested" ? <View style={styles.business}>
+            <Text style={styles.businessName}>Revisão solicitada pelo locatário</Text>
+            <Text style={styles.note}>Prazo de resposta: 48 horas a partir do pedido. A resolução será guardada como revisão separada.</Text>
+            <TextInput keyboardType="number-pad" placeholder="Quilometragem final (km)" placeholderTextColor="#8290A0" style={styles.input} value={inspectionOdometer} onChangeText={setInspectionOdometer} />
+            <TextInput keyboardType="number-pad" placeholder="Combustível final (%)" placeholderTextColor="#8290A0" style={styles.input} value={inspectionFuel} onChangeText={setInspectionFuel} />
+            <TextInput multiline placeholder="Resolução e justificação (mínimo 5 caracteres)" placeholderTextColor="#8290A0" style={[styles.input, { minHeight: 76, textAlignVertical: "top" }]} value={inspectionResolution} onChangeText={setInspectionResolution} />
+            <Pressable disabled={busy || inspectionResolution.trim().length < 5} onPress={() => void finalizeBusinessReview(item.id)} style={[styles.button, (busy || inspectionResolution.trim().length < 5) && styles.disabled]}><Text style={styles.buttonText}>Concluir revisão</Text></Pressable>
+          </View> : item.status === "review_expired" ? <Text style={styles.note}>Prazo de revisão expirado. O registo original mantém-se preservado.</Text> : null}
           {item.rental_inspection_evidence?.map(ev => <Pressable key={ev.id} onPress={() => void openBusinessEvidence(ev.storage_path)}><Text style={styles.link}>{ev.caption ?? "Abrir evidência"}</Text></Pressable>)}
           <View style={styles.uploadActions}>
             <Pressable disabled={uploadingInspection !== null} onPress={() => void uploadBusinessEvidence(item.id, "camera")} style={styles.uploadButton}><Text style={styles.uploadButtonText}>{uploadingInspection === item.id ? "A enviar…" : "Fotografar"}</Text></Pressable>
