@@ -24,7 +24,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     p_contract_id: id, p_token_hash: tokenHash, p_expires_at: expiresAt,
   });
   if (createError || !data) return NextResponse.json({ error: "Não foi possível criar o acesso do locatário." }, { status: 422 });
-  const origin = new URL(_request.url).origin;
+  const origin = new URL(request.url).origin;
   return NextResponse.json({ url: origin + "/rental/" + token, expires_at: expiresAt }, { status: 201 });
 }
 
