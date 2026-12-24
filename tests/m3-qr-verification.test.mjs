@@ -29,7 +29,8 @@ test("QR RPC wrappers use a fixed empty search path and enforce tenant roles", (
 });
 
 test("QR issue and revoke are authenticated and use manager-level permission checks", () => {
-  assert.match(issueRoute, /supabase\.auth\.getUser\(\)/);
+  assert.match(issueRoute, /createApiContext\(request\)/);
+  assert.doesNotMatch(issueRoute, /getActiveBusiness\(\)|createClient\(\)/);
   assert.equal((issueRoute.match(/canManageContracts/g) || []).length, 2);
   assert.ok(issueRoute.includes("issue_rental_contract_certificate"));
   assert.ok(issueRoute.includes("revoke_rental_contract_certificate"));

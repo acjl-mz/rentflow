@@ -5,14 +5,22 @@ import { ContractVerificationQr } from "@/components/rental/contract-verificatio
 
 type Contract = { id:string; contract_number:string; status:string };
 type Evidence = { id:string; caption:string|null; media_type:string; uploaded_at:string };
-type Review = { id:string; reason:string; deadline_at:string; status:string };
-type Inspection = { id:string; inspection_type:"handover"|"return"; status:string; odometer_km:number; fuel_percent:number; checklist:Record<string,unknown>; notes:string|null; recorded_at:string; rental_inspection_evidence?:Evidence[]; rental_inspection_reviews?:Review[] };
+type Review = { id:string; reason:string; deadline_at:string; status:string; requested_at?:string; resolution?:string|null; resolved_at?:string|null };
+type Revision = { id:string; revision_number:number; odometer_km:number; fuel_percent:number; checklist:Record<string,unknown>; notes:string|null; revision_reason:string; changed_at:string };
+type Inspection = { id:string; inspection_type:"handover"|"return"; status:string; odometer_km:number; fuel_percent:number; checklist:Record<string,unknown>; notes:string|null; recorded_at:string; rental_inspection_evidence?:Evidence[]; rental_inspection_reviews?:Review[]; rental_inspection_revisions?:Revision[] };
+type Protection = { id:string; required:boolean; amount:number|null; currency_code:string; terms:string|null; customer_acknowledged_at:string|null; disposition:"not_applicable"|"pending"|"returned"|"applied"|"retained"|"disputed"; disposition_amount:number|null; disposition_note:string|null; updated_at:string };
+type Incident = { id:string; contract_id:string; inspection_id:string|null; category:"damage"|"accident"|"theft"|"late_return"|"traffic_fine"|"mechanical"|"documentation"|"other"; severity:"low"|"medium"|"high"|"critical"; status:string; title:string; description:string; occurred_at:string; resolution:string|null; resolved_at:string|null };
 const dateFormat = new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium",timeStyle:"short"});
+const incidentCategoryLabels:Record<Incident["category"],string>={damage:"Danos",accident:"Acidente",theft:"Furto",late_return:"Atraso na devolução",traffic_fine:"Multa de trânsito",mechanical:"Avaria mecânica",documentation:"Documentação",other:"Outra"};
+const incidentSeverityLabels:Record<Incident["severity"],string>={low:"Baixa",medium:"Média",high:"Alta",critical:"Crítica"};
+const protectionDispositionLabels:Record<Protection["disposition"],string>={not_applicable:"Não aplicável",pending:"Pendente",returned:"Devolvida",applied:"Aplicada",retained:"Retida",disputed:"Contestada"};
 
 export function ContractOperationsManager(){
  const [contracts,setContracts]=useState<Contract[]>([]);
  const [selected,setSelected]=useState("");
  const [inspections,setInspections]=useState<Inspection[]>([]);
+ const [protection,setProtection]=useState<Protection|null>(null);
+ const [incidents,setIncidents]=useState<Incident[]>([]);
  const [type,setType]=useState<"handover"|"return">("handover");
  const [odometer,setOdometer]=useState("");
  const [fuel,setFuel]=useState("100");
@@ -30,8 +38,12 @@ export function ContractOperationsManager(){
  const [protectionRequired,setProtectionRequired]=useState(false);
  const [protectionAmount,setProtectionAmount]=useState("");
  const [protectionTerms,setProtectionTerms]=useState("");
+ const [incidentInspectionId,setIncidentInspectionId]=useState("");
+ const [incidentCategory,setIncidentCategory]=useState<Incident["category"]>("other");
+ const [incidentSeverity,setIncidentSeverity]=useState<Incident["severity"]>("medium");
  const [incidentTitle,setIncidentTitle]=useState("");
  const [incidentDescription,setIncidentDescription]=useState("");
+ const [incidentResolution,setIncidentResolution]=useState<Record<string,string>>({});
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
  const [error,setError]=useState(""),[notice,setNotice]=useState("");
  const request=async(url:string,init?:RequestInit)=>{
@@ -47,8 +59,20 @@ export function ContractOperationsManager(){
    const rows=(p.contracts??[]) as Contract[];setContracts(rows);
    const active=selected&&rows.some(c=>c.id===selected)?selected:(rows.find(c=>c.status==="issued")?.id??"");
    setSelected(active);
-   if(active){const result=await request("/api/core/contracts/"+active+"/inspections");setInspections(result.inspections??[]);}
-   else setInspections([]);
+   if(active){
+    const [inspectionResult,protectionResult,incidentResult]=await Promise.all([
+     request("/api/core/contracts/"+active+"/inspections"),
+     request("/api/core/contracts/"+active+"/protection"),
+     request("/api/core/incidents?contract_id="+encodeURIComponent(active))
+    ]);
+    setInspections(inspectionResult.inspections??[]);
+    const savedProtection=(protectionResult.protection??null) as Protection|null;
+    setProtection(savedProtection);
+    setProtectionRequired(savedProtection?.required??false);
+    setProtectionAmount(savedProtection?.amount===null||savedProtection?.amount===undefined?"":String(savedProtection.amount));
+    setProtectionTerms(savedProtection?.terms??"");
+    setIncidents((incidentResult.incidents??[]) as Incident[]);
+   } else {setInspections([]);setProtection(null);setIncidents([]);}
   }catch(e){setError(e instanceof Error?e.message:"Falha ao carregar operações.");}
   finally{setLoading(false);}
  },[selected]);
@@ -80,11 +104,14 @@ export function ContractOperationsManager(){
  }
  async function saveProtection(){
   if(!selected)return;
-  await run(async()=>{await request("/api/core/contracts/"+selected+"/protection",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({required:protectionRequired,amount:protectionRequired?Number(protectionAmount):null,terms:protectionTerms})});setNotice("Condições de garantia guardadas. O RentFlow não movimenta fundos.");});
+  await run(async()=>{await request("/api/core/contracts/"+selected+"/protection",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({required:protectionRequired,amount:protectionRequired?Number(protectionAmount):null,terms:protectionTerms})});setNotice("Condições de garantia guardadas. O RentFlow não movimenta fundos.");await load();});
+ }
+ async function updateIncident(id:string,status:"open"|"under_review"|"resolved"|"closed"){
+  await run(async()=>{await request("/api/core/incidents/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status,resolution:incidentResolution[id]??""})});setIncidentResolution(v=>({...v,[id]:""}));setNotice(status==="resolved"?"Ocorrência marcada como resolvida.":status==="closed"?"Ocorrência encerrada.":status==="under_review"?"Ocorrência colocada em análise.":"Ocorrência reaberta.");await load();});
  }
  async function createIncident(){
   if(!selected)return;
-  await run(async()=>{await request("/api/core/incidents",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract_id:selected,category:"other",severity:"medium",title:incidentTitle,description:incidentDescription,occurred_at:new Date().toISOString()})});setIncidentTitle("");setIncidentDescription("");setNotice("Ocorrência registada.");});
+  await run(async()=>{await request("/api/core/incidents",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract_id:selected,inspection_id:incidentInspectionId||null,category:incidentCategory,severity:incidentSeverity,title:incidentTitle.trim(),description:incidentDescription.trim(),occurred_at:new Date().toISOString()})});setIncidentTitle("");setIncidentDescription("");setIncidentInspectionId("");setNotice("Ocorrência registada e associada ao histórico do contrato.");await load();});
  }
  return <section className="contract-workspace">
   <article className="workspace-card">
@@ -113,6 +140,9 @@ export function ContractOperationsManager(){
     <b>{item.inspection_type==="handover"?"Entrega":"Devolução"} · {dateFormat.format(new Date(item.recorded_at))}</b>
     <p>Estado: {item.status} · {item.odometer_km.toLocaleString("pt-MZ")} km · Combustível {item.fuel_percent}%</p>
     {item.notes&&<p>{item.notes}</p>}
+    <div><b>Checklist registada</b><ul>{Object.entries(item.checklist??{}).map(([label,value])=><li key={label}>{label}: {String(value)}</li>)}</ul></div>
+    {(item.rental_inspection_revisions??[]).length>0&&<details><summary>Histórico de alterações ({item.rental_inspection_revisions?.length})</summary>{(item.rental_inspection_revisions??[]).slice().sort((a,b)=>a.revision_number-b.revision_number).map(revision=><div key={revision.id} className="workspace-card" style={{marginTop:8}}><b>Versão {revision.revision_number} · {dateFormat.format(new Date(revision.changed_at))}</b><p>{revision.odometer_km.toLocaleString("pt-MZ")} km · Combustível {revision.fuel_percent}%</p><p>Justificação: {revision.revision_reason}</p>{revision.notes&&<p>{revision.notes}</p>}<ul>{Object.entries(revision.checklist??{}).map(([label,value])=><li key={label}>{label}: {String(value)}</li>)}</ul></div>)}</details>}
+    {(item.rental_inspection_reviews??[]).map(review=><p key={review.id}>Pedido de revisão · {review.status} · Prazo: {dateFormat.format(new Date(review.deadline_at))}{review.resolution?" · Resolução: "+review.resolution:""}</p>)}
     {(item.rental_inspection_evidence??[]).map(ev=><p key={ev.id}><button className="text-button" onClick={()=>void run(async()=>{const p=await request("/api/core/inspections/"+item.id+"/evidence/"+ev.id);window.open(p.url,"_blank","noopener,noreferrer");})}>Abrir evidência · {ev.caption??ev.media_type}</button></p>)}
     <div className="template-publish-grid"><label>Adicionar evidência<input type="file" accept="image/jpeg,image/png,application/pdf" onChange={e=>setFile(e.target.files?.[0]??null)}/></label><label>Legenda<input value={caption} onChange={e=>setCaption(e.target.value)} maxLength={500}/></label><button className="secondary-button" disabled={busy||!file} onClick={()=>void upload(item.id)}>Enviar evidência</button></div>
     {(item.rental_inspection_reviews??[]).filter(r=>r.status==="open").map(review=><div key={review.id}><p><b>Pedido de revisão:</b> {review.reason}</p><p>Prazo: {dateFormat.format(new Date(review.deadline_at))}</p><label>Quilometragem final (km)<input type="number" min="0" value={revisionOdometer[item.id]??String(item.odometer_km)} onChange={e=>setRevisionOdometer(v=>({...v,[item.id]:e.target.value}))}/></label>
@@ -124,14 +154,33 @@ export function ContractOperationsManager(){
   </article>}
   {selected&&<article className="workspace-card">
    <span className="workspace-card-kicker">PROTECÇÃO E OCORRÊNCIAS</span><h2>Garantia opcional</h2>
+   {protection?<p>Configuração actual: {protection.required?"Obrigatória":"Não exigida"}{protection.amount!==null? " · "+Number(protection.amount).toLocaleString("pt-MZ")+" "+protection.currency_code:""} · Estado: {protectionDispositionLabels[protection.disposition]}</p>:<p>Ainda não foi configurada uma garantia para este contrato.</p>}
+   {protection?.customer_acknowledged_at&&<p>Reconhecimento registado em {dateFormat.format(new Date(protection.customer_acknowledged_at))}.</p>}
+   {protection?.disposition_note&&<p>Nota de liquidação: {protection.disposition_note}</p>}
    <label><input type="checkbox" checked={protectionRequired} onChange={e=>setProtectionRequired(e.target.checked)}/> Exigir garantia/caução neste contrato</label>
    {protectionRequired&&<label>Valor (MZN)<input type="number" min="0" step="0.01" value={protectionAmount} onChange={e=>setProtectionAmount(e.target.value)}/></label>}
    <label>Condições informativas<textarea rows={3} maxLength={5000} value={protectionTerms} onChange={e=>setProtectionTerms(e.target.value)}/></label>
    <button className="secondary-button" disabled={busy||(protectionRequired&&(!protectionAmount||Number(protectionAmount)<0))} onClick={()=>void saveProtection()}>Guardar garantia</button>
    <hr/><h3>Registar ocorrência</h3>
+   <label>Associar a registo de entrega/devolução (opcional)<select value={incidentInspectionId} onChange={e=>setIncidentInspectionId(e.target.value)}><option value="">Sem associação</option>{inspections.map(i=><option key={i.id} value={i.id}>{i.inspection_type==="handover"?"Entrega":"Devolução"} · {dateFormat.format(new Date(i.recorded_at))}</option>)}</select></label>
+   <label>Categoria<select value={incidentCategory} onChange={e=>setIncidentCategory(e.target.value as Incident["category"])}><option value="damage">Danos</option><option value="accident">Acidente</option><option value="theft">Furto</option><option value="late_return">Atraso na devolução</option><option value="traffic_fine">Multa de trânsito</option><option value="mechanical">Avaria mecânica</option><option value="documentation">Documentação</option><option value="other">Outra</option></select></label>
+   <label>Gravidade<select value={incidentSeverity} onChange={e=>setIncidentSeverity(e.target.value as Incident["severity"])}><option value="low">Baixa</option><option value="medium">Média</option><option value="high">Alta</option><option value="critical">Crítica</option></select></label>
    <label>Título<input value={incidentTitle} onChange={e=>setIncidentTitle(e.target.value)} maxLength={180}/></label>
    <label>Descrição<textarea value={incidentDescription} onChange={e=>setIncidentDescription(e.target.value)} maxLength={5000}/></label>
    <button className="secondary-button" disabled={busy||incidentTitle.trim().length<3||incidentDescription.trim().length<5} onClick={()=>void createIncident()}>Registar ocorrência</button>
+   <h3>Histórico de ocorrências</h3>
+   {incidents.length===0?<p>Não existem ocorrências registadas neste contrato.</p>:incidents.map(item=><div key={item.id} className="workspace-card" style={{marginTop:10}}>
+    <b>{item.title}</b><p>{dateFormat.format(new Date(item.occurred_at))} · {incidentCategoryLabels[item.category]} · Gravidade {incidentSeverityLabels[item.severity]} · Estado {item.status}</p>
+    <p>{item.description}</p>{item.resolution&&<p>Resolução: {item.resolution}</p>}
+    {item.status!=="closed"&&<div className="template-publish-grid">
+     <label>Nota de resolução / acompanhamento<textarea rows={2} maxLength={5000} value={incidentResolution[item.id]??""} onChange={e=>setIncidentResolution(v=>({...v,[item.id]:e.target.value}))} placeholder="Descreva a acção tomada ou o estado da ocorrência."/></label>
+     {item.status==="open"&&<button className="secondary-button" disabled={busy} onClick={()=>void updateIncident(item.id,"under_review")}>Colocar em análise</button>}
+     {item.status==="under_review"&&<button className="secondary-button" disabled={busy} onClick={()=>void updateIncident(item.id,"open")}>Reabrir análise</button>}
+     {(item.status==="open"||item.status==="under_review")&&<button className="auth-submit" disabled={busy||(incidentResolution[item.id]??"").trim().length<5} onClick={()=>void updateIncident(item.id,"resolved")}>Marcar como resolvida</button>}
+     {item.status==="resolved"&&<button className="secondary-button" disabled={busy} onClick={()=>void updateIncident(item.id,"under_review")}>Reabrir ocorrência</button>}
+     {item.status==="resolved"&&<button className="secondary-button" disabled={busy||(incidentResolution[item.id]??"").trim().length<5} onClick={()=>void updateIncident(item.id,"closed")}>Encerrar definitivamente</button>}
+    </div>}
+   </div>)}
   </article>}
  </section>;
 }

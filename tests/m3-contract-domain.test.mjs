@@ -9,11 +9,13 @@ const issueApi = read("../app/api/core/contracts/[id]/issue/route.ts");
 const templateApi = read("../app/api/core/contract-templates/route.ts");
 const templatePublishApi = read("../app/api/core/contract-templates/[id]/publish/route.ts");
 const apiContext = read("../lib/auth/api-context.ts");
+const profileApi = read("../app/api/core/profile/route.ts");
 const mobileCoreApiFiles = [
   "../app/api/core/dashboard/route.ts",
   "../app/api/core/vehicles/route.ts",
   "../app/api/core/reservations/route.ts",
   "../app/api/core/contracts/route.ts",
+  "../app/api/core/profile/route.ts",
 ].map(read);
 const manager = read("../components/workspace/contract-manager.tsx");
 const templateManager = read("../components/workspace/contract-template-manager.tsx");
@@ -37,10 +39,20 @@ test("M3.1 issued versions are immutable to direct authenticated writes", () => 
   assert.match(contractMigration,/grant select on public\.rental_contracts, public\.rental_contract_versions to authenticated/i);
   assert.match(contractMigration,/revoke all privileges on table public\.rental_contracts, public\.rental_contract_versions from public,anon,authenticated/i);
 });
-test("M3.1 API enforces authenticated active-tenant context", () => {
-  assert.match(contractsApi,/createApiContext\(request\)/);
-  assert.match(issueApi,/supabase\.auth\.getUser\(\)/);
-  assert.match(issueApi,/getActiveBusiness\(\)/);
+const sharedApiFiles = [
+  "../app/api/core/contracts/[id]/protection/route.ts",
+  "../app/api/core/contracts/[id]/verification/route.ts",
+  "../app/api/core/contracts/[id]/access-link/route.ts",
+  "../app/api/core/customers/route.ts",
+  "../app/api/core/incidents/route.ts",
+  "../app/api/core/vehicles/documents/route.ts",
+].map(read);
+
+test("M3.1 API enforces authenticated active-tenant context for Web and Bearer clients", () => {
+  for (const source of [contractsApi, issueApi, templateApi, templatePublishApi, profileApi, ...sharedApiFiles]) {
+    assert.match(source,/createApiContext\(request\)/);
+    assert.doesNotMatch(source,/getActiveBusiness\(\)|createClient\(\)/);
+  }
   assert.match(apiContext,/supabase\.auth\.getUser\(bearer\)/);
   assert.match(apiContext,/business_memberships/);
   assert.match(apiContext,/eq\("user_id", user\.id\)/);
@@ -65,7 +77,7 @@ test("M3.2 templates are tenant-scoped with immutable published revisions", () =
   assert.match(templateMigration,/private\.has_business_role\(v_template\.business_id/);
 });
 test("M3.2 template APIs validate content and scope every record to active business", () => {
-  assert.match(templateApi,/getActiveBusiness\(\)/);
+  assert.match(templateApi,/createApiContext\(request\)/);
   assert.match(templateApi,/create_rental_contract_template/);
   assert.match(templatePublishApi,/publish_rental_contract_template/);
   assert.match(templatePublishApi,/eq\("business_id", business\.id\)/);
