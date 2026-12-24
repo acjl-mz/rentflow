@@ -56,3 +56,17 @@ test("Customer App exposes native camera and gallery upload for each inspection"
  assert.match(app,/Escolher fotografia/);
  assert.match(config,/expo-image-picker/);
 });
+
+test("Business App exposes issued-contract inspection, checklist and evidence workflows",()=>{
+ const app=readFileSync(new URL("../apps/mobile/app/index.tsx",import.meta.url),"utf8");
+ assert.match(app,/loadBusinessContracts/);
+ assert.match(app,/selectContract/);
+ assert.match(app,/record_rental_vehicle_inspection/);
+ assert.match(app,/p_type: kind/);
+ assert.match(app,/inspectionChecklist/);
+ assert.match(app,/register_rental_inspection_evidence/);
+ assert.match(app,/uploadBusinessEvidence/);
+ assert.match(app,/createSignedUrl/);
+ assert.match(app,/Registar entrega|Entrega/);
+ assert.match(app,/Registar devolução|Devolução/);
+});
