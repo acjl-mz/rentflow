@@ -7,12 +7,16 @@ type Contract = { id:string; contract_number:string; status:string };
 type Evidence = { id:string; caption:string|null; media_type:string; uploaded_at:string };
 type Review = { id:string; reason:string; deadline_at:string; status:string };
 type Inspection = { id:string; inspection_type:"handover"|"return"; status:string; odometer_km:number; fuel_percent:number; checklist:Record<string,unknown>; notes:string|null; recorded_at:string; rental_inspection_evidence?:Evidence[]; rental_inspection_reviews?:Review[] };
+type Protection = { id:string; required:boolean; amount:number|null; currency_code:string; terms:string|null; customer_acknowledged_at:string|null; disposition:"not_applicable"|"pending"|"returned"|"applied"|"retained"|"disputed"; disposition_amount:number|null; disposition_note:string|null; updated_at:string };
+type Incident = { id:string; contract_id:string; inspection_id:string|null; category:"damage"|"accident"|"theft"|"late_return"|"traffic_fine"|"mechanical"|"documentation"|"other"; severity:"low"|"medium"|"high"|"critical"; status:string; title:string; description:string; occurred_at:string; resolution:string|null; resolved_at:string|null };
 const dateFormat = new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium",timeStyle:"short"});
 
 export function ContractOperationsManager(){
  const [contracts,setContracts]=useState<Contract[]>([]);
  const [selected,setSelected]=useState("");
  const [inspections,setInspections]=useState<Inspection[]>([]);
+ const [protection,setProtection]=useState<Protection|null>(null);
+ const [incidents,setIncidents]=useState<Incident[]>([]);
  const [type,setType]=useState<"handover"|"return">("handover");
  const [odometer,setOdometer]=useState("");
  const [fuel,setFuel]=useState("100");
@@ -30,6 +34,8 @@ export function ContractOperationsManager(){
  const [protectionRequired,setProtectionRequired]=useState(false);
  const [protectionAmount,setProtectionAmount]=useState("");
  const [protectionTerms,setProtectionTerms]=useState("");
+ const [incidentCategory,setIncidentCategory]=useState<Incident["category"]>("other");
+ const [incidentSeverity,setIncidentSeverity]=useState<Incident["severity"]>("medium");
  const [incidentTitle,setIncidentTitle]=useState("");
  const [incidentDescription,setIncidentDescription]=useState("");
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
@@ -47,8 +53,20 @@ export function ContractOperationsManager(){
    const rows=(p.contracts??[]) as Contract[];setContracts(rows);
    const active=selected&&rows.some(c=>c.id===selected)?selected:(rows.find(c=>c.status==="issued")?.id??"");
    setSelected(active);
-   if(active){const result=await request("/api/core/contracts/"+active+"/inspections");setInspections(result.inspections??[]);}
-   else setInspections([]);
+   if(active){
+    const [inspectionResult,protectionResult,incidentResult]=await Promise.all([
+     request("/api/core/contracts/"+active+"/inspections"),
+     request("/api/core/contracts/"+active+"/protection"),
+     request("/api/core/incidents?contract_id="+encodeURIComponent(active))
+    ]);
+    setInspections(inspectionResult.inspections??[]);
+    const savedProtection=(protectionResult.protection??null) as Protection|null;
+    setProtection(savedProtection);
+    setProtectionRequired(savedProtection?.required??false);
+    setProtectionAmount(savedProtection?.amount===null||savedProtection?.amount===undefined?"":String(savedProtection.amount));
+    setProtectionTerms(savedProtection?.terms??"");
+    setIncidents((incidentResult.incidents??[]) as Incident[]);
+   } else {setInspections([]);setProtection(null);setIncidents([]);}
   }catch(e){setError(e instanceof Error?e.message:"Falha ao carregar operações.");}
   finally{setLoading(false);}
  },[selected]);
@@ -80,11 +98,11 @@ export function ContractOperationsManager(){
  }
  async function saveProtection(){
   if(!selected)return;
-  await run(async()=>{await request("/api/core/contracts/"+selected+"/protection",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({required:protectionRequired,amount:protectionRequired?Number(protectionAmount):null,terms:protectionTerms})});setNotice("Condições de garantia guardadas. O RentFlow não movimenta fundos.");});
+  await run(async()=>{await request("/api/core/contracts/"+selected+"/protection",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({required:protectionRequired,amount:protectionRequired?Number(protectionAmount):null,terms:protectionTerms})});setNotice("Condições de garantia guardadas. O RentFlow não movimenta fundos.");await load();});
  }
  async function createIncident(){
   if(!selected)return;
-  await run(async()=>{await request("/api/core/incidents",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract_id:selected,category:"other",severity:"medium",title:incidentTitle,description:incidentDescription,occurred_at:new Date().toISOString()})});setIncidentTitle("");setIncidentDescription("");setNotice("Ocorrência registada.");});
+  await run(async()=>{await request("/api/core/incidents",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract_id:selected,category:incidentCategory,severity:incidentSeverity,title:incidentTitle.trim(),description:incidentDescription.trim(),occurred_at:new Date().toISOString()})});setIncidentTitle("");setIncidentDescription("");setNotice("Ocorrência registada.");await load();});
  }
  return <section className="contract-workspace">
   <article className="workspace-card">
@@ -124,14 +142,24 @@ export function ContractOperationsManager(){
   </article>}
   {selected&&<article className="workspace-card">
    <span className="workspace-card-kicker">PROTECÇÃO E OCORRÊNCIAS</span><h2>Garantia opcional</h2>
+   {protection?<p>Configuração actual: {protection.required?"Obrigatória":"Não exigida"}{protection.amount!==null? " · "+Number(protection.amount).toLocaleString("pt-MZ")+" "+protection.currency_code:""} · Estado: {protection.disposition}</p>:<p>Ainda não foi configurada uma garantia para este contrato.</p>}
+   {protection?.customer_acknowledged_at&&<p>Reconhecimento registado em {dateFormat.format(new Date(protection.customer_acknowledged_at))}.</p>}
+   {protection?.disposition_note&&<p>Nota de liquidação: {protection.disposition_note}</p>}
    <label><input type="checkbox" checked={protectionRequired} onChange={e=>setProtectionRequired(e.target.checked)}/> Exigir garantia/caução neste contrato</label>
    {protectionRequired&&<label>Valor (MZN)<input type="number" min="0" step="0.01" value={protectionAmount} onChange={e=>setProtectionAmount(e.target.value)}/></label>}
    <label>Condições informativas<textarea rows={3} maxLength={5000} value={protectionTerms} onChange={e=>setProtectionTerms(e.target.value)}/></label>
    <button className="secondary-button" disabled={busy||(protectionRequired&&(!protectionAmount||Number(protectionAmount)<0))} onClick={()=>void saveProtection()}>Guardar garantia</button>
    <hr/><h3>Registar ocorrência</h3>
+   <label>Categoria<select value={incidentCategory} onChange={e=>setIncidentCategory(e.target.value as Incident["category"])}><option value="damage">Danos</option><option value="accident">Acidente</option><option value="theft">Furto</option><option value="late_return">Atraso na devolução</option><option value="traffic_fine">Multa de trânsito</option><option value="mechanical">Avaria mecânica</option><option value="documentation">Documentação</option><option value="other">Outra</option></select></label>
+   <label>Gravidade<select value={incidentSeverity} onChange={e=>setIncidentSeverity(e.target.value as Incident["severity"])}><option value="low">Baixa</option><option value="medium">Média</option><option value="high">Alta</option><option value="critical">Crítica</option></select></label>
    <label>Título<input value={incidentTitle} onChange={e=>setIncidentTitle(e.target.value)} maxLength={180}/></label>
    <label>Descrição<textarea value={incidentDescription} onChange={e=>setIncidentDescription(e.target.value)} maxLength={5000}/></label>
    <button className="secondary-button" disabled={busy||incidentTitle.trim().length<3||incidentDescription.trim().length<5} onClick={()=>void createIncident()}>Registar ocorrência</button>
+   <h3>Histórico de ocorrências</h3>
+   {incidents.length===0?<p>Não existem ocorrências registadas neste contrato.</p>:incidents.map(item=><div key={item.id} className="workspace-card" style={{marginTop:10}}>
+    <b>{item.title}</b><p>{dateFormat.format(new Date(item.occurred_at))} · {item.category} · {item.severity} · {item.status}</p>
+    <p>{item.description}</p>{item.resolution&&<p>Resolução: {item.resolution}</p>}
+   </div>)}
   </article>}
  </section>;
 }
