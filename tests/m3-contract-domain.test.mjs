@@ -53,14 +53,14 @@ test("M3.1 API enforces authenticated active-tenant context for Web and Bearer c
   }
   assert.match(apiContext,/supabase\.auth\.getUser\(bearer\)/);
   assert.match(apiContext,/business_memberships/);
-  assert.match(apiContext,/eq\\("user_id", user\\.id\\)/);
+  assert.match(apiContext,/eq\("user_id", user\.id\)/);
   assert.match(apiContext,/eq\("status", "active"\)/);
   assert.match(apiContext,/x-rentflow-business-id/);
   assert.match(apiContext,/Bearer/);
   for (const source of mobileCoreApiFiles) assert.match(source,/createApiContext\(request\)/);
-  assert.match(contractsApi,/isUuid\\(value\\.reservation_id\\)/);
+  assert.match(contractsApi,/isUuid\(value\.reservation_id\)/);
   assert.match(issueApi,/isUuid\(id\)/);
-  assert.match(issueApi,/eq\\("business_id", business\\.id\\)/);
+  assert.match(issueApi,/eq\("business_id", business\.id\)/);
 });
 test("M3.1 UI separates draft creation and document issuance from legal acceptance", () => {
   assert.match(manager,/Criar rascunho/);
