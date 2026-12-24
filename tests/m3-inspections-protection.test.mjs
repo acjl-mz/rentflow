@@ -147,3 +147,10 @@ test("M3 Business Web displays contract-specific incident history with tenant-sc
  assert.match(operationsUi,/Histórico de ocorrências/);
  assert.match(operationsUi,/item\.resolution/);
 });
+
+test("M3 protection read API returns only the selected tenant contract record",()=>{
+ assert.match(protectionApi,/select\("id,contract_id,required,amount,currency_code,terms,customer_acknowledged_at,disposition,disposition_amount,disposition_note,updated_at"\)/);
+ assert.match(protectionApi,/eq\("contract_id",id\)\.eq\("business_id",business\.id\)/);
+ assert.match(protectionApi,/maybeSingle\(\)/);
+ assert.match(protectionApi,/protection:data\?\?null/);
+});
