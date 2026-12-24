@@ -5,7 +5,7 @@ import { businessApiRequest } from "../lib/business-api";
 type Vehicle = { id: string; registration_number: string; make: string; model: string; manufacture_year: number; status: string; daily_rate: number };
 type Reservation = { id: string; start_at: string; end_at: string; status: string; total_amount: number | null; currency_code: string; vehicles?: { registration_number: string; make: string; model: string } | null; customers?: { full_name: string } | null };
 
-export function BusinessOperations({ businessId, accessToken, onError }: { businessId: string; accessToken: string; onError: (message: string) => void }) {
+export function BusinessOperations({ businessId, accessToken, onError, onContractCreated }: { businessId: string; accessToken: string; onError: (message: string) => void; onContractCreated: () => Promise<void> }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [form, setForm] = useState({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "" });
@@ -48,6 +48,21 @@ export function BusinessOperations({ businessId, accessToken, onError }: { busin
     finally { setBusy(false); }
   }
 
+  async function createAndIssueContract(reservationId: string) {
+    setBusy(true);
+    try {
+      const created = await businessApiRequest<{ contract: { id: string } }>("/api/core/contracts", {
+        accessToken, businessId, method: "POST", body: { reservation_id: reservationId },
+      });
+      await businessApiRequest("/api/core/contracts/" + created.contract.id + "/issue", {
+        accessToken, businessId, method: "POST",
+      });
+      await Promise.all([load(), onContractCreated()]);
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "Não foi possível criar e emitir o contrato.");
+    } finally { setBusy(false); }
+  }
+
   return <View style={styles.card}>
     <Text style={styles.heading}>Frota e reservas</Text>
     <Text style={styles.section}>Frota registada ({vehicles.length})</Text>
@@ -67,6 +82,7 @@ export function BusinessOperations({ businessId, accessToken, onError }: { busin
     </View>
     <Pressable disabled={busy} onPress={()=>void createVehicle()} style={styles.button}><Text style={styles.buttonText}>{busy ? "A guardar…" : "Registar viatura"}</Text></Pressable>
     <Text style={styles.section}>Reservas ({reservations.length})</Text>
+    <Text style={styles.muted}>Nas reservas confirmadas pode criar e emitir o contrato. A emissão gera o documento, mas não representa assinatura nem aceitação jurídica do cliente.</Text>
     {reservations.map(r=><View key={r.id} style={styles.item}>
       <Text style={styles.name}>{r.vehicles?.registration_number ?? "Viatura"} · {r.customers?.full_name ?? "Cliente"}</Text>
       <Text style={styles.muted}>{new Date(r.start_at).toLocaleDateString("pt-MZ")} — {new Date(r.end_at).toLocaleDateString("pt-MZ")}</Text>
@@ -78,6 +94,9 @@ export function BusinessOperations({ businessId, accessToken, onError }: { busin
         </> : null}
         {r.status === "confirmed" ? <Pressable disabled={busy} onPress={()=>void transition(r.id,"completed")} style={styles.action}><Text style={styles.actionText}>Concluir</Text></Pressable> : null}
       </View>
+      {r.status === "confirmed" ? <Pressable disabled={busy} onPress={()=>void createAndIssueContract(r.id)} style={styles.button}>
+        <Text style={styles.buttonText}>{busy ? "A preparar contrato…" : "Criar e emitir contrato"}</Text>
+      </Pressable> : null}
     </View>)}
   </View>;
 }
