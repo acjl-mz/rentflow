@@ -148,6 +148,14 @@ test("M3 Business Web displays contract-specific incident history with tenant-sc
  assert.match(operationsUi,/item\.resolution/);
 });
 
+test("M3 inspection and protection APIs bound input and prevent caching of tenant records",()=>{
+ assert.match(inspections,/Number\.isSafeInteger\(v\.odometer_km\)/);
+ assert.match(inspections,/v\.notes\.length>5000/);
+ assert.match(inspections,/"Cache-Control": "private, no-store"/);
+ assert.match(protection,/Cache-Control.*private, no-store/);
+ assert.match(protection,/eq\("contract_id",id\)\.eq\("business_id",business\.id\)/);
+});
+
 test("M3 incident API enforces domain categories, severity and bounded user content",()=>{
  assert.match(incidentsApi,/INCIDENT_CATEGORIES = \["damage", "accident", "theft", "late_return", "traffic_fine", "mechanical", "documentation", "other"\]/);
  assert.match(incidentsApi,/INCIDENT_SEVERITIES = \["low", "medium", "high", "critical"\]/);
