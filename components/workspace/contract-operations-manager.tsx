@@ -38,6 +38,7 @@ export function ContractOperationsManager(){
  const [protectionRequired,setProtectionRequired]=useState(false);
  const [protectionAmount,setProtectionAmount]=useState("");
  const [protectionTerms,setProtectionTerms]=useState("");
+ const [incidentInspectionId,setIncidentInspectionId]=useState("");
  const [incidentCategory,setIncidentCategory]=useState<Incident["category"]>("other");
  const [incidentSeverity,setIncidentSeverity]=useState<Incident["severity"]>("medium");
  const [incidentTitle,setIncidentTitle]=useState("");
@@ -106,7 +107,7 @@ export function ContractOperationsManager(){
  }
  async function createIncident(){
   if(!selected)return;
-  await run(async()=>{await request("/api/core/incidents",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract_id:selected,category:incidentCategory,severity:incidentSeverity,title:incidentTitle.trim(),description:incidentDescription.trim(),occurred_at:new Date().toISOString()})});setIncidentTitle("");setIncidentDescription("");setNotice("Ocorrência registada.");await load();});
+  await run(async()=>{await request("/api/core/incidents",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract_id:selected,inspection_id:incidentInspectionId||null,category:incidentCategory,severity:incidentSeverity,title:incidentTitle.trim(),description:incidentDescription.trim(),occurred_at:new Date().toISOString()})});setIncidentTitle("");setIncidentDescription("");setIncidentInspectionId("");setNotice("Ocorrência registada e associada ao histórico do contrato.");await load();});
  }
  return <section className="contract-workspace">
   <article className="workspace-card">
@@ -157,6 +158,7 @@ export function ContractOperationsManager(){
    <label>Condições informativas<textarea rows={3} maxLength={5000} value={protectionTerms} onChange={e=>setProtectionTerms(e.target.value)}/></label>
    <button className="secondary-button" disabled={busy||(protectionRequired&&(!protectionAmount||Number(protectionAmount)<0))} onClick={()=>void saveProtection()}>Guardar garantia</button>
    <hr/><h3>Registar ocorrência</h3>
+   <label>Associar a registo de entrega/devolução (opcional)<select value={incidentInspectionId} onChange={e=>setIncidentInspectionId(e.target.value)}><option value="">Sem associação</option>{inspections.map(i=><option key={i.id} value={i.id}>{i.inspection_type==="handover"?"Entrega":"Devolução"} · {dateFormat.format(new Date(i.recorded_at))}</option>)}</select></label>
    <label>Categoria<select value={incidentCategory} onChange={e=>setIncidentCategory(e.target.value as Incident["category"])}><option value="damage">Danos</option><option value="accident">Acidente</option><option value="theft">Furto</option><option value="late_return">Atraso na devolução</option><option value="traffic_fine">Multa de trânsito</option><option value="mechanical">Avaria mecânica</option><option value="documentation">Documentação</option><option value="other">Outra</option></select></label>
    <label>Gravidade<select value={incidentSeverity} onChange={e=>setIncidentSeverity(e.target.value as Incident["severity"])}><option value="low">Baixa</option><option value="medium">Média</option><option value="high">Alta</option><option value="critical">Crítica</option></select></label>
    <label>Título<input value={incidentTitle} onChange={e=>setIncidentTitle(e.target.value)} maxLength={180}/></label>
