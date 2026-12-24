@@ -124,3 +124,26 @@ test("M3 customer evidence upload is token-scoped, private, append-only and audi
  assert.match(customerUploadRoute,/createHash\("sha256"\)/);
  assert.match(customerUploadRoute,/remove\(\[storagePath\]\)/);
 });
+
+
+const protectionApi=read("../app/api/core/contracts/[id]/protection/route.ts");
+const incidentsApi=read("../app/api/core/incidents/route.ts");
+const operationsUi=read("../components/workspace/contract-operations-manager.tsx");
+test("M3 Business Web restores saved protection terms and reads the current contract protection state",()=>{
+ assert.match(protectionApi,/export async function GET/);
+ assert.match(protectionApi,/eq\("contract_id",id\)\.eq\("business_id",business\.id\)/);
+ assert.match(protectionApi,/customer_acknowledged_at,disposition,disposition_amount,disposition_note/);
+ assert.match(operationsUi,/request\("\/api\/core\/contracts\/"\+active\+"\/protection"\)/);
+ assert.match(operationsUi,/setProtectionRequired\(savedProtection\?\.required\?\?false\)/);
+ assert.match(operationsUi,/setProtectionAmount\(/);
+ assert.match(operationsUi,/setProtectionTerms\(/);
+ assert.match(operationsUi,/protection\.customer_acknowledged_at/);
+ assert.match(operationsUi,/protection\.disposition/);
+});
+test("M3 Business Web displays contract-specific incident history with tenant-scoped API filtering",()=>{
+ assert.match(incidentsApi,/searchParams\.get\("contract_id"\)/);
+ assert.match(incidentsApi,/query\.eq\("contract_id",contractId\)/);
+ assert.match(operationsUi,/request\("\/api\/core\/incidents\?contract_id="\+encodeURIComponent\(active\)\)/);
+ assert.match(operationsUi,/Histórico de ocorrências/);
+ assert.match(operationsUi,/item\.resolution/);
+});
