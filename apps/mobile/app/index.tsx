@@ -16,7 +16,8 @@ export default function HomeScreen() {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [businesses, setBusinesses] = useState<Business[]>([]); const [selected, setSelected] = useState<Business | null>(null);
   const [counts, setCounts] = useState<Counts | null>(null); const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false); const [error, setError] = useState("");\n  const [customerToken, setCustomerToken] = useState(""); const [customerPortal, setCustomerPortal] = useState<CustomerPortal | null>(null); const [customerError, setCustomerError] = useState(""); const [reviewReason, setReviewReason] = useState<Record<string, string>>({}); const [customerBusy, setCustomerBusy] = useState(false);
+  const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const [customerToken, setCustomerToken] = useState(""); const [customerPortal, setCustomerPortal] = useState<CustomerPortal | null>(null); const [customerError, setCustomerError] = useState(""); const [reviewReason, setReviewReason] = useState<Record<string, string>>({}); const [customerBusy, setCustomerBusy] = useState(false);
 
   const loadMemberships = useCallback(async (userId: string) => {
     const { data, error: queryError } = await supabase.from("business_memberships")
@@ -80,7 +81,7 @@ export default function HomeScreen() {
     const trimmed = value.trim();
     try {
       const parsed = new URL(trimmed);
-      const match = parsed.pathname.match(/\\/rental\\/([A-Za-z0-9_-]{40,64})\\/?$/);
+      const match = parsed.pathname.match(/\/rental\/([A-Za-z0-9_-]{40,64})\/?$/);
       return match?.[1] ?? "";
     } catch {
       return /^[A-Za-z0-9_-]{40,64}$/.test(trimmed) ? trimmed : "";
