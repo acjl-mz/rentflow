@@ -86,7 +86,7 @@ test("Business App consumes the authenticated shared Core API for all inspection
  assert.match(app,/Registar devolução|Devolução/);
 });
 test("Business App accepts numeric odometer and fuel values for inspection workflows", () => {
-  const app = read("../apps/mobile/app/index.tsx");
+  const app = readFileSync(new URL("../apps/mobile/app/index.tsx", import.meta.url), "utf8");
   assert.match(app, /\^\[0-9\]\+\$\/\.test\(inspectionOdometer\)/);
   assert.match(app, /\^\[0-9\]\+\$\/\.test\(inspectionFuel\)/);
   assert.doesNotMatch(app, /\\\\d\+\$\/\.test\(inspection(?:Odometer|Fuel)\)/);
