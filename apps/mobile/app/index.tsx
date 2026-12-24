@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, SafeAreaView, Share, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { supabase } from "../lib/supabase";
 import { businessApiRequest } from "../lib/business-api";
 import { BusinessOperations } from "./business-operations";
@@ -41,6 +41,7 @@ export default function HomeScreen() {
   const [inspectionNotes, setInspectionNotes] = useState("");
   const [inspectionResolution, setInspectionResolution] = useState("");
   const [businessEvidenceCaption, setBusinessEvidenceCaption] = useState("Evidência registada pelo locador na aplicação móvel.");
+  const [customerAccessLink, setCustomerAccessLink] = useState<{url:string;expires_at:string}|null>(null);
   const [inspectionChecklist, setInspectionChecklist] = useState<Record<string, boolean>>({ exterior: false, interior: false, tires: false, lights: false, documents: false });
   const [customerToken, setCustomerToken] = useState(""); const [customerPortal, setCustomerPortal] = useState<CustomerPortal | null>(null); const [customerError, setCustomerError] = useState(""); const [reviewReason, setReviewReason] = useState<Record<string, string>>({}); const [customerBusy, setCustomerBusy] = useState(false);
   const [customerEvidenceCaption, setCustomerEvidenceCaption] = useState("Evidência adicional submetida pelo locatário.");
@@ -139,6 +140,32 @@ export default function HomeScreen() {
       setCounts({ vehicles: dashboard.metrics.vehicles, reservations: dashboard.metrics.pending_reservations + dashboard.metrics.confirmed_reservations, contracts: contracts.contracts?.length ?? 0 });
       setBusinessContracts(contracts.contracts ?? []); setSelectedContract(null); setBusinessInspections([]);
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar o resumo operacional."); }
+    finally { setBusy(false); }
+  }
+
+  async function createCustomerAccessLink() {
+    if (!selected || !selectedContract || !accessToken) return;
+    setBusy(true); setError("");
+    try {
+      const result = await businessApiRequest<{url:string;expires_at:string}>(`/api/core/contracts/${selectedContract.id}/access-link`, {
+        accessToken, businessId: selected.business_id, method: "POST",
+      });
+      setCustomerAccessLink(result);
+      await Share.share({ title: "Acesso ao aluguer RentFlow", message: `Consulte o contrato, as inspecções e as evidências do aluguer através desta ligação segura: ${result.url}\nVálida até: ${new Date(result.expires_at).toLocaleString("pt-MZ")}` });
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível criar a ligação segura."); }
+    finally { setBusy(false); }
+  }
+
+  async function revokeCustomerAccessLinks() {
+    if (!selected || !selectedContract || !accessToken) return;
+    setBusy(true); setError("");
+    try {
+      await businessApiRequest<{revoked:number}>(`/api/core/contracts/${selectedContract.id}/access-link`, {
+        accessToken, businessId: selected.business_id, method: "DELETE",
+      });
+      setCustomerAccessLink(null);
+      setError("As ligações de acesso deste contrato foram revogadas.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível revogar as ligações."); }
     finally { setBusy(false); }
   }
 
@@ -370,6 +397,13 @@ export default function HomeScreen() {
       </View> : null}
       {selectedContract ? <View style={styles.card}>
         <Text style={styles.heading}>Inspecção — {selectedContract.contract_number}</Text>
+        <View style={styles.business}>
+          <Text style={styles.businessName}>Acesso do locatário</Text>
+          <Text style={styles.note}>Crie uma ligação segura para o cliente consultar o contrato, as inspecções, as revisões e as evidências. A ligação expira automaticamente após sete dias.</Text>
+          <Pressable disabled={busy} onPress={()=>void createCustomerAccessLink()} style={styles.button}><Text style={styles.buttonText}>{busy ? "A criar ligação…" : "Criar e partilhar acesso"}</Text></Pressable>
+          {customerAccessLink ? <Text style={styles.small}>Ligação criada · expira em {new Date(customerAccessLink.expires_at).toLocaleString("pt-MZ")}</Text> : null}
+          <Pressable disabled={busy} onPress={()=>void revokeCustomerAccessLinks()} style={styles.action}><Text style={styles.actionText}>Revogar ligações deste contrato</Text></Pressable>
+        </View>
         {businessInspections.map(item => <View key={item.id} style={styles.business}>
           <Text style={styles.businessName}>{item.inspection_type === "handover" ? "Entrega" : "Devolução"} · {item.status}</Text>
           <Text style={styles.body}>{item.odometer_km.toLocaleString("pt-MZ")} km · {item.fuel_percent}% combustível</Text>
