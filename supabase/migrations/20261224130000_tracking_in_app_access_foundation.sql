@@ -17,19 +17,17 @@ create table if not exists public.tracking_partners (
 
 create table if not exists public.tracking_access_products (
   id uuid primary key default gen_random_uuid(),
-  code text not null unique check (code in ('per_rental','monthly_fulltime','annual_fulltime')),
+  code text not null unique check (code in ('monthly_fulltime','annual_fulltime')),
   display_name text not null,
   duration_months integer,
-  duration_days integer,
   price numeric(14,2) not null check (price >= 0),
   currency_code text not null default 'MZN' check (currency_code = 'MZN'),
   is_active boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint tracking_access_product_duration_check check (
-    (code = 'per_rental' and duration_months is null and duration_days is null)
-    or (code = 'monthly_fulltime' and duration_months = 1 and duration_days is null)
-    or (code = 'annual_fulltime' and duration_months = 12 and duration_days is null)
+    (code = 'monthly_fulltime' and duration_months = 1)
+    or (code = 'annual_fulltime' and duration_months = 12)
   )
 );
 
@@ -111,8 +109,7 @@ create table if not exists public.vehicle_tracking_access (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,
   product_id uuid not null references public.tracking_access_products(id) on delete restrict,
-  rental_contract_id uuid,
-  access_mode text not null check (access_mode in ('per_rental','monthly_fulltime','annual_fulltime')),
+  access_mode text not null check (access_mode in ('monthly_fulltime','annual_fulltime')),
   status text not null default 'pending_payment'
     check (status in ('pending_payment','active','expired','suspended','revoked','payment_failed')),
   starts_at timestamptz,
@@ -124,12 +121,6 @@ create table if not exists public.vehicle_tracking_access (
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint vehicle_tracking_access_contract_business_fkey
-    foreign key (rental_contract_id,business_id) references public.rental_contracts(id,business_id) on delete restrict,
-  constraint vehicle_tracking_access_mode_contract_check check (
-    (access_mode='per_rental' and rental_contract_id is not null)
-    or (access_mode in ('monthly_fulltime','annual_fulltime') and rental_contract_id is null)
-  ),
   constraint vehicle_tracking_access_window_check check (
     ends_at is null or starts_at is null or ends_at > starts_at
   ),
@@ -148,12 +139,9 @@ create index if not exists tracking_partner_referrals_partner_status_idx
   on public.tracking_partner_referrals(partner_id,status,referred_at desc);
 create index if not exists tracking_partner_referrals_business_idx
   on public.tracking_partner_referrals(business_id,referred_at desc);
-create unique index if not exists vehicle_tracking_access_one_active_rental_idx
-  on public.vehicle_tracking_access(rental_contract_id)
-  where access_mode='per_rental' and status in ('pending_payment','active');
 create unique index if not exists vehicle_tracking_access_one_active_account_fulltime_idx
   on public.vehicle_tracking_access(business_id)
-  where access_mode in ('monthly_fulltime','annual_fulltime') and status in ('pending_payment','active');
+  where status in ('pending_payment','active');
 
 alter table public.tracking_partners enable row level security;
 alter table public.tracking_partners force row level security;
@@ -207,4 +195,4 @@ comment on table public.tracking_partner_commission_agreements is
 comment on table public.tracking_partner_referrals is
   'Attributed offline GPS partner contracts and commission reconciliation records.';
 comment on table public.vehicle_tracking_access is
-  'Paid RentFlow in-app account-level fleet access entitlements: per rental, monthly fulltime, or annual fulltime.';
+  'Paid RentFlow in-app account-level fleet access entitlements: monthly or annual fulltime only.';
