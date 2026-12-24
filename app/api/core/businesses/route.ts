@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createApiContext } from "@/lib/auth/api-context";
 import { parseCreateBusiness } from "@/lib/core/request-validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
+export async function GET(request: Request) {
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, user } = context;
 
   const { data, error } = await supabase.from("business_memberships")
     .select("business_id, role, status, businesses(id, name, legal_name, business_type, country_code, currency_code, timezone, created_at)")
