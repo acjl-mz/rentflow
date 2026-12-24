@@ -20,6 +20,7 @@ export async function businessApiRequest<T>(
 
   const headers: Record<string, string> = {
     Accept: "application/json",
+    ...(options.formData ? {} : {}),
     Authorization: `Bearer ${options.accessToken}`,
     ...(options.businessId ? { "x-rentflow-business-id": options.businessId } : {}),
   };
