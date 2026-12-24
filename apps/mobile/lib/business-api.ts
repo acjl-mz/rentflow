@@ -2,7 +2,7 @@ import { getRentFlowWebOrigin } from "./customer-portal";
 
 type BusinessApiOptions = {
   accessToken: string;
-  businessId: string;
+  businessId?: string;
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   formData?: FormData;
@@ -21,7 +21,7 @@ export async function businessApiRequest<T>(
   const headers: Record<string, string> = {
     Accept: "application/json",
     Authorization: `Bearer ${options.accessToken}`,
-    "x-rentflow-business-id": options.businessId,
+    ...(options.businessId ? { "x-rentflow-business-id": options.businessId } : {}),
   };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
