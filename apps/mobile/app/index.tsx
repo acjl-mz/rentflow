@@ -335,7 +335,7 @@ export default function HomeScreen() {
         </View> : null}
         <Text style={styles.note}>Os dados são consultados com a sessão do utilizador e sujeitos às políticas RLS do negócio.</Text>
       </View> : null}
-      {selected ? <BusinessOperations businessId={selected.business_id} accessToken={accessToken ?? ""} onError={setError} /> : null}
+      {selected ? <BusinessOperations businessId={selected.business_id} accessToken={accessToken ?? ""} onError={setError} onContractCreated={() => loadBusinessContracts(selected.business_id)} /> : null}
       {selected ? <View style={styles.card}>
         <Text style={styles.heading}>Contratos e inspecções</Text>
         <Text style={styles.note}>Seleccione um contrato emitido para registar entrega, devolução e evidências. O sistema preserva cada registo original.</Text>
