@@ -10,7 +10,13 @@ import * as ImageManipulator from "expo-image-manipulator";
 type Business = { business_id: string; role: string; businesses: { name: string } | { name: string }[] | null };
 type Counts = { vehicles: number; reservations: number; contracts: number };
 type BusinessContract = { id: string; contract_number: string; status: string; snapshot: Record<string, unknown>; issued_at: string | null };
-type BusinessInspection = { id: string; inspection_type: "handover" | "return"; status: string; odometer_km: number; fuel_percent: number; notes: string | null; recorded_at: string; rental_inspection_evidence: { id: string; storage_path: string; media_type: string; caption: string | null }[] };
+type BusinessInspection = {
+  id: string; inspection_type: "handover" | "return"; status: string; odometer_km: number; fuel_percent: number;
+  checklist: Record<string, unknown>; notes: string | null; recorded_at: string; review_deadline: string | null; review_reason: string | null;
+  rental_inspection_evidence: { id: string; storage_path: string; media_type: string; caption: string | null; uploaded_at: string }[];
+  rental_inspection_reviews: { id: string; reason: string; status: string; requested_at: string; deadline_at: string; resolution: string | null; resolved_at: string | null }[];
+  rental_inspection_revisions: { id: string; revision_number: number; odometer_km: number; fuel_percent: number; revision_reason: string; notes: string | null; created_at: string }[];
+};
 type CustomerPortal = {
   contract: { contract_number: string; status: string; document_title: string | null; document_body: string | null; issued_at: string | null; current_version: number | null };
   inspections: { id: string; inspection_type: string; status: string; odometer_km: number; fuel_percent: number; checklist: Record<string, unknown>; notes: string | null; recorded_at: string; review_deadline: string | null; review_reason: string | null; review_history: { reason: string; status: string; requested_at: string; deadline_at: string; resolution: string | null }[]; revisions: { revision_number: number; odometer_km: number; fuel_percent: number; revision_reason: string; notes: string | null }[]; evidence: { id: string; caption: string | null; media_type: string; uploaded_at: string }[] }[];
@@ -34,6 +40,7 @@ export default function HomeScreen() {
   const [inspectionFuel, setInspectionFuel] = useState("100");
   const [inspectionNotes, setInspectionNotes] = useState("");
   const [inspectionResolution, setInspectionResolution] = useState("");
+  const [businessEvidenceCaption, setBusinessEvidenceCaption] = useState("Evidência registada pelo locador na aplicação móvel.");
   const [inspectionChecklist, setInspectionChecklist] = useState<Record<string, boolean>>({ exterior: false, interior: false, tires: false, lights: false, documents: false });
   const [customerToken, setCustomerToken] = useState(""); const [customerPortal, setCustomerPortal] = useState<CustomerPortal | null>(null); const [customerError, setCustomerError] = useState(""); const [reviewReason, setReviewReason] = useState<Record<string, string>>({}); const [customerBusy, setCustomerBusy] = useState(false);
 
@@ -177,7 +184,7 @@ export default function HomeScreen() {
       if (blob.size < 1 || blob.size > 10 * 1024 * 1024) throw new Error("A fotografia deve ter até 10 MB.");
       const form = new FormData();
       form.append("file", { uri: optimized.uri, name: "inspection.jpg", type: "image/jpeg" } as unknown as Blob);
-      form.append("caption", "Evidência registada pelo locador na aplicação móvel.");
+      form.append("caption", businessEvidenceCaption.trim() || "Evidência registada pelo locador na aplicação móvel.");
       await businessApiRequest(`/api/core/inspections/${inspectionId}/evidence`, { accessToken, businessId: selected.business_id, method: "POST", formData: form });
       if (selectedContract) await selectContract(selectedContract);
     } catch (e) { setError(e instanceof Error ? e.message : "Falha ao carregar evidência."); }
@@ -353,6 +360,24 @@ export default function HomeScreen() {
           <Text style={styles.body}>{item.odometer_km.toLocaleString("pt-MZ")} km · {item.fuel_percent}% combustível</Text>
           <Text style={styles.small}>{new Date(item.recorded_at).toLocaleString("pt-MZ")}</Text>
           {item.notes ? <Text style={styles.note}>{item.notes}</Text> : null}
+          <Text style={styles.note}>Checklist: {Object.entries(item.checklist ?? {}).map(([key,value]) => key + ": " + (value ? "Conforme" : "A verificar")).join(" · ") || "Sem itens registados"}</Text>
+          {item.review_reason ? <View style={styles.business}>
+            <Text style={styles.businessName}>Pedido de revisão do locatário</Text>
+            <Text style={styles.note}>{item.review_reason}</Text>
+            {item.review_deadline ? <Text style={styles.note}>Prazo: {new Date(item.review_deadline).toLocaleString("pt-MZ")}</Text> : null}
+          </View> : null}
+          {item.rental_inspection_reviews?.map(review => <View key={review.id} style={styles.business}>
+            <Text style={styles.businessName}>Histórico de revisão · {review.status}</Text>
+            <Text style={styles.note}>{review.reason}</Text>
+            <Text style={styles.small}>Pedido: {new Date(review.requested_at).toLocaleString("pt-MZ")} · Limite: {new Date(review.deadline_at).toLocaleString("pt-MZ")}</Text>
+            {review.resolution ? <Text style={styles.body}>Resolução: {review.resolution}</Text> : null}
+          </View>)}
+          {item.rental_inspection_revisions?.map(revision => <View key={revision.id} style={styles.business}>
+            <Text style={styles.businessName}>Revisão final # {revision.revision_number}</Text>
+            <Text style={styles.note}>{revision.odometer_km.toLocaleString("pt-MZ")} km · {revision.fuel_percent}% combustível</Text>
+            <Text style={styles.note}>{revision.revision_reason}</Text>
+            {revision.notes ? <Text style={styles.note}>{revision.notes}</Text> : null}
+          </View>)}
           {item.status === "review_requested" ? <View style={styles.business}>
             <Text style={styles.businessName}>Revisão solicitada pelo locatário</Text>
             <Text style={styles.note}>Prazo de resposta: 48 horas a partir do pedido. A resolução será guardada como revisão separada.</Text>
@@ -361,7 +386,12 @@ export default function HomeScreen() {
             <TextInput multiline placeholder="Resolução e justificação (mínimo 5 caracteres)" placeholderTextColor="#8290A0" style={[styles.input, { minHeight: 76, textAlignVertical: "top" }]} value={inspectionResolution} onChangeText={setInspectionResolution} />
             <Pressable disabled={busy || inspectionResolution.trim().length < 5} onPress={() => void finalizeBusinessReview(item.id)} style={[styles.button, (busy || inspectionResolution.trim().length < 5) && styles.disabled]}><Text style={styles.buttonText}>Concluir revisão</Text></Pressable>
           </View> : item.status === "review_expired" ? <Text style={styles.note}>Prazo de revisão expirado. O registo original mantém-se preservado.</Text> : null}
-          {item.rental_inspection_evidence?.map(ev => <Pressable key={ev.id} onPress={() => void openBusinessEvidence(item.id, ev.id)}><Text style={styles.link}>{ev.caption ?? "Abrir evidência"}</Text></Pressable>)}
+          <Text style={styles.note}>Evidências anexadas</Text>
+          {item.rental_inspection_evidence?.map(ev => <Pressable key={ev.id} onPress={() => void openBusinessEvidence(item.id, ev.id)} style={styles.business}>
+            <Text style={styles.link}>{ev.caption ?? (ev.media_type === "application/pdf" ? "Abrir documento PDF" : "Abrir fotografia")}</Text>
+            <Text style={styles.small}>{ev.media_type} · {new Date(ev.uploaded_at).toLocaleString("pt-MZ")}</Text>
+          </Pressable>)}
+          <TextInput placeholder="Legenda da próxima fotografia" placeholderTextColor="#8290A0" style={styles.input} value={businessEvidenceCaption} onChangeText={setBusinessEvidenceCaption} />
           <View style={styles.uploadActions}>
             <Pressable disabled={uploadingInspection !== null} onPress={() => void uploadBusinessEvidence(item.id, "camera")} style={styles.uploadButton}><Text style={styles.uploadButtonText}>{uploadingInspection === item.id ? "A enviar…" : "Fotografar"}</Text></Pressable>
             <Pressable disabled={uploadingInspection !== null} onPress={() => void uploadBusinessEvidence(item.id, "library")} style={styles.uploadButton}><Text style={styles.uploadButtonText}>Galeria</Text></Pressable>
