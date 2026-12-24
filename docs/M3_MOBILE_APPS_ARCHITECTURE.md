@@ -1,6 +1,6 @@
 # M3 — Arquitectura das aplicações móveis
 
-**Estado:** arquitectura técnica proposta; implementação das aplicações nativas ainda não iniciada.  
+**Estado em 24-12-2026:** base Expo implementada com variantes Business e Customer; percursos iniciais de autenticação/workspace e portal seguro do locatário implementados. Ainda não existem builds instaláveis nem validação em dispositivos físicos.  
 **Produto:** RentFlow Business App (locador) e RentFlow Customer App (locatário).
 
 ## 1. Decisão arquitectural proposta
@@ -47,7 +47,17 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 - Sem dados de outro negócio ou cliente em cache partilhada.
 - Logout limpa sessão local; tokens temporários não são convertidos em sessão permanente sem consentimento.
 
-## 5. Entrega técnica
+## 5. Estado da implementação móvel (24-12-2026)
+
+- Monorepo Expo com variantes de build Business e Customer, identificadores de pacote e esquemas próprios.
+- Business App: autenticação Supabase, carregamento de memberships activas, selecção de negócio e resumo RLS de viaturas, reservas e contratos.
+- Customer App: entrada por token/link seguro, abertura por deep link `rentflow-customer://rental/<token>`, consulta do contrato, inspecções, histórico de revisões, abertura de evidências privadas, pedido de revisão e submissão de fotografias adicionais (câmara/galeria) através da API existente.
+- O token temporário permanece apenas em memória; links HTTPS só são aceites quando pertencem à origem HTTPS configurada. Não há conversão automática para sessão Auth.
+- CI M3 valida parsing/origens, TypeScript móvel e exportação Android das duas variantes.
+- Upload nativo de evidências do locatário: implementado por endpoint token-scoped, validação de assinatura JPEG/PNG, limite de 4 MB, hash SHA-256, Storage privado e associação auditável à ligação temporária. A migration correspondente permanece apenas na branch até autorização de aplicação remota.
+- Ainda não implementados: operações de frota/reservas/contratos na Business App, upload nativo de evidências pelo locador, notificações push, builds instaláveis e testes físicos Android/iOS. Sessões reais e aceitação transversal permanecem no M7.
+
+## 6. Entrega técnica
 
 1. Monorepo Expo com projectos Business e Customer.
 2. Configuração de ambientes dev/staging/production sem segredos no bundle.
@@ -60,7 +70,7 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 9. Builds Android e iOS; distribuição interna antes de lojas.
 10. Publicação nas lojas só após revisão de privacidade, termos e aceitação M7.
 
-## 6. Dependências e limites
+## 7. Dependências e limites
 
 - Definir identificadores de pacote, nome de loja, ícones e identidade visual.
 - Configurar credenciais de assinatura Android/iOS em ambiente seguro.

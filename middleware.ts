@@ -13,6 +13,20 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/login?reason=configuration", request.url));
   }
 
+  const authorization = request.headers.get("authorization");
+  if (request.nextUrl.pathname.startsWith("/api/core/") && authorization) {
+    const match = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(authorization);
+    if (!match) return NextResponse.json({ error: "Token de autenticação inválido." }, { status: 401 });
+    const bearerClient = createServerClient<Database>(url, publishableKey, {
+      global: { headers: { Authorization: `Bearer ${match[1]}` } },
+      cookies: { getAll: () => [], setAll: () => undefined },
+    });
+    const { data: { user }, error } = await bearerClient.auth.getUser(match[1]);
+    if (error || !user) return NextResponse.json({ error: "Sessão móvel inválida ou expirada." }, { status: 401 });
+    // Individual route handlers still resolve business membership and permissions.
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
   const supabase = createServerClient<Database>(url, publishableKey, {
     cookies: {

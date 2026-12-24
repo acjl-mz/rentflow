@@ -8,6 +8,13 @@ const contractsApi = read("../app/api/core/contracts/route.ts");
 const issueApi = read("../app/api/core/contracts/[id]/issue/route.ts");
 const templateApi = read("../app/api/core/contract-templates/route.ts");
 const templatePublishApi = read("../app/api/core/contract-templates/[id]/publish/route.ts");
+const apiContext = read("../lib/auth/api-context.ts");
+const mobileCoreApiFiles = [
+  "../app/api/core/dashboard/route.ts",
+  "../app/api/core/vehicles/route.ts",
+  "../app/api/core/reservations/route.ts",
+  "../app/api/core/contracts/route.ts",
+].map(read);
 const manager = read("../components/workspace/contract-manager.tsx");
 const templateManager = read("../components/workspace/contract-template-manager.tsx");
 
@@ -31,10 +38,16 @@ test("M3.1 issued versions are immutable to direct authenticated writes", () => 
   assert.match(contractMigration,/revoke all privileges on table public\.rental_contracts, public\.rental_contract_versions from public,anon,authenticated/i);
 });
 test("M3.1 API enforces authenticated active-tenant context", () => {
-  for (const source of [contractsApi,issueApi]) {
-    assert.match(source,/supabase\.auth\.getUser\(\)/);
-    assert.match(source,/getActiveBusiness\(\)/);
-  }
+  assert.match(contractsApi,/createApiContext\(request\)/);
+  assert.match(issueApi,/supabase\.auth\.getUser\(\)/);
+  assert.match(issueApi,/getActiveBusiness\(\)/);
+  assert.match(apiContext,/supabase\.auth\.getUser\(bearer\)/);
+  assert.match(apiContext,/business_memberships/);
+  assert.match(apiContext,/eq\("user_id", user\.id\)/);
+  assert.match(apiContext,/eq\("status", "active"\)/);
+  assert.match(apiContext,/x-rentflow-business-id/);
+  assert.match(apiContext,/Bearer/);
+  for (const source of mobileCoreApiFiles) assert.match(source,/createApiContext\(request\)/);
   assert.match(contractsApi,/isUuid\(value\.reservation_id\)/);
   assert.match(issueApi,/isUuid\(id\)/);
   assert.match(issueApi,/eq\("business_id", business\.id\)/);

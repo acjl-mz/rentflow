@@ -11,7 +11,7 @@ const config = {
   newArchEnabled: true,
   ios: { supportsTablet: true, bundleIdentifier: customer ? "mz.acjl.rentflow.customer.dev" : "mz.acjl.rentflow.business.dev" },
   android: { package: customer ? "mz.acjl.rentflow.customer.dev" : "mz.acjl.rentflow.business.dev", edgeToEdgeEnabled: true },
-  plugins: ["expo-router", "expo-sqlite"],
+  plugins: ["expo-router", "expo-sqlite", ["expo-image-picker", { photosPermission: "O RentFlow permite anexar fotografias ao registo de entrega ou devolução.", cameraPermission: "O RentFlow utiliza a câmara para registar evidências da viatura.", microphonePermission: false }]],
   experiments: { typedRoutes: true },
   extra: { appVariant: variant },
 };

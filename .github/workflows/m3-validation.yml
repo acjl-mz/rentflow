@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - feat/m7-super-admin-and-business-web
+      - feat/m3-shared-native-api-auth
   pull_request:
     branches:
       - main
       - feat/m7-super-admin-and-business-web
+      - feat/m3-shared-native-api-auth
 
 permissions:
   contents: read
@@ -39,3 +41,27 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      - name: Install mobile dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
+        working-directory: apps/mobile
+      - name: Mobile TypeScript
+        run: npm run typecheck
+        working-directory: apps/mobile
+      - name: Validate Business Android bundle
+        run: npx expo export --platform android --output-dir /tmp/rentflow-business-export
+        working-directory: apps/mobile
+        env:
+          APP_VARIANT: business
+          EXPO_PUBLIC_APP_VARIANT: business
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          EXPO_PUBLIC_RENTFLOW_WEB_URL: https://rentflow.example
+      - name: Validate Customer Android bundle
+        run: npx expo export --platform android --output-dir /tmp/rentflow-customer-export
+        working-directory: apps/mobile
+        env:
+          APP_VARIANT: customer
+          EXPO_PUBLIC_APP_VARIANT: customer
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          EXPO_PUBLIC_RENTFLOW_WEB_URL: https://rentflow.example

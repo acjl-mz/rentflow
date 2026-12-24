@@ -108,3 +108,19 @@ test("M3 customer review API validates identifiers and returns precise safe conf
  assert.match(portal,/status: 500/);
  assert.match(portal,/no-store, private/);
 });
+
+const customerUploadMigration=read("../supabase/migrations/20261224100000_m3_customer_evidence_upload.sql");
+const customerUploadRoute=read("../app/api/rental/[token]/evidence/route.ts");
+test("M3 customer evidence upload is token-scoped, private, append-only and audited",()=>{
+ assert.match(customerUploadMigration,/uploaded_by drop not null/);
+ assert.match(customerUploadMigration,/customer_access_link_id/);
+ assert.match(customerUploadMigration,/private\.get_rental_customer_evidence_upload_context/);
+ assert.match(customerUploadMigration,/private\.register_rental_customer_inspection_evidence/);
+ assert.match(customerUploadMigration,/storage\.objects/);
+ assert.match(customerUploadMigration,/customer_access_link_id uuid references public\.rental_customer_access_links\(id\)/);
+ assert.match(customerUploadMigration,/null,v_link\.id/);
+ assert.match(customerUploadMigration,/inspection\.evidence\.customer_uploaded/);
+ assert.match(customerUploadRoute,/createPrivateClient/);
+ assert.match(customerUploadRoute,/createHash\("sha256"\)/);
+ assert.match(customerUploadRoute,/remove\(\[storagePath\]\)/);
+});
