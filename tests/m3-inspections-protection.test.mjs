@@ -152,8 +152,8 @@ test("M3 inspection and protection APIs bound input and prevent caching of tenan
  assert.match(inspections,/Number\.isSafeInteger\(v\.odometer_km\)/);
  assert.match(inspections,/v\.notes\.length>5000/);
  assert.match(inspections,/"Cache-Control": "private, no-store"/);
- assert.match(protection,/Cache-Control.*private, no-store/);
- assert.match(protection,/eq\("contract_id",id\)\.eq\("business_id",business\.id\)/);
+ assert.match(protectionApi,/Cache-Control.*private, no-store/);
+ assert.match(protectionApi,/eq\("contract_id",id\)\.eq\("business_id",business\.id\)/);
 });
 
 test("M3 incident API enforces domain categories, severity and bounded user content",()=>{
