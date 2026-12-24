@@ -4,7 +4,6 @@ import { supabase } from "../lib/supabase";
 import { buildCustomerEvidenceEndpoint, buildCustomerEvidenceUploadEndpoint, buildCustomerPortalEndpoint, extractRentalAccessToken, getRentFlowWebOrigin } from "../lib/customer-portal";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
-import * as Crypto from "expo-crypto";
 
 type Business = { business_id: string; role: string; businesses: { name: string } | { name: string }[] | null };
 type Counts = { vehicles: number; reservations: number; contracts: number };
@@ -184,7 +183,7 @@ export default function HomeScreen() {
       if (uploadError) throw new Error("Não foi possível guardar a fotografia.");
       const { error: registerError } = await supabase.rpc("register_rental_inspection_evidence", {
         p_inspection_id: inspectionId, p_storage_path: storagePath, p_media_type: "image/jpeg",
-        p_size: blob.size, p_sha256: await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, await blob.text()), p_caption: "Evidência registada pelo locador na aplicação móvel.",
+        p_size: blob.size, p_sha256: null, p_caption: "Evidência registada pelo locador na aplicação móvel.",
       });
       if (registerError) {
         await supabase.storage.from("rentflow-vehicle-documents").remove([storagePath]);
