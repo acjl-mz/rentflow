@@ -30,7 +30,7 @@ A ligação técnica é individual por viatura, mas a autorização e a cobranç
 - A janela deriva das datas/horas da locação e das regras de extensão aprovadas.
 - Uma extensão exige recálculo e regularização, salvo regra comercial configurada.
 - Ao terminar a janela, termina o direito de consulta, sem apagar ligações, dados históricos permitidos ou auditoria.
-- O preço deve considerar que o acesso é à frota da conta, não apenas à viatura alugada. Deve evitar-se arbitragem através de locações sucessivas.
+- O preço deve considerar que o acesso é à frota da conta, não apenas à viatura alugada. Deve evitar-se arbitragem através de locações sucessivas. Se existir um acesso fulltime válido, uma nova locação não deve gerar cobrança duplicada pelo mesmo período; a camada de negócio deve reconhecer o entitlement já activo.
 
 ### B. Fulltime
 - monthly_fulltime: acesso à frota ligada durante um mês.
