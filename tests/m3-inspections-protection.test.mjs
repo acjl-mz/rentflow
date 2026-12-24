@@ -124,3 +124,16 @@ test("M3 customer evidence upload is token-scoped, private, append-only and audi
  assert.match(customerUploadRoute,/createHash\("sha256"\)/);
  assert.match(customerUploadRoute,/remove\(\[storagePath\]\)/);
 });
+
+test("M3 Customer Web lets the tenant append evidence through the token-scoped upload API",()=>{
+ assert.match(customerPortalComponent,/async function uploadEvidence\(id:string\)/);
+ assert.match(customerPortalComponent,/fetch\("\/api\/rental\/"\+token\+"\/evidence"/);
+ assert.match(customerPortalComponent,/form\.set\("inspection_id",id\)/);
+ assert.match(customerPortalComponent,/form\.set\("file",file\)/);
+ assert.match(customerPortalComponent,/accept="image\/jpeg,image\/png"/);
+ assert.match(customerPortalComponent,/file\.size>4\*1024\*1024/);
+ assert.match(customerUploadRoute,/!\/\^\[A-Za-z0-9_-\]\{40,64\}\$\/\.test\(token\)/);
+ assert.match(customerUploadRoute,/validImageSignature\(bytes,mediaType\)/);
+ assert.match(customerUploadRoute,/register_rental_customer_inspection_evidence/);
+ assert.match(customerPortalComponent,/Fotografia adicionada ao histórico/);
+});
