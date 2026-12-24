@@ -43,6 +43,7 @@ export default function HomeScreen() {
   const [businessEvidenceCaption, setBusinessEvidenceCaption] = useState("Evidência registada pelo locador na aplicação móvel.");
   const [inspectionChecklist, setInspectionChecklist] = useState<Record<string, boolean>>({ exterior: false, interior: false, tires: false, lights: false, documents: false });
   const [customerToken, setCustomerToken] = useState(""); const [customerPortal, setCustomerPortal] = useState<CustomerPortal | null>(null); const [customerError, setCustomerError] = useState(""); const [reviewReason, setReviewReason] = useState<Record<string, string>>({}); const [customerBusy, setCustomerBusy] = useState(false);
+  const [customerEvidenceCaption, setCustomerEvidenceCaption] = useState("Evidência adicional submetida pelo locatário.");
 
   const normalizeCustomerToken = (value: string) => extractRentalAccessToken(value, webUrl ?? undefined);
   const loadCustomerPortal = useCallback(async (value: string) => {
@@ -224,7 +225,7 @@ export default function HomeScreen() {
       );
       const form = new FormData();
       form.append("inspection_id", inspectionId);
-      form.append("caption", "Evidência adicional submetida pelo locatário.");
+      form.append("caption", customerEvidenceCaption.trim() || "Evidência adicional submetida pelo locatário.");
       form.append("file", {
         uri: optimized.uri,
         name: `rentflow-inspection-${inspectionId}.jpg`,
@@ -284,10 +285,24 @@ export default function HomeScreen() {
           <Text style={styles.body}>{item.odometer_km.toLocaleString("pt-MZ")} km · {item.fuel_percent}% combustível</Text>
           <Text style={styles.small}>{new Date(item.recorded_at).toLocaleString("pt-MZ")}</Text>
           {item.notes ? <Text style={styles.body}>{item.notes}</Text> : null}
-          {item.review_history?.map((review, index) => <View key={review.requested_at + index}><Text style={styles.note}>Revisão: {review.status} · {review.reason}</Text>{review.resolution ? <Text style={styles.body}>Resposta: {review.resolution}</Text> : null}</View>)}
+          <View style={styles.business}>
+            <Text style={styles.businessName}>Checklist da inspecção</Text>
+            {Object.entries(item.checklist ?? {}).length ? Object.entries(item.checklist).map(([key,value]) => <Text key={key} style={styles.note}>{({exterior:"Exterior e carroçaria",interior:"Interior",tires:"Pneus",lights:"Luzes",documents:"Documentos"} as Record<string,string>)[key] ?? key}: {value ? "Conforme" : "A verificar"}</Text>) : <Text style={styles.note}>Não foram registados itens de checklist.</Text>}
+          </View>
+          {item.review_history?.map((review, index) => <View key={review.requested_at + index} style={styles.business}>
+            <Text style={styles.businessName}>Histórico de revisão · {review.status}</Text>
+            <Text style={styles.note}>{review.reason}</Text>
+            <Text style={styles.small}>Pedido: {new Date(review.requested_at).toLocaleString("pt-MZ")} · Prazo: {new Date(review.deadline_at).toLocaleString("pt-MZ")}</Text>
+            {review.resolution ? <Text style={styles.body}>Resposta do locador: {review.resolution}</Text> : null}
+          </View>)}
           {item.revisions?.map(rev => <Text key={rev.revision_number} style={styles.note}>Actualização final #{rev.revision_number}: {rev.odometer_km} km · {rev.fuel_percent}% · {rev.revision_reason}</Text>)}
-          {item.evidence.map(ev => <Pressable key={ev.id} onPress={() => { if (webUrl) void Linking.openURL(buildCustomerEvidenceEndpoint(webUrl, customerToken, ev.id)); }}><Text style={styles.link}>{ev.caption ?? (ev.media_type === "application/pdf" ? "Abrir PDF" : "Abrir fotografia")}</Text></Pressable>)}
+          <Text style={styles.businessName}>Evidências</Text>
+          {item.evidence.map(ev => <Pressable key={ev.id} style={styles.business} onPress={() => { if (webUrl) void Linking.openURL(buildCustomerEvidenceEndpoint(webUrl, customerToken, ev.id)); }}>
+            <Text style={styles.link}>{ev.caption ?? (ev.media_type === "application/pdf" ? "Abrir PDF" : "Abrir fotografia")}</Text>
+            <Text style={styles.small}>{ev.media_type} · {new Date(ev.uploaded_at).toLocaleString("pt-MZ")}</Text>
+          </Pressable>)}
           <Text style={styles.note}>Pode acrescentar fotografias para documentar o estado da viatura. Os registos originais não são substituídos.</Text>
+          <TextInput placeholder="Legenda da fotografia" placeholderTextColor="#8290A0" style={styles.input} value={customerEvidenceCaption} onChangeText={setCustomerEvidenceCaption} />
           <View style={styles.uploadActions}>
             <Pressable accessibilityRole="button" disabled={uploadingInspection !== null} onPress={() => void submitCustomerEvidence(item.id, "camera")} style={[styles.uploadButton, uploadingInspection !== null && styles.disabled]}>
               <Text style={styles.uploadButtonText}>{uploadingInspection === item.id ? "A enviar…" : "Fotografar"}</Text>
