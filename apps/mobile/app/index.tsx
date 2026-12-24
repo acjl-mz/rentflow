@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { supabase } from "../lib/supabase";
+import { buildCustomerEvidenceEndpoint, buildCustomerPortalEndpoint, extractRentalAccessToken, getRentFlowWebOrigin } from "../lib/customer-portal";
 
 type Business = { business_id: string; role: string; businesses: { name: string } | { name: string }[] | null };
 type Counts = { vehicles: number; reservations: number; contracts: number };
@@ -9,7 +10,7 @@ type CustomerPortal = {
   inspections: { id: string; inspection_type: string; status: string; odometer_km: number; fuel_percent: number; checklist: Record<string, unknown>; notes: string | null; recorded_at: string; review_deadline: string | null; review_reason: string | null; review_history: { reason: string; status: string; requested_at: string; deadline_at: string; resolution: string | null }[]; revisions: { revision_number: number; odometer_km: number; fuel_percent: number; revision_reason: string; notes: string | null }[]; evidence: { id: string; caption: string | null; media_type: string; uploaded_at: string }[] }[];
 };
 const variant = process.env.EXPO_PUBLIC_APP_VARIANT === "customer" ? "customer" : "business";
-const webUrl = process.env.EXPO_PUBLIC_RENTFLOW_WEB_URL?.replace(/\/$/, "");
+const webUrl = getRentFlowWebOrigin(process.env.EXPO_PUBLIC_RENTFLOW_WEB_URL);
 
 export default function HomeScreen() {
   const [session, setSession] = useState<{ user: { id: string; email?: string } } | null>(null);
@@ -18,6 +19,24 @@ export default function HomeScreen() {
   const [counts, setCounts] = useState<Counts | null>(null); const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   const [customerToken, setCustomerToken] = useState(""); const [customerPortal, setCustomerPortal] = useState<CustomerPortal | null>(null); const [customerError, setCustomerError] = useState(""); const [reviewReason, setReviewReason] = useState<Record<string, string>>({}); const [customerBusy, setCustomerBusy] = useState(false);
+
+  const normalizeCustomerToken = (value: string) => extractRentalAccessToken(value, webUrl ?? undefined);
+  const loadCustomerPortal = useCallback(async (value: string) => {
+    const token = normalizeCustomerToken(value);
+    if (!token) { setCustomerError("Introduza um código válido ou a ligação segura recebida do locador."); return; }
+    if (!webUrl) { setCustomerError("O endereço HTTPS do portal não está configurado nesta aplicação."); return; }
+    setCustomerBusy(true); setCustomerError(""); setCustomerPortal(null);
+    try {
+      const response = await fetch(buildCustomerPortalEndpoint(webUrl, token), { headers: { Accept: "application/json" } });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload && typeof payload.error === "string" ? payload.error : "Ligação inválida ou expirada.");
+      if (!payload || typeof payload !== "object" || !payload.contract || !Array.isArray(payload.inspections)) {
+        throw new Error("A resposta do portal não tem um formato reconhecido.");
+      }
+      setCustomerPortal(payload as CustomerPortal); setCustomerToken(token);
+    } catch (e) { setCustomerError(e instanceof Error ? e.message : "Não foi possível abrir o aluguer."); }
+    finally { setCustomerBusy(false); }
+  }, [webUrl]);
 
   const loadMemberships = useCallback(async (userId: string) => {
     const { data, error: queryError } = await supabase.from("business_memberships")
@@ -48,6 +67,20 @@ export default function HomeScreen() {
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [loadMemberships]);
 
+  useEffect(() => {
+    if (variant !== "customer") return;
+    let active = true;
+    const openLinkedRental = (url: string) => {
+      const token = normalizeCustomerToken(url);
+      if (!token) return;
+      setCustomerToken(token);
+      void loadCustomerPortal(token);
+    };
+    void Linking.getInitialURL().then(url => { if (active && url) openLinkedRental(url); }).catch(() => undefined);
+    const subscription = Linking.addEventListener("url", event => openLinkedRental(event.url));
+    return () => { active = false; subscription.remove(); };
+  }, [loadCustomerPortal]);
+
   async function signIn() {
     setBusy(true); setError("");
     const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
@@ -77,41 +110,16 @@ export default function HomeScreen() {
 
   if (loading) return <SafeAreaView style={styles.center}><ActivityIndicator color="#C5A46D" size="large" /></SafeAreaView>;
 
-  function normalizeCustomerToken(value: string) {
-    const trimmed = value.trim();
-    try {
-      const parsed = new URL(trimmed);
-      const match = parsed.pathname.match(/\/rental\/([A-Za-z0-9_-]{40,64})\/?$/);
-      return match?.[1] ?? "";
-    } catch {
-      return /^[A-Za-z0-9_-]{40,64}$/.test(trimmed) ? trimmed : "";
-    }
-  }
-
-  async function loadCustomerPortal(value: string) {
-    const token = normalizeCustomerToken(value);
-    if (!token) { setCustomerError("Introduza o código ou a ligação segura completa recebida do locador."); return; }
-    if (!webUrl) { setCustomerError("O endereço oficial do portal não está configurado."); return; }
-    setCustomerBusy(true); setCustomerError(""); setCustomerPortal(null);
-    try {
-      const response = await fetch(webUrl + "/api/rental/" + encodeURIComponent(token), { headers: { Accept: "application/json" } });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Ligação inválida ou expirada.");
-      setCustomerPortal(payload as CustomerPortal); setCustomerToken(token);
-    } catch (e) { setCustomerError(e instanceof Error ? e.message : "Não foi possível abrir o aluguer."); }
-    finally { setCustomerBusy(false); }
-  }
-
   async function requestCustomerReview(inspectionId: string) {
     if (!webUrl || !customerToken) return;
     setCustomerBusy(true); setCustomerError("");
     try {
-      const response = await fetch(webUrl + "/api/rental/" + encodeURIComponent(customerToken), {
+      const response = await fetch(buildCustomerPortalEndpoint(webUrl, customerToken), {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ inspection_id: inspectionId, reason: reviewReason[inspectionId] ?? "" }),
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Não foi possível pedir revisão.");
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload && typeof payload.error === "string" ? payload.error : "Não foi possível pedir revisão.");
       await loadCustomerPortal(customerToken);
       setReviewReason(v => ({ ...v, [inspectionId]: "" }));
     } catch (e) { setCustomerError(e instanceof Error ? e.message : "Falha no pedido de revisão."); }
@@ -138,7 +146,7 @@ export default function HomeScreen() {
           {customerPortal.contract.issued_at ? <Text style={styles.small}>Emitido: {new Date(customerPortal.contract.issued_at).toLocaleString("pt-MZ")}</Text> : null}
           {customerPortal.contract.document_body ? <Text style={styles.body}>{customerPortal.contract.document_body}</Text> : null}
           <Text style={styles.note}>A consulta não equivale a assinatura ou aceitação jurídica.</Text>
-          <Pressable onPress={() => { setCustomerPortal(null); setCustomerToken(""); }}><Text style={styles.link}>Fechar consulta</Text></Pressable>
+          <Pressable onPress={() => { setCustomerPortal(null); setCustomerToken(""); setCustomerError(""); }}><Text style={styles.link}>Fechar consulta</Text></Pressable>
         </View>
         {customerPortal.inspections.map(item => <View key={item.id} style={styles.card}>
           <Text style={styles.heading}>{item.inspection_type === "handover" ? "Registo de entrega" : "Registo de devolução"}</Text>
@@ -147,7 +155,7 @@ export default function HomeScreen() {
           {item.notes ? <Text style={styles.body}>{item.notes}</Text> : null}
           {item.review_history?.map((review, index) => <View key={review.requested_at + index}><Text style={styles.note}>Revisão: {review.status} · {review.reason}</Text>{review.resolution ? <Text style={styles.body}>Resposta: {review.resolution}</Text> : null}</View>)}
           {item.revisions?.map(rev => <Text key={rev.revision_number} style={styles.note}>Actualização final #{rev.revision_number}: {rev.odometer_km} km · {rev.fuel_percent}% · {rev.revision_reason}</Text>)}
-          {item.evidence.map(ev => <Pressable key={ev.id} onPress={() => void Linking.openURL(webUrl + "/api/rental/" + encodeURIComponent(customerToken) + "/evidence/" + ev.id)}><Text style={styles.link}>{ev.caption ?? (ev.media_type === "application/pdf" ? "Abrir PDF" : "Abrir fotografia")}</Text></Pressable>)}
+          {item.evidence.map(ev => <Pressable key={ev.id} onPress={() => { if (webUrl) void Linking.openURL(buildCustomerEvidenceEndpoint(webUrl, customerToken, ev.id)); }}><Text style={styles.link}>{ev.caption ?? (ev.media_type === "application/pdf" ? "Abrir PDF" : "Abrir fotografia")}</Text></Pressable>)}
           {item.status === "review_requested" ? <Text style={styles.note}>Pedido em curso. Prazo do locador: {item.review_deadline ? new Date(item.review_deadline).toLocaleString("pt-MZ") : "—"}</Text> : item.status === "review_expired" ? <Text style={styles.note}>O prazo de 48 horas terminou sem actualização final. O registo original foi preservado.</Text> : <>
             <TextInput multiline placeholder="Indique os pontos que pretende rever" placeholderTextColor="#8290A0" style={[styles.input, { minHeight: 90, textAlignVertical: "top" }]} value={reviewReason[item.id] ?? ""} onChangeText={value => setReviewReason(v => ({ ...v, [item.id]: value }))} />
             <Pressable disabled={customerBusy || (reviewReason[item.id] ?? "").trim().length < 5} onPress={() => void requestCustomerReview(item.id)} style={[styles.button, (customerBusy || (reviewReason[item.id] ?? "").trim().length < 5) && styles.disabled]}><Text style={styles.buttonText}>Pedir revisão</Text></Pressable>
