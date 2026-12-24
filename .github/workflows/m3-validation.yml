@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - feat/m7-super-admin-and-business-web
+      - feat/m3-business-app-core-api
 
 permissions:
   contents: read
