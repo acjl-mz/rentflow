@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - feat/m7-super-admin-and-business-web
+      - feat/m3-shared-native-api-auth
   pull_request:
     branches:
       - main
       - feat/m7-super-admin-and-business-web
+      - feat/m3-shared-native-api-auth
 
 permissions:
   contents: read
