@@ -154,7 +154,7 @@ export default function HomeScreen() {
   }
 
   async function finalizeBusinessReview(inspectionId: string) {
-    if (!selectedContract || !selected || !accessToken || !inspectionOdometer.trim() || !/^[0-9]+$/.test(inspectionOdometer) || !/^[0-9]+$/.test(inspectionFuel) || inspectionResolution.trim().length < 5) { setError("Indique quilometragem, combustível e resolução válida."); return; }
+    if (!selectedContract || !selected || !accessToken || !inspectionOdometer.trim() || !/^[0-9]+$/.test(inspectionOdometer) || !/^[0-9]+$/.test(inspectionFuel) || Number(inspectionFuel) > 100 || inspectionResolution.trim().length < 5) { setError("Indique quilometragem, combustível e resolução válida."); return; }
     setBusy(true); setError("");
     try {
       await businessApiRequest(`/api/core/inspections/${inspectionId}/finalize`, { accessToken, businessId: selected.business_id, method: "POST", body: { odometer_km: Number(inspectionOdometer), fuel_percent: Number(inspectionFuel), checklist: inspectionChecklist, notes: inspectionNotes.trim() || null, resolution: inspectionResolution.trim() } });
