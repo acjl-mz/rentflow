@@ -1,0 +1,92 @@
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, Text, TextInput, View, StyleSheet } from "react-native";
+import { businessApiRequest } from "../lib/business-api";
+
+type Vehicle = { id: string; registration_number: string; make: string; model: string; manufacture_year: number; status: string; daily_rate: number };
+type Reservation = { id: string; start_at: string; end_at: string; status: string; total_amount: number | null; currency_code: string; vehicles?: { registration_number: string; make: string; model: string } | null; customers?: { full_name: string } | null };
+
+export function BusinessOperations({ businessId, accessToken, onError }: { businessId: string; accessToken: string; onError: (message: string) => void }) {
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [form, setForm] = useState({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "" });
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    try {
+      const [fleet, bookings] = await Promise.all([
+        businessApiRequest<{ vehicles: Vehicle[] }>("/api/core/vehicles", { accessToken, businessId }),
+        businessApiRequest<{ reservations: Reservation[] }>("/api/core/reservations", { accessToken, businessId }),
+      ]);
+      setVehicles(fleet.vehicles ?? []);
+      setReservations(bookings.reservations ?? []);
+    } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível carregar frota e reservas."); }
+  }, [accessToken, businessId, onError]);
+  useEffect(() => { void load(); }, [load]);
+
+  async function createVehicle() {
+    const year = Number(form.manufacture_year), rate = Number(form.daily_rate);
+    if (!form.registration_number.trim() || !form.make.trim() || !form.model.trim() || !Number.isInteger(year) || year < 1950 || year > new Date().getFullYear() + 1 || !Number.isFinite(rate) || rate <= 0) {
+      onError("Preencha matrícula, marca, modelo, ano e tarifa diária válidos."); return;
+    }
+    setBusy(true);
+    try {
+      await businessApiRequest("/api/core/vehicles", { accessToken, businessId, method: "POST", body: {
+        registration_number: form.registration_number.trim().toUpperCase(), make: form.make.trim(), model: form.model.trim(),
+        manufacture_year: year, daily_rate: rate, status: "available",
+      }});
+      setForm({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "" });
+      await load();
+    } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível registar a viatura."); }
+    finally { setBusy(false); }
+  }
+
+  async function transition(id: string, status: "confirmed" | "cancelled" | "completed") {
+    setBusy(true);
+    try {
+      await businessApiRequest("/api/core/reservations/" + id, { accessToken, businessId, method: "PATCH", body: { status } });
+      await load();
+    } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível actualizar a reserva."); }
+    finally { setBusy(false); }
+  }
+
+  return <View style={styles.card}>
+    <Text style={styles.heading}>Frota e reservas</Text>
+    <Text style={styles.section}>Frota registada ({vehicles.length})</Text>
+    {vehicles.map(v => <View key={v.id} style={styles.item}>
+      <Text style={styles.name}>{v.registration_number} · {v.make} {v.model}</Text>
+      <Text style={styles.muted}>{v.manufacture_year} · {v.status === "available" ? "Disponível" : v.status} · {v.daily_rate?.toLocaleString("pt-MZ") ?? "—"} MZN/dia</Text>
+    </View>)}
+    <Text style={styles.section}>Adicionar viatura</Text>
+    <TextInput placeholder="Matrícula" style={styles.input} value={form.registration_number} onChangeText={v=>setForm(s=>({...s,registration_number:v}))}/>
+    <View style={styles.row}>
+      <TextInput placeholder="Marca" style={[styles.input,{flex:1}]} value={form.make} onChangeText={v=>setForm(s=>({...s,make:v}))}/>
+      <TextInput placeholder="Modelo" style={[styles.input,{flex:1}]} value={form.model} onChangeText={v=>setForm(s=>({...s,model:v}))}/>
+    </View>
+    <View style={styles.row}>
+      <TextInput keyboardType="number-pad" placeholder="Ano" style={[styles.input,{flex:1}]} value={form.manufacture_year} onChangeText={v=>setForm(s=>({...s,manufacture_year:v}))}/>
+      <TextInput keyboardType="decimal-pad" placeholder="Tarifa diária MZN" style={[styles.input,{flex:1}]} value={form.daily_rate} onChangeText={v=>setForm(s=>({...s,daily_rate:v.replace(",","." )}))}/>
+    </View>
+    <Pressable disabled={busy} onPress={()=>void createVehicle()} style={styles.button}><Text style={styles.buttonText}>{busy ? "A guardar…" : "Registar viatura"}</Text></Pressable>
+    <Text style={styles.section}>Reservas ({reservations.length})</Text>
+    {reservations.map(r=><View key={r.id} style={styles.item}>
+      <Text style={styles.name}>{r.vehicles?.registration_number ?? "Viatura"} · {r.customers?.full_name ?? "Cliente"}</Text>
+      <Text style={styles.muted}>{new Date(r.start_at).toLocaleDateString("pt-MZ")} — {new Date(r.end_at).toLocaleDateString("pt-MZ")}</Text>
+      <Text style={styles.muted}>Estado: {({pending:"Pendente",confirmed:"Confirmada",cancelled:"Cancelada",completed:"Concluída"} as Record<string,string>)[r.status] ?? r.status} · {r.total_amount?.toLocaleString("pt-MZ") ?? "—"} {r.currency_code}</Text>
+      <View style={styles.row}>
+        {r.status === "pending" ? <>
+          <Pressable disabled={busy} onPress={()=>void transition(r.id,"confirmed")} style={styles.action}><Text style={styles.actionText}>Confirmar</Text></Pressable>
+          <Pressable disabled={busy} onPress={()=>void transition(r.id,"cancelled")} style={styles.action}><Text style={styles.actionText}>Cancelar</Text></Pressable>
+        </> : null}
+        {r.status === "confirmed" ? <Pressable disabled={busy} onPress={()=>void transition(r.id,"completed")} style={styles.action}><Text style={styles.actionText}>Concluir</Text></Pressable> : null}
+      </View>
+    </View>)}
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  card:{marginHorizontal:20,padding:22,borderRadius:18,backgroundColor:"#FFFFFF",gap:12,borderWidth:1,borderColor:"#E4E9EF"},
+  heading:{color:"#142B45",fontSize:21,fontWeight:"700"},section:{color:"#142B45",fontWeight:"700",marginTop:8},
+  item:{borderWidth:1,borderColor:"#E2E8EF",borderRadius:11,padding:12,gap:5},name:{color:"#142B45",fontWeight:"700"},muted:{color:"#718093",fontSize:12},
+  input:{borderWidth:1,borderColor:"#DCE3EA",borderRadius:9,padding:12,color:"#142B45",backgroundColor:"#FFFFFF"},
+  row:{flexDirection:"row",gap:8},button:{backgroundColor:"#142B45",padding:14,borderRadius:9,alignItems:"center"},buttonText:{color:"#FFFFFF",fontWeight:"700"},
+  action:{borderWidth:1,borderColor:"#C5A46D",borderRadius:8,padding:10},actionText:{color:"#142B45",fontWeight:"700",fontSize:12},
+});
