@@ -57,7 +57,7 @@ A comissão por contrato assinado e a recorrente podem coexistir apenas quando e
 - Reutilizar o domínio financeiro RentFlow aprovado; não criar carteira paralela.
 - Não activar acesso com base apenas na submissão de comprovativo.
 
-## 6. Integração técnica
+## 5. Integração técnica
 
 - Um adaptador independente por prestador; modelo interno de telemetria normalizado.
 - Identidade do veículo RentFlow ligada à referência externa do veículo no prestador.
@@ -69,7 +69,7 @@ A comissão por contrato assinado e a recorrente podem coexistir apenas quando e
 - Não inferir que veículo está estacionado ou seguro quando o dispositivo está sem comunicação.
 - A primeira integração real depende de documentação API, credenciais de sandbox/produção, autorização contratual e confirmação de limites/custos.
 
-## 7. Segurança, privacidade e controlo
+## 6. Segurança, privacidade e controlo
 
 - Isolamento multi-tenant por business_id.
 - Verificação de membership e papel no servidor em todas as operações.
@@ -79,7 +79,7 @@ A comissão por contrato assinado e a recorrente podem coexistir apenas quando e
 - Revogação do consentimento ou do contrato com o prestador deve permitir suspender a ligação.
 - Política de retenção limitada e documentada para posições e trajectos; evitar guardar histórico bruto sem necessidade.
 
-## 8. Estados do domínio
+## 7. Estados do domínio
 
 **Parceiro:** active, suspended, inactive.
 
@@ -89,7 +89,7 @@ A comissão por contrato assinado e a recorrente podem coexistir apenas quando e
 
 **Sincronização:** healthy, stale, offline, error, com last_synced_at e mensagem técnica sanitizada.
 
-## 9. Fora do âmbito
+## 8. Fora do âmbito
 
 - Revenda ou cobrança do serviço GPS pelo RentFlow.
 - Gestão operacional do contrato GPS entre locador e prestador.
@@ -99,7 +99,7 @@ A comissão por contrato assinado e a recorrente podem coexistir apenas quando e
 - Garantia de recuperação de viaturas.
 - Integração de qualquer prestador antes da confirmação de contrato, API, credenciais e condições de acesso.
 
-## 10. Critérios para avançar para conector real
+## 9. Critérios para avançar para conector real
 
 1. Seleccionar o primeiro prestador e confirmar que é parceiro activo no RentFlow.
 2. Obter acordo escrito que permita acesso e apresentação de dados no RentFlow.
