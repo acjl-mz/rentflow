@@ -62,9 +62,9 @@ export default function HomeScreen() {
     setBusinessInspections([]);
   }, [accessToken]);
 
-  const loadMemberships = useCallback(async (_userId: string) => {
-    if (!accessToken) return;
-    const payload = await businessApiRequest<{ businesses: Business[] }>("/api/core/businesses", { accessToken });
+  const loadMemberships = useCallback(async (_userId: string, token = accessToken) => {
+    if (!token) return;
+    const payload = await businessApiRequest<{ businesses: Business[] }>("/api/core/businesses", { accessToken: token });
     setBusinesses(payload.businesses ?? []);
   }, [accessToken]);
 
@@ -77,7 +77,7 @@ export default function HomeScreen() {
         setAccessToken(data.session.access_token);
         setSession({ user: { id: data.session.user.id, email: data.session.user.email } });
         if (variant === "business") {
-          try { await loadMemberships(data.session.user.id); }
+          try { await loadMemberships(data.session.user.id, data.session.access_token); }
           catch { if (alive) setError("Não foi possível carregar os negócios associados à conta."); }
         }
       }
@@ -112,7 +112,7 @@ export default function HomeScreen() {
     if (authError) setError("Credenciais inválidas ou acesso indisponível.");
     else if (data.session) { setAccessToken(data.session.access_token); setSession({ user: { id: data.user.id, email: data.user.email } }); }
     else if (data.user && variant === "business") {
-      try { await loadMemberships(data.user.id); }
+      try { await loadMemberships(data.user.id, data.session?.access_token); }
       catch { setError("Sessão iniciada, mas não foi possível carregar os negócios."); }
     }
     setBusy(false);
