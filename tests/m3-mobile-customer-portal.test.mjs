@@ -93,3 +93,18 @@ test("Business App accepts numeric odometer and fuel values for inspection workf
   assert.doesNotMatch(app, /\\\\d\+\$\/\.test\(inspection(?:Odometer|Fuel)\)/);
   assert.match(app, /Number\(inspectionFuel\) > 100/);
 });
+
+test("Business App reservation extension APIs accept the shared Bearer tenant context", () => {
+  const reservations = readFileSync(new URL("../app/api/core/reservations/[id]/route.ts", import.meta.url), "utf8");
+  const extensions = readFileSync(new URL("../app/api/core/reservation-extensions/route.ts", import.meta.url), "utf8");
+  const extensionDecision = readFileSync(new URL("../app/api/core/reservation-extensions/[extensionId]/route.ts", import.meta.url), "utf8");
+  for (const source of [reservations, extensions, extensionDecision]) {
+    assert.match(source, /createApiContext\(request\)/);
+    assert.doesNotMatch(source, /getActiveBusiness\(\)|createClient\(\)/);
+  }
+  assert.match(reservations, /canTransitionReservation/);
+  assert.match(reservations, /update_pending_reservation/);
+  assert.match(extensions, /canRequestExtensions/);
+  assert.match(extensionDecision, /canDecideExtensions/);
+  assert.match(extensionDecision, /decide_reservation_extension/);
+});
