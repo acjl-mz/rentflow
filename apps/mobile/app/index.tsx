@@ -359,7 +359,7 @@ export default function HomeScreen() {
             <TextInput multiline placeholder="Resolução e justificação (mínimo 5 caracteres)" placeholderTextColor="#8290A0" style={[styles.input, { minHeight: 76, textAlignVertical: "top" }]} value={inspectionResolution} onChangeText={setInspectionResolution} />
             <Pressable disabled={busy || inspectionResolution.trim().length < 5} onPress={() => void finalizeBusinessReview(item.id)} style={[styles.button, (busy || inspectionResolution.trim().length < 5) && styles.disabled]}><Text style={styles.buttonText}>Concluir revisão</Text></Pressable>
           </View> : item.status === "review_expired" ? <Text style={styles.note}>Prazo de revisão expirado. O registo original mantém-se preservado.</Text> : null}
-          {item.rental_inspection_evidence?.map(ev => <Pressable key={ev.id} onPress={() => void openBusinessEvidence(ev.storage_path)}><Text style={styles.link}>{ev.caption ?? "Abrir evidência"}</Text></Pressable>)}
+          {item.rental_inspection_evidence?.map(ev => <Pressable key={ev.id} onPress={() => void openBusinessEvidence(item.id, ev.id)}><Text style={styles.link}>{ev.caption ?? "Abrir evidência"}</Text></Pressable>)}
           <View style={styles.uploadActions}>
             <Pressable disabled={uploadingInspection !== null} onPress={() => void uploadBusinessEvidence(item.id, "camera")} style={styles.uploadButton}><Text style={styles.uploadButtonText}>{uploadingInspection === item.id ? "A enviar…" : "Fotografar"}</Text></Pressable>
             <Pressable disabled={uploadingInspection !== null} onPress={() => void uploadBusinessEvidence(item.id, "library")} style={styles.uploadButton}><Text style={styles.uploadButtonText}>Galeria</Text></Pressable>
