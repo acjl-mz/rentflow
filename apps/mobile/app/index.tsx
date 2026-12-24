@@ -20,6 +20,7 @@ export default function HomeScreen() {
   const [businesses, setBusinesses] = useState<Business[]>([]); const [selected, setSelected] = useState<Business | null>(null);
   const [counts, setCounts] = useState<Counts | null>(null); const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const [uploadingInspection, setUploadingInspection] = useState<string | null>(null);
   const [customerToken, setCustomerToken] = useState(""); const [customerPortal, setCustomerPortal] = useState<CustomerPortal | null>(null); const [customerError, setCustomerError] = useState(""); const [reviewReason, setReviewReason] = useState<Record<string, string>>({}); const [customerBusy, setCustomerBusy] = useState(false);
 
   const normalizeCustomerToken = (value: string) => extractRentalAccessToken(value, webUrl ?? undefined);
@@ -126,10 +127,11 @@ export default function HomeScreen() {
       if (picked.canceled || !picked.assets?.[0]) return;
       const asset = picked.assets[0];
       if (asset.type && asset.type !== "image") throw new Error("Seleccione uma fotografia.");
-      const context = ImageManipulator.manipulate(asset.uri);
-      context.resize({ width: 1600 });
-      const rendered = await context.renderAsync();
-      const optimized = await rendered.saveAsync({ format: ImageManipulator.SaveFormat.JPEG, compress: 0.72 });
+      const optimized = await ImageManipulator.manipulateAsync(
+        asset.uri,
+        [{ resize: { width: 1600 } }],
+        { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG },
+      );
       const form = new FormData();
       form.append("inspection_id", inspectionId);
       form.append("caption", "Evidência adicional submetida pelo locatário.");
