@@ -144,13 +144,13 @@ export default function HomeScreen() {
     setBusy(false);
   }
 
-  async function recordBusinessInspection() {
+  async function recordBusinessInspection(kind: "handover" | "return") {
     if (!selectedContract || !selected || !inspectionOdometer.trim() || !/^\\d+$/.test(inspectionOdometer) || !/^\\d+$/.test(inspectionFuel)) {
       setError("Indique quilometragem e combustível válidos."); return;
     }
     setBusy(true); setError("");
     const { error: saveError } = await supabase.rpc("record_rental_vehicle_inspection", {
-      p_contract_id: selectedContract.id, p_type: inspectionType,
+      p_contract_id: selectedContract.id, p_type: kind,
       p_odometer: Number(inspectionOdometer), p_fuel: Number(inspectionFuel),
       p_checklist: inspectionChecklist, p_notes: inspectionNotes.trim() || null,
     });
@@ -367,16 +367,21 @@ export default function HomeScreen() {
             <Pressable disabled={uploadingInspection !== null} onPress={() => void uploadBusinessEvidence(item.id, "library")} style={styles.uploadButton}><Text style={styles.uploadButtonText}>Galeria</Text></Pressable>
           </View>
         </View>)}
-        {(["handover", "return"] as const).filter(kind => !businessInspections.some(item => item.inspection_type === kind)).map(kind => <View key={kind} style={styles.business}>
-          <Text style={styles.businessName}>{kind === "handover" ? "Registar entrega" : "Registar devolução"}</Text>
-          <Pressable onPress={() => setInspectionType(kind)} style={[styles.uploadButton, inspectionType === kind && styles.businessSelected]}><Text style={styles.uploadButtonText}>{inspectionType === kind ? "Tipo seleccionado" : "Seleccionar este tipo"}</Text></Pressable>
+        <View style={styles.business}>
+          <Text style={styles.businessName}>Novo registo de condição</Text>
+          <View style={styles.uploadActions}>
+            {(["handover", "return"] as const).filter(kind => !businessInspections.some(item => item.inspection_type === kind)).map(kind =>
+              <Pressable key={kind} onPress={() => setInspectionType(kind)} style={[styles.uploadButton, inspectionType === kind && styles.businessSelected]}>
+                <Text style={styles.uploadButtonText}>{kind === "handover" ? "Entrega" : "Devolução"}</Text>
+              </Pressable>)}
+          </View>
           <TextInput keyboardType="number-pad" placeholder="Quilometragem (km)" placeholderTextColor="#8290A0" style={styles.input} value={inspectionOdometer} onChangeText={setInspectionOdometer} />
           <TextInput keyboardType="number-pad" placeholder="Combustível (%)" placeholderTextColor="#8290A0" style={styles.input} value={inspectionFuel} onChangeText={setInspectionFuel} />
           <Text style={styles.note}>Checklist de condição da viatura</Text>
           {Object.entries({ exterior: "Exterior e carroçaria", interior: "Interior", tires: "Pneus", lights: "Luzes", documents: "Documentos" }).map(([key, label]) => <Pressable key={key} onPress={() => setInspectionChecklist(v => ({ ...v, [key]: !v[key] }))} style={styles.checkRow}><Text style={styles.body}>{inspectionChecklist[key] ? "☑" : "☐"} {label}</Text></Pressable>)}
           <TextInput multiline placeholder="Observações (opcional)" placeholderTextColor="#8290A0" style={[styles.input, { minHeight: 76, textAlignVertical: "top" }]} value={inspectionNotes} onChangeText={setInspectionNotes} />
-          <Pressable disabled={busy || !inspectionOdometer.trim()} onPress={() => { setInspectionType(kind); void recordBusinessInspection(); }} style={[styles.button, (busy || !inspectionOdometer.trim()) && styles.disabled]}><Text style={styles.buttonText}>Guardar registo</Text></Pressable>
-        </View>)}
+          <Pressable disabled={busy || !inspectionOdometer.trim() || !(["handover", "return"] as const).some(kind => kind === inspectionType && !businessInspections.some(item => item.inspection_type === kind))} onPress={() => void recordBusinessInspection(inspectionType)} style={[styles.button, (busy || !inspectionOdometer.trim()) && styles.disabled]}><Text style={styles.buttonText}>Guardar {inspectionType === "handover" ? "entrega" : "devolução"}</Text></Pressable>
+        </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </View> : null}
     </ScrollView></SafeAreaView>
