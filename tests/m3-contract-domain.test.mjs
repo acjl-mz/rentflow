@@ -37,8 +37,17 @@ test("M3.1 issued versions are immutable to direct authenticated writes", () => 
   assert.match(contractMigration,/grant select on public\.rental_contracts, public\.rental_contract_versions to authenticated/i);
   assert.match(contractMigration,/revoke all privileges on table public\.rental_contracts, public\.rental_contract_versions from public,anon,authenticated/i);
 });
+const sharedApiFiles = [
+  "../app/api/core/contracts/[id]/protection/route.ts",
+  "../app/api/core/contracts/[id]/verification/route.ts",
+  "../app/api/core/contracts/[id]/access-link/route.ts",
+  "../app/api/core/customers/route.ts",
+  "../app/api/core/incidents/route.ts",
+  "../app/api/core/vehicles/documents/route.ts",
+].map(read);
+
 test("M3.1 API enforces authenticated active-tenant context for Web and Bearer clients", () => {
-  for (const source of [contractsApi, issueApi, templateApi, templatePublishApi]) {
+  for (const source of [contractsApi, issueApi, templateApi, templatePublishApi, ...sharedApiFiles]) {
     assert.match(source,/createApiContext\\(request\\)/);
     assert.doesNotMatch(source,/getActiveBusiness\\(\\)|createClient\\(\\)/);
   }
