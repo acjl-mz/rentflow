@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const context = await createApiContext(request);
   if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
-  const { supabase, user, business } = context;
+  const { supabase, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
   if (!["owner","admin","manager"].includes(business.role)) return NextResponse.json({ error: "Sem permissão para publicar modelos." }, { status: 403 });
   const { id } = await params;
