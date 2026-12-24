@@ -5,6 +5,9 @@ import { isUuid } from "@/lib/core/request-validation";
 
 export const dynamic = "force-dynamic";
 
+const INCIDENT_CATEGORIES = ["damage", "accident", "theft", "late_return", "traffic_fine", "mechanical", "documentation", "other"] as const;
+const INCIDENT_SEVERITIES = ["low", "medium", "high", "critical"] as const;
+
 export async function GET(request: Request) {
   const context = await createApiContext(request);
   if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
@@ -16,7 +19,7 @@ export async function GET(request: Request) {
   if (contractId) query = query.eq("contract_id", contractId);
   const { data, error } = await query.order("occurred_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Não foi possível consultar ocorrências." }, { status: 500 });
-  return NextResponse.json({ incidents: data ?? [] });
+  return NextResponse.json({ incidents: data ?? [] }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: NextRequest) {
@@ -34,8 +37,11 @@ export async function POST(request: NextRequest) {
   if (Object.keys(value).some((key) => !["contract_id", "inspection_id", "category", "severity", "title", "description", "occurred_at"].includes(key)) ||
       typeof value.contract_id !== "string" || !isUuid(value.contract_id) ||
       !(value.inspection_id === null || value.inspection_id === undefined || (typeof value.inspection_id === "string" && isUuid(value.inspection_id))) ||
-      typeof value.category !== "string" || typeof value.severity !== "string" || typeof value.title !== "string" ||
-      typeof value.description !== "string" || typeof value.occurred_at !== "string" || Number.isNaN(Date.parse(value.occurred_at)))
+      typeof value.category !== "string" || !INCIDENT_CATEGORIES.includes(value.category as typeof INCIDENT_CATEGORIES[number]) ||
+      typeof value.severity !== "string" || !INCIDENT_SEVERITIES.includes(value.severity as typeof INCIDENT_SEVERITIES[number]) ||
+      typeof value.title !== "string" || value.title.trim().length < 3 || value.title.trim().length > 180 ||
+      typeof value.description !== "string" || value.description.trim().length < 5 || value.description.trim().length > 5000 ||
+      typeof value.occurred_at !== "string" || Number.isNaN(Date.parse(value.occurred_at)))
     return NextResponse.json({ error: "Dados de ocorrência inválidos." }, { status: 422 });
   const { data, error } = await supabase.rpc("create_rental_incident", {
     p_contract_id: value.contract_id, p_inspection_id: value.inspection_id ?? null,
@@ -43,5 +49,5 @@ export async function POST(request: NextRequest) {
     p_description: value.description, p_occurred_at: value.occurred_at,
   });
   if (error || !data) return NextResponse.json({ error: "Não foi possível registar ocorrência." }, { status: 422 });
-  return NextResponse.json({ incident_id: data }, { status: 201 });
+  return NextResponse.json({ incident_id: data }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }
