@@ -40,10 +40,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  const business = await getActiveBusiness();
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, user, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
 
   if (!getBusinessPermissions(business.role).canUploadVehicleDocuments) return NextResponse.json({ error: "Sem permissão para carregar documentos." }, { status: 403 });
