@@ -4,20 +4,25 @@ import { businessApiRequest } from "../lib/business-api";
 
 type Vehicle = { id: string; registration_number: string; make: string; model: string; manufacture_year: number; status: string; daily_rate: number };
 type Reservation = { id: string; start_at: string; end_at: string; status: string; total_amount: number | null; currency_code: string; vehicles?: { registration_number: string; make: string; model: string } | null; customers?: { full_name: string } | null };
+type ContractTemplate = { id: string; name: string; status: string; current_version: number; rental_contract_template_versions?: { id: string; version_number: number; title: string; published_at: string | null }[] };
 
 export function BusinessOperations({ businessId, accessToken, onError, onContractCreated }: { businessId: string; accessToken: string; onError: (message: string) => void; onContractCreated: () => Promise<void> }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [templates, setTemplates] = useState<ContractTemplate[]>([]);
+  const [templateByReservation, setTemplateByReservation] = useState<Record<string,string>>({});
   const [form, setForm] = useState({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "" });
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
-      const [fleet, bookings] = await Promise.all([
+      const [fleet, bookings, templatePayload] = await Promise.all([
         businessApiRequest<{ vehicles: Vehicle[] }>("/api/core/vehicles", { accessToken, businessId }),
         businessApiRequest<{ reservations: Reservation[] }>("/api/core/reservations", { accessToken, businessId }),
+        businessApiRequest<{ templates: ContractTemplate[] }>("/api/core/contract-templates", { accessToken, businessId }),
       ]);
       setVehicles(fleet.vehicles ?? []);
       setReservations(bookings.reservations ?? []);
+      setTemplates(templatePayload.templates ?? []);
     } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível carregar frota e reservas."); }
   }, [accessToken, businessId, onError]);
   useEffect(() => { void load(); }, [load]);
@@ -54,8 +59,9 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
       const created = await businessApiRequest<{ contract: { id: string } }>("/api/core/contracts", {
         accessToken, businessId, method: "POST", body: { reservation_id: reservationId },
       });
+      const templateVersionId = templateByReservation[reservationId];
       await businessApiRequest("/api/core/contracts/" + created.contract.id + "/issue", {
-        accessToken, businessId, method: "POST",
+        accessToken, businessId, method: "POST", body: templateVersionId ? { template_version_id: templateVersionId } : {},
       });
       await Promise.all([load(), onContractCreated()]);
     } catch (error) {
@@ -94,9 +100,18 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
         </> : null}
         {r.status === "confirmed" ? <Pressable disabled={busy} onPress={()=>void transition(r.id,"completed")} style={styles.action}><Text style={styles.actionText}>Concluir</Text></Pressable> : null}
       </View>
-      {r.status === "confirmed" ? <Pressable disabled={busy} onPress={()=>void createAndIssueContract(r.id)} style={styles.button}>
-        <Text style={styles.buttonText}>{busy ? "A preparar contrato…" : "Criar e emitir contrato"}</Text>
-      </Pressable> : null}
+      {r.status === "confirmed" ? <>
+        {templates.some(t => (t.rental_contract_template_versions ?? []).some(v => Boolean(v.published_at))) ? <>
+          <Text style={styles.muted}>Modelo de contrato (opcional)</Text>
+          {templates.flatMap(t => (t.rental_contract_template_versions ?? []).filter(v => Boolean(v.published_at)).map(v => ({...v, templateName:t.name}))).map(v => <Pressable key={v.id} onPress={()=>setTemplateByReservation(s=>({...s,[r.id]:v.id}))} style={[styles.action,templateByReservation[r.id]===v.id&&styles.selectedAction]}>
+            <Text style={styles.actionText}>{templateByReservation[r.id]===v.id ? "✓ " : ""}{v.templateName} · v{v.version_number}{v.title ? " — "+v.title : ""}</Text>
+          </Pressable>)}
+          <Pressable onPress={()=>setTemplateByReservation(s=>{const next={...s};delete next[r.id];return next;})} style={styles.action}><Text style={styles.actionText}>Usar modelo padrão</Text></Pressable>
+        </> : <Text style={styles.muted}>Sem modelos publicados. Será utilizado o documento padrão.</Text>}
+        <Pressable disabled={busy} onPress={()=>void createAndIssueContract(r.id)} style={styles.button}>
+          <Text style={styles.buttonText}>{busy ? "A preparar contrato…" : "Criar e emitir contrato"}</Text>
+        </Pressable>
+      </> : null}
     </View>)}
   </View>;
 }
@@ -107,5 +122,5 @@ const styles = StyleSheet.create({
   item:{borderWidth:1,borderColor:"#E2E8EF",borderRadius:11,padding:12,gap:5},name:{color:"#142B45",fontWeight:"700"},muted:{color:"#718093",fontSize:12},
   input:{borderWidth:1,borderColor:"#DCE3EA",borderRadius:9,padding:12,color:"#142B45",backgroundColor:"#FFFFFF"},
   row:{flexDirection:"row",gap:8},button:{backgroundColor:"#142B45",padding:14,borderRadius:9,alignItems:"center"},buttonText:{color:"#FFFFFF",fontWeight:"700"},
-  action:{borderWidth:1,borderColor:"#C5A46D",borderRadius:8,padding:10},actionText:{color:"#142B45",fontWeight:"700",fontSize:12},
+  action:{borderWidth:1,borderColor:"#C5A46D",borderRadius:8,padding:10},selectedAction:{backgroundColor:"#F5EFE4",borderColor:"#142B45"},actionText:{color:"#142B45",fontWeight:"700",fontSize:12},
 });
