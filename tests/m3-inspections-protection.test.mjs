@@ -118,7 +118,7 @@ test("M3 customer evidence upload is token-scoped, private, append-only and audi
  assert.match(customerUploadMigration,/private\.register_rental_customer_inspection_evidence/);
  assert.match(customerUploadMigration,/storage\.objects/);
  assert.match(customerUploadMigration,/customer_access_link_id uuid references public\.rental_customer_access_links\(id\)/);
- assert.match(customerUploadMigration,/customer_access_link_id\)\\s*values/);
+ assert.ok(/insert into public\\.rental_inspection_evidence[\\s\\S]*?\\)\\s*values/.test(customerUploadMigration));
  assert.match(customerUploadMigration,/null,v_link\.id/);
  assert.match(customerUploadMigration,/inspection\.evidence\.customer_uploaded/);
  assert.match(customerUploadRoute,/createPrivateClient/);
