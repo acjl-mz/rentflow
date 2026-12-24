@@ -8,6 +8,13 @@ const contractsApi = read("../app/api/core/contracts/route.ts");
 const issueApi = read("../app/api/core/contracts/[id]/issue/route.ts");
 const templateApi = read("../app/api/core/contract-templates/route.ts");
 const templatePublishApi = read("../app/api/core/contract-templates/[id]/publish/route.ts");
+const apiContext = read("../lib/auth/api-context.ts");
+const mobileCoreApiFiles = [
+  "../app/api/core/dashboard/route.ts",
+  "../app/api/core/vehicles/route.ts",
+  "../app/api/core/reservations/route.ts",
+  "../app/api/core/contracts/route.ts",
+].map(read);
 const manager = read("../components/workspace/contract-manager.tsx");
 const templateManager = read("../components/workspace/contract-template-manager.tsx");
 
