@@ -55,11 +55,15 @@ export function ContractOperationsManager(){
     const [inspectionResult,protectionResult,incidentResult]=await Promise.all([
      request("/api/core/contracts/"+active+"/inspections"),
      request("/api/core/contracts/"+active+"/protection"),
-     request("/api/core/incidents")
+     request("/api/core/incidents?contract_id="+encodeURIComponent(active))
     ]);
     setInspections(inspectionResult.inspections??[]);
-    setProtection(protectionResult.protection??null);
-    setIncidents((incidentResult.incidents??[]).filter((item:Incident)=>item.contract_id===active));
+    const savedProtection=(protectionResult.protection??null) as Protection|null;
+    setProtection(savedProtection);
+    setProtectionRequired(savedProtection?.required??false);
+    setProtectionAmount(savedProtection?.amount===null||savedProtection?.amount===undefined?"":String(savedProtection.amount));
+    setProtectionTerms(savedProtection?.terms??"");
+    setIncidents((incidentResult.incidents??[]) as Incident[]);
    } else {setInspections([]);setProtection(null);setIncidents([]);}
   }catch(e){setError(e instanceof Error?e.message:"Falha ao carregar operações.");}
   finally{setLoading(false);}
