@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createApiContext } from "@/lib/auth/api-context";
+import { createApiContext } from "@/lib/auth/api-context";
 import { parseCreateBusiness } from "@/lib/core/request-validation";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +23,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, user } = context;
 
   let body: unknown;
   try { body = await request.json(); }
