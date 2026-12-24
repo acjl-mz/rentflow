@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { supabase } from "../lib/supabase";
 import { businessApiRequest } from "../lib/business-api";
+import { BusinessOperations } from "./business-operations";
 import { buildCustomerEvidenceEndpoint, buildCustomerEvidenceUploadEndpoint, buildCustomerPortalEndpoint, extractRentalAccessToken, getRentFlowWebOrigin } from "../lib/customer-portal";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -334,6 +335,7 @@ export default function HomeScreen() {
         </View> : null}
         <Text style={styles.note}>Os dados são consultados com a sessão do utilizador e sujeitos às políticas RLS do negócio.</Text>
       </View> : null}
+      {selected ? <BusinessOperations businessId={selected.business_id} accessToken={accessToken ?? ""} onError={setError} /> : null}
       {selected ? <View style={styles.card}>
         <Text style={styles.heading}>Contratos e inspecções</Text>
         <Text style={styles.note}>Seleccione um contrato emitido para registar entrega, devolução e evidências. O sistema preserva cada registo original.</Text>
