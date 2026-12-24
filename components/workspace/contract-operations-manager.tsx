@@ -38,10 +38,12 @@ export function ContractOperationsManager(){
  const [protectionRequired,setProtectionRequired]=useState(false);
  const [protectionAmount,setProtectionAmount]=useState("");
  const [protectionTerms,setProtectionTerms]=useState("");
+ const [incidentInspectionId,setIncidentInspectionId]=useState("");
  const [incidentCategory,setIncidentCategory]=useState<Incident["category"]>("other");
  const [incidentSeverity,setIncidentSeverity]=useState<Incident["severity"]>("medium");
  const [incidentTitle,setIncidentTitle]=useState("");
  const [incidentDescription,setIncidentDescription]=useState("");
+ const [incidentResolution,setIncidentResolution]=useState<Record<string,string>>({});
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
  const [error,setError]=useState(""),[notice,setNotice]=useState("");
  const request=async(url:string,init?:RequestInit)=>{
@@ -104,9 +106,12 @@ export function ContractOperationsManager(){
   if(!selected)return;
   await run(async()=>{await request("/api/core/contracts/"+selected+"/protection",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({required:protectionRequired,amount:protectionRequired?Number(protectionAmount):null,terms:protectionTerms})});setNotice("Condições de garantia guardadas. O RentFlow não movimenta fundos.");await load();});
  }
+ async function updateIncident(id:string,status:"open"|"under_review"|"resolved"|"closed"){
+  await run(async()=>{await request("/api/core/incidents/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status,resolution:incidentResolution[id]??""})});setIncidentResolution(v=>({...v,[id]:""}));setNotice(status==="resolved"?"Ocorrência marcada como resolvida.":status==="closed"?"Ocorrência encerrada.":status==="under_review"?"Ocorrência colocada em análise.":"Ocorrência reaberta.");await load();});
+ }
  async function createIncident(){
   if(!selected)return;
-  await run(async()=>{await request("/api/core/incidents",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract_id:selected,category:incidentCategory,severity:incidentSeverity,title:incidentTitle.trim(),description:incidentDescription.trim(),occurred_at:new Date().toISOString()})});setIncidentTitle("");setIncidentDescription("");setNotice("Ocorrência registada.");await load();});
+  await run(async()=>{await request("/api/core/incidents",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract_id:selected,inspection_id:incidentInspectionId||null,category:incidentCategory,severity:incidentSeverity,title:incidentTitle.trim(),description:incidentDescription.trim(),occurred_at:new Date().toISOString()})});setIncidentTitle("");setIncidentDescription("");setIncidentInspectionId("");setNotice("Ocorrência registada e associada ao histórico do contrato.");await load();});
  }
  return <section className="contract-workspace">
   <article className="workspace-card">
@@ -157,6 +162,7 @@ export function ContractOperationsManager(){
    <label>Condições informativas<textarea rows={3} maxLength={5000} value={protectionTerms} onChange={e=>setProtectionTerms(e.target.value)}/></label>
    <button className="secondary-button" disabled={busy||(protectionRequired&&(!protectionAmount||Number(protectionAmount)<0))} onClick={()=>void saveProtection()}>Guardar garantia</button>
    <hr/><h3>Registar ocorrência</h3>
+   <label>Associar a registo de entrega/devolução (opcional)<select value={incidentInspectionId} onChange={e=>setIncidentInspectionId(e.target.value)}><option value="">Sem associação</option>{inspections.map(i=><option key={i.id} value={i.id}>{i.inspection_type==="handover"?"Entrega":"Devolução"} · {dateFormat.format(new Date(i.recorded_at))}</option>)}</select></label>
    <label>Categoria<select value={incidentCategory} onChange={e=>setIncidentCategory(e.target.value as Incident["category"])}><option value="damage">Danos</option><option value="accident">Acidente</option><option value="theft">Furto</option><option value="late_return">Atraso na devolução</option><option value="traffic_fine">Multa de trânsito</option><option value="mechanical">Avaria mecânica</option><option value="documentation">Documentação</option><option value="other">Outra</option></select></label>
    <label>Gravidade<select value={incidentSeverity} onChange={e=>setIncidentSeverity(e.target.value as Incident["severity"])}><option value="low">Baixa</option><option value="medium">Média</option><option value="high">Alta</option><option value="critical">Crítica</option></select></label>
    <label>Título<input value={incidentTitle} onChange={e=>setIncidentTitle(e.target.value)} maxLength={180}/></label>
@@ -166,6 +172,14 @@ export function ContractOperationsManager(){
    {incidents.length===0?<p>Não existem ocorrências registadas neste contrato.</p>:incidents.map(item=><div key={item.id} className="workspace-card" style={{marginTop:10}}>
     <b>{item.title}</b><p>{dateFormat.format(new Date(item.occurred_at))} · {incidentCategoryLabels[item.category]} · Gravidade {incidentSeverityLabels[item.severity]} · Estado {item.status}</p>
     <p>{item.description}</p>{item.resolution&&<p>Resolução: {item.resolution}</p>}
+    {item.status!=="closed"&&<div className="template-publish-grid">
+     <label>Nota de resolução / acompanhamento<textarea rows={2} maxLength={5000} value={incidentResolution[item.id]??""} onChange={e=>setIncidentResolution(v=>({...v,[item.id]:e.target.value}))} placeholder="Descreva a acção tomada ou o estado da ocorrência."/></label>
+     {item.status==="open"&&<button className="secondary-button" disabled={busy} onClick={()=>void updateIncident(item.id,"under_review")}>Colocar em análise</button>}
+     {item.status==="under_review"&&<button className="secondary-button" disabled={busy} onClick={()=>void updateIncident(item.id,"open")}>Reabrir análise</button>}
+     {(item.status==="open"||item.status==="under_review")&&<button className="auth-submit" disabled={busy||(incidentResolution[item.id]??"").trim().length<5} onClick={()=>void updateIncident(item.id,"resolved")}>Marcar como resolvida</button>}
+     {item.status==="resolved"&&<button className="secondary-button" disabled={busy} onClick={()=>void updateIncident(item.id,"under_review")}>Reabrir ocorrência</button>}
+     {item.status==="resolved"&&<button className="secondary-button" disabled={busy||(incidentResolution[item.id]??"").trim().length<5} onClick={()=>void updateIncident(item.id,"closed")}>Encerrar definitivamente</button>}
+    </div>}
    </div>)}
   </article>}
  </section>;
