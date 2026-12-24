@@ -8,7 +8,7 @@ type Evidence = { id:string; caption:string|null; media_type:string; uploaded_at
 type Review = { id:string; reason:string; deadline_at:string; status:string };
 type Inspection = { id:string; inspection_type:"handover"|"return"; status:string; odometer_km:number; fuel_percent:number; checklist:Record<string,unknown>; notes:string|null; recorded_at:string; rental_inspection_evidence?:Evidence[]; rental_inspection_reviews?:Review[] };
 type Protection = { id:string; required:boolean; amount:number|null; currency_code:string; terms:string|null; customer_acknowledged_at:string|null; disposition:"not_applicable"|"pending"|"returned"|"applied"|"retained"|"disputed"; disposition_amount:number|null; disposition_note:string|null; updated_at:string };
-type Incident = { id:string; contract_id:string; inspection_id:string|null; category:string; severity:string; status:string; title:string; description:string; occurred_at:string; resolution:string|null; resolved_at:string|null };
+type Incident = { id:string; contract_id:string; inspection_id:string|null; category:"damage"|"accident"|"theft"|"late_return"|"traffic_fine"|"mechanical"|"documentation"|"other"; severity:"low"|"medium"|"high"|"critical"; status:string; title:string; description:string; occurred_at:string; resolution:string|null; resolved_at:string|null };
 const dateFormat = new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium",timeStyle:"short"});
 
 export function ContractOperationsManager(){
@@ -34,6 +34,8 @@ export function ContractOperationsManager(){
  const [protectionRequired,setProtectionRequired]=useState(false);
  const [protectionAmount,setProtectionAmount]=useState("");
  const [protectionTerms,setProtectionTerms]=useState("");
+ const [incidentCategory,setIncidentCategory]=useState<Incident["category"]>("other");
+ const [incidentSeverity,setIncidentSeverity]=useState<Incident["severity"]>("medium");
  const [incidentTitle,setIncidentTitle]=useState("");
  const [incidentDescription,setIncidentDescription]=useState("");
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
@@ -100,7 +102,7 @@ export function ContractOperationsManager(){
  }
  async function createIncident(){
   if(!selected)return;
-  await run(async()=>{await request("/api/core/incidents",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract_id:selected,category:"other",severity:"medium",title:incidentTitle,description:incidentDescription,occurred_at:new Date().toISOString()})});setIncidentTitle("");setIncidentDescription("");setNotice("Ocorrência registada.");await load();});
+  await run(async()=>{await request("/api/core/incidents",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract_id:selected,category:incidentCategory,severity:incidentSeverity,title:incidentTitle.trim(),description:incidentDescription.trim(),occurred_at:new Date().toISOString()})});setIncidentTitle("");setIncidentDescription("");setNotice("Ocorrência registada.");await load();});
  }
  return <section className="contract-workspace">
   <article className="workspace-card">
@@ -148,6 +150,8 @@ export function ContractOperationsManager(){
    <label>Condições informativas<textarea rows={3} maxLength={5000} value={protectionTerms} onChange={e=>setProtectionTerms(e.target.value)}/></label>
    <button className="secondary-button" disabled={busy||(protectionRequired&&(!protectionAmount||Number(protectionAmount)<0))} onClick={()=>void saveProtection()}>Guardar garantia</button>
    <hr/><h3>Registar ocorrência</h3>
+   <label>Categoria<select value={incidentCategory} onChange={e=>setIncidentCategory(e.target.value as Incident["category"])}><option value="damage">Danos</option><option value="accident">Acidente</option><option value="theft">Furto</option><option value="late_return">Atraso na devolução</option><option value="traffic_fine">Multa de trânsito</option><option value="mechanical">Avaria mecânica</option><option value="documentation">Documentação</option><option value="other">Outra</option></select></label>
+   <label>Gravidade<select value={incidentSeverity} onChange={e=>setIncidentSeverity(e.target.value as Incident["severity"])}><option value="low">Baixa</option><option value="medium">Média</option><option value="high">Alta</option><option value="critical">Crítica</option></select></label>
    <label>Título<input value={incidentTitle} onChange={e=>setIncidentTitle(e.target.value)} maxLength={180}/></label>
    <label>Descrição<textarea value={incidentDescription} onChange={e=>setIncidentDescription(e.target.value)} maxLength={5000}/></label>
    <button className="secondary-button" disabled={busy||incidentTitle.trim().length<3||incidentDescription.trim().length<5} onClick={()=>void createIncident()}>Registar ocorrência</button>
