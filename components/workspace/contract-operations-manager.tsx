@@ -11,6 +11,9 @@ type Inspection = { id:string; inspection_type:"handover"|"return"; status:strin
 type Protection = { id:string; required:boolean; amount:number|null; currency_code:string; terms:string|null; customer_acknowledged_at:string|null; disposition:"not_applicable"|"pending"|"returned"|"applied"|"retained"|"disputed"; disposition_amount:number|null; disposition_note:string|null; updated_at:string };
 type Incident = { id:string; contract_id:string; inspection_id:string|null; category:"damage"|"accident"|"theft"|"late_return"|"traffic_fine"|"mechanical"|"documentation"|"other"; severity:"low"|"medium"|"high"|"critical"; status:string; title:string; description:string; occurred_at:string; resolution:string|null; resolved_at:string|null };
 const dateFormat = new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium",timeStyle:"short"});
+const incidentCategoryLabels:Record<Incident["category"],string>={damage:"Danos",accident:"Acidente",theft:"Furto",late_return:"Atraso na devolução",traffic_fine:"Multa de trânsito",mechanical:"Avaria mecânica",documentation:"Documentação",other:"Outra"};
+const incidentSeverityLabels:Record<Incident["severity"],string>={low:"Baixa",medium:"Média",high:"Alta",critical:"Crítica"};
+const protectionDispositionLabels:Record<Protection["disposition"],string>={not_applicable:"Não aplicável",pending:"Pendente",returned:"Devolvida",applied:"Aplicada",retained:"Retida",disputed:"Contestada"};
 
 export function ContractOperationsManager(){
  const [contracts,setContracts]=useState<Contract[]>([]);
@@ -146,7 +149,7 @@ export function ContractOperationsManager(){
   </article>}
   {selected&&<article className="workspace-card">
    <span className="workspace-card-kicker">PROTECÇÃO E OCORRÊNCIAS</span><h2>Garantia opcional</h2>
-   {protection?<p>Configuração actual: {protection.required?"Obrigatória":"Não exigida"}{protection.amount!==null? " · "+Number(protection.amount).toLocaleString("pt-MZ")+" "+protection.currency_code:""} · Estado: {protection.disposition}</p>:<p>Ainda não foi configurada uma garantia para este contrato.</p>}
+   {protection?<p>Configuração actual: {protection.required?"Obrigatória":"Não exigida"}{protection.amount!==null? " · "+Number(protection.amount).toLocaleString("pt-MZ")+" "+protection.currency_code:""} · Estado: {protectionDispositionLabels[protection.disposition]}</p>:<p>Ainda não foi configurada uma garantia para este contrato.</p>}
    {protection?.customer_acknowledged_at&&<p>Reconhecimento registado em {dateFormat.format(new Date(protection.customer_acknowledged_at))}.</p>}
    {protection?.disposition_note&&<p>Nota de liquidação: {protection.disposition_note}</p>}
    <label><input type="checkbox" checked={protectionRequired} onChange={e=>setProtectionRequired(e.target.checked)}/> Exigir garantia/caução neste contrato</label>
@@ -161,7 +164,7 @@ export function ContractOperationsManager(){
    <button className="secondary-button" disabled={busy||incidentTitle.trim().length<3||incidentDescription.trim().length<5} onClick={()=>void createIncident()}>Registar ocorrência</button>
    <h3>Histórico de ocorrências</h3>
    {incidents.length===0?<p>Não existem ocorrências registadas neste contrato.</p>:incidents.map(item=><div key={item.id} className="workspace-card" style={{marginTop:10}}>
-    <b>{item.title}</b><p>{dateFormat.format(new Date(item.occurred_at))} · {item.category} · {item.severity} · {item.status}</p>
+    <b>{item.title}</b><p>{dateFormat.format(new Date(item.occurred_at))} · {incidentCategoryLabels[item.category]} · Gravidade {incidentSeverityLabels[item.severity]} · Estado {item.status}</p>
     <p>{item.description}</p>{item.resolution&&<p>Resolução: {item.resolution}</p>}
    </div>)}
   </article>}
