@@ -142,7 +142,7 @@ test("M3 Business Web restores saved protection terms and reads the current cont
 });
 test("M3 Business Web displays contract-specific incident history with tenant-scoped API filtering",()=>{
  assert.match(incidentsApi,/searchParams\.get\("contract_id"\)/);
- assert.match(incidentsApi,/query = query\.eq\("contract_id",contractId\)/);
+ assert.match(incidentsApi,/query = query\.eq\("contract_id",\s*contractId\)/);
  assert.match(operationsUi,/request\("\/api\/core\/incidents\?contract_id="\+encodeURIComponent\(active\)\)/);
  assert.match(operationsUi,/Histórico de ocorrências/);
  assert.match(operationsUi,/item\.resolution/);
