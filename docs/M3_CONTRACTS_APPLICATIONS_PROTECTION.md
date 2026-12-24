@@ -35,7 +35,7 @@
 - **Notificações externas:** envio por email/SMS/WhatsApp fica adiado. A API continua a criar e devolver o link seguro; não foi escolhida uma transportadora nem armazenada credencial.
 
 ### Trabalho M3 em curso
-- **Aplicações móveis:** Business App e Customer App ainda não foram entregues. A arquitectura proposta está em `docs/M3_MOBILE_APPS_ARCHITECTURE.md`; React Native + Expo para Android/iOS, reutilizando o RentFlow Core.
+- **Aplicações móveis:** base React Native + Expo implementada para Business App e Customer App. A Business App já autentica via Supabase, carrega memberships activas, permite seleccionar o negócio e consulta um resumo operacional sujeito a RLS. A Customer App já aceita token/link HTTPS da origem configurada e deep link `rentflow-customer://rental/<token>`, consulta contrato/inspecções/histórico, abre evidências privadas e permite pedir revisão pelo RentFlow Core. O token temporário permanece apenas em memória. CI M3 foi ampliado para validar TypeScript móvel e exportar as variantes Android. Ainda pendentes: funcionalidades operacionais completas da Business App, captura/upload nativo, builds instaláveis, testes em dispositivos e aceitação real M7. Detalhe em `docs/M3_MOBILE_APPS_ARCHITECTURE.md`.
 - **QR:** implementação técnica na branch inclui emissão/revogação, verificação pública, gerador SVG local e exportação imprimível. Rate limiting partilhado, testes de dispositivo, validação integrada e aplicação da migration continuam pendentes. Âmbito e segurança em `docs/M3_QR_VERIFICATION_SPEC.md`.
 - **Validação jurídica:** pesquisa normativa e matriz preliminar concluídas em `docs/M3_LEGAL_REVIEW_MOZAMBIQUE.md`. A aprovação formal continua dependente de profissional jurídico habilitado em Moçambique.
 
