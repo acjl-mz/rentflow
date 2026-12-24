@@ -1,8 +1,44 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { getActiveBusiness } from "@/lib/auth/business-context";
+import { createApiContext } from "@/lib/auth/api-context";
 import { getBusinessPermissions } from "@/lib/core/business-permissions";
 import { isUuid } from "@/lib/core/request-validation";
-export const dynamic="force-dynamic";
-export async function GET(){const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)return NextResponse.json({error:"Autenticação necessária."},{status:401});const business=await getActiveBusiness();if(!business)return NextResponse.json({error:"Seleccione um negócio activo."},{status:409});const {data,error:q}=await supabase.from("rental_incidents").select("*").eq("business_id",business.id).order("occurred_at",{ascending:false});if(q)return NextResponse.json({error:"Não foi possível consultar ocorrências."},{status:500});return NextResponse.json({incidents:data??[]});}
-export async function POST(request:NextRequest){const supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)return NextResponse.json({error:"Autenticação necessária."},{status:401});const business=await getActiveBusiness();if(!business)return NextResponse.json({error:"Seleccione um negócio activo."},{status:409});if(!getBusinessPermissions(business.role).canManageReservations)return NextResponse.json({error:"Sem permissão para registar ocorrências."},{status:403});let body:unknown;try{body=await request.json()}catch{return NextResponse.json({error:"Pedido inválido."},{status:400})}if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Dados inválidos."},{status:422});const v=body as Record<string,unknown>;if(Object.keys(v).some(k=>!["contract_id","inspection_id","category","severity","title","description","occurred_at"].includes(k))||typeof v.contract_id!=="string"||!isUuid(v.contract_id)||!(v.inspection_id===null||v.inspection_id===undefined||(typeof v.inspection_id==="string"&&isUuid(v.inspection_id)))||typeof v.category!=="string"||typeof v.severity!=="string"||typeof v.title!=="string"||typeof v.description!=="string"||typeof v.occurred_at!=="string"||Number.isNaN(Date.parse(v.occurred_at)))return NextResponse.json({error:"Dados de ocorrência inválidos."},{status:422});const {data,error:saveError}=await supabase.rpc("create_rental_incident",{p_contract_id:v.contract_id,p_inspection_id:v.inspection_id??null,p_category:v.category,p_severity:v.severity,p_title:v.title,p_description:v.description,p_occurred_at:v.occurred_at});if(saveError||!data)return NextResponse.json({error:"Não foi possível registar ocorrência."},{status:422});return NextResponse.json({incident_id:data},{status:201});}
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, business } = context;
+  if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
+  const { data, error } = await supabase.from("rental_incidents").select("*")
+    .eq("business_id", business.id).order("occurred_at", { ascending: false });
+  if (error) return NextResponse.json({ error: "Não foi possível consultar ocorrências." }, { status: 500 });
+  return NextResponse.json({ incidents: data ?? [] });
+}
+
+export async function POST(request: NextRequest) {
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, business } = context;
+  if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
+  if (!getBusinessPermissions(business.role).canManageReservations)
+    return NextResponse.json({ error: "Sem permissão para registar ocorrências." }, { status: 403 });
+  let body: unknown;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    return NextResponse.json({ error: "Dados inválidos." }, { status: 422 });
+  const value = body as Record<string, unknown>;
+  if (Object.keys(value).some((key) => !["contract_id", "inspection_id", "category", "severity", "title", "description", "occurred_at"].includes(key)) ||
+      typeof value.contract_id !== "string" || !isUuid(value.contract_id) ||
+      !(value.inspection_id === null || value.inspection_id === undefined || (typeof value.inspection_id === "string" && isUuid(value.inspection_id))) ||
+      typeof value.category !== "string" || typeof value.severity !== "string" || typeof value.title !== "string" ||
+      typeof value.description !== "string" || typeof value.occurred_at !== "string" || Number.isNaN(Date.parse(value.occurred_at)))
+    return NextResponse.json({ error: "Dados de ocorrência inválidos." }, { status: 422 });
+  const { data, error } = await supabase.rpc("create_rental_incident", {
+    p_contract_id: value.contract_id, p_inspection_id: value.inspection_id ?? null,
+    p_category: value.category, p_severity: value.severity, p_title: value.title,
+    p_description: value.description, p_occurred_at: value.occurred_at,
+  });
+  if (error || !data) return NextResponse.json({ error: "Não foi possível registar ocorrência." }, { status: 422 });
+  return NextResponse.json({ incident_id: data }, { status: 201 });
+}
