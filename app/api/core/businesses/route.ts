@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 
   const businesses = (data ?? []).flatMap((membership) => {
     const business = Array.isArray(membership.businesses) ? membership.businesses[0] : membership.businesses;
-    return business ? [{ ...business, role: membership.role }] : [];
+    return business ? [{ business_id: membership.business_id, role: membership.role, businesses: { name: business.name } }] : [];
   });
   return NextResponse.json({ businesses });
 }
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 export async function POST(request: NextRequest) {
   const context = await createApiContext(request);
   if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
-  const { supabase, user } = context;
+  const { supabase } = context;
 
   let body: unknown;
   try { body = await request.json(); }
