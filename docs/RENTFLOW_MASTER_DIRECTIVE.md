@@ -698,6 +698,8 @@ O projecto mantém sete milestones, mas passa a ser executado por incrementos fu
 ## M6 — Microgestão, BI e comercialização
 - Despesas, rentabilidade por viatura e relatórios.
 - Business Intelligence, licenciamento, planos e serviços premium.
+- Catálogo de parceiros externos, serviços de tracking/GPS, seguros, assistência e oficinas; pedidos, encaminhamento e acompanhamento comercial.
+- Monetização por lead convertida, instalação activada, comissão recorrente ou margem de revenda, com ledger e reconciliação no motor financeiro central.
 - Funcionalidades gratuitas incluídas e limites comerciais aprovados.
 - Testes próprios: unidade de métricas, consistência de agregações, permissões, exportações e contratos de licenciamento.
 - Critério de fecho: indicadores e regras comerciais aprovados implementados sobre dados reais do Core, com rastreabilidade e verificações próprias aprovadas.
