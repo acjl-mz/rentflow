@@ -47,3 +47,7 @@ export function buildCustomerEvidenceEndpoint(origin: string, token: string, evi
   if (!UUID_PATTERN.test(evidenceId)) throw new Error("Identificador de evidência inválido.");
   return `${buildCustomerPortalEndpoint(origin, token)}/evidence/${encodeURIComponent(evidenceId)}`;
 }
+
+export function buildCustomerEvidenceUploadEndpoint(origin: string, token: string): string {
+  return `${buildCustomerPortalEndpoint(origin, token)}/evidence`;
+}

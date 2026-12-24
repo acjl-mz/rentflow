@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { buildCustomerEvidenceEndpoint, buildCustomerPortalEndpoint, extractRentalAccessToken, getRentFlowWebOrigin } from "../lib/customer-portal";
+import { buildCustomerEvidenceEndpoint, buildCustomerEvidenceUploadEndpoint, buildCustomerPortalEndpoint, extractRentalAccessToken, getRentFlowWebOrigin } from "../lib/customer-portal";
+import * as ImagePicker from "expo-image-picker";
+import * as ImageManipulator from "expo-image-manipulator";
 
 type Business = { business_id: string; role: string; businesses: { name: string } | { name: string }[] | null };
 type Counts = { vehicles: number; reservations: number; contracts: number };
@@ -110,6 +112,43 @@ export default function HomeScreen() {
 
   if (loading) return <SafeAreaView style={styles.center}><ActivityIndicator color="#C5A46D" size="large" /></SafeAreaView>;
 
+  async function submitCustomerEvidence(inspectionId: string, source: "camera" | "library") {
+    if (!webUrl || !customerToken || uploadingInspection) return;
+    setUploadingInspection(inspectionId); setCustomerError("");
+    try {
+      const permission = source === "camera"
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) throw new Error(source === "camera" ? "Permita o acesso à câmara para fotografar a viatura." : "Permita o acesso às fotografias para seleccionar uma imagem.");
+      const picked = source === "camera"
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.85, exif: false })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85, allowsMultipleSelection: false, exif: false });
+      if (picked.canceled || !picked.assets?.[0]) return;
+      const asset = picked.assets[0];
+      if (asset.type && asset.type !== "image") throw new Error("Seleccione uma fotografia.");
+      const context = ImageManipulator.manipulate(asset.uri);
+      context.resize({ width: 1600 });
+      const rendered = await context.renderAsync();
+      const optimized = await rendered.saveAsync({ format: ImageManipulator.SaveFormat.JPEG, compress: 0.72 });
+      const form = new FormData();
+      form.append("inspection_id", inspectionId);
+      form.append("caption", "Evidência adicional submetida pelo locatário.");
+      form.append("file", {
+        uri: optimized.uri,
+        name: `rentflow-inspection-${inspectionId}.jpg`,
+        type: "image/jpeg",
+      } as unknown as Blob);
+      const response = await fetch(buildCustomerEvidenceUploadEndpoint(webUrl, customerToken), { method: "POST", body: form });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload && typeof payload.error === "string" ? payload.error : "Não foi possível enviar a fotografia.");
+      await loadCustomerPortal(customerToken);
+    } catch (e) {
+      setCustomerError(e instanceof Error ? e.message : "Falha ao enviar a fotografia.");
+    } finally {
+      setUploadingInspection(null);
+    }
+  }
+
   async function requestCustomerReview(inspectionId: string) {
     if (!webUrl || !customerToken) return;
     setCustomerBusy(true); setCustomerError("");
@@ -156,6 +195,15 @@ export default function HomeScreen() {
           {item.review_history?.map((review, index) => <View key={review.requested_at + index}><Text style={styles.note}>Revisão: {review.status} · {review.reason}</Text>{review.resolution ? <Text style={styles.body}>Resposta: {review.resolution}</Text> : null}</View>)}
           {item.revisions?.map(rev => <Text key={rev.revision_number} style={styles.note}>Actualização final #{rev.revision_number}: {rev.odometer_km} km · {rev.fuel_percent}% · {rev.revision_reason}</Text>)}
           {item.evidence.map(ev => <Pressable key={ev.id} onPress={() => { if (webUrl) void Linking.openURL(buildCustomerEvidenceEndpoint(webUrl, customerToken, ev.id)); }}><Text style={styles.link}>{ev.caption ?? (ev.media_type === "application/pdf" ? "Abrir PDF" : "Abrir fotografia")}</Text></Pressable>)}
+          <Text style={styles.note}>Pode acrescentar fotografias para documentar o estado da viatura. Os registos originais não são substituídos.</Text>
+          <View style={styles.uploadActions}>
+            <Pressable accessibilityRole="button" disabled={uploadingInspection !== null} onPress={() => void submitCustomerEvidence(item.id, "camera")} style={[styles.uploadButton, uploadingInspection !== null && styles.disabled]}>
+              <Text style={styles.uploadButtonText}>{uploadingInspection === item.id ? "A enviar…" : "Fotografar"}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" disabled={uploadingInspection !== null} onPress={() => void submitCustomerEvidence(item.id, "library")} style={[styles.uploadButton, uploadingInspection !== null && styles.disabled]}>
+              <Text style={styles.uploadButtonText}>Escolher fotografia</Text>
+            </Pressable>
+          </View>
           {item.status === "review_requested" ? <Text style={styles.note}>Pedido em curso. Prazo do locador: {item.review_deadline ? new Date(item.review_deadline).toLocaleString("pt-MZ") : "—"}</Text> : item.status === "review_expired" ? <Text style={styles.note}>O prazo de 48 horas terminou sem actualização final. O registo original foi preservado.</Text> : <>
             <TextInput multiline placeholder="Indique os pontos que pretende rever" placeholderTextColor="#8290A0" style={[styles.input, { minHeight: 90, textAlignVertical: "top" }]} value={reviewReason[item.id] ?? ""} onChangeText={value => setReviewReason(v => ({ ...v, [item.id]: value }))} />
             <Pressable disabled={customerBusy || (reviewReason[item.id] ?? "").trim().length < 5} onPress={() => void requestCustomerReview(item.id)} style={[styles.button, (customerBusy || (reviewReason[item.id] ?? "").trim().length < 5) && styles.disabled]}><Text style={styles.buttonText}>Pedir revisão</Text></Pressable>
@@ -217,6 +265,7 @@ const styles = StyleSheet.create({
   button: { backgroundColor: "#142B45", padding: 15, borderRadius: 10, alignItems: "center" }, buttonText: { color: "#FFFFFF", fontWeight: "700" },
   pressed: { opacity: 0.85 }, disabled: { opacity: 0.45 }, note: { color: "#788594", fontSize: 12, lineHeight: 18 }, small: { color: "#718093", fontSize: 12 },
   error: { color: "#B42318", fontSize: 13 }, link: { color: "#8B6A3E", fontWeight: "700", fontSize: 12 },
+  uploadActions: { flexDirection: "row", flexWrap: "wrap", gap: 10 }, uploadButton: { borderWidth: 1, borderColor: "#C5A46D", borderRadius: 9, paddingHorizontal: 13, paddingVertical: 11 }, uploadButtonText: { color: "#142B45", fontSize: 12, fontWeight: "700" },
   business: { borderWidth: 1, borderColor: "#E2E8EF", borderRadius: 12, padding: 14, gap: 5 },
   businessSelected: { borderColor: "#C5A46D", backgroundColor: "#FCFAF6" }, businessName: { color: "#142B45", fontWeight: "700", fontSize: 15 },
   stats: { flexDirection: "row", gap: 10 }, stat: { flex: 1, backgroundColor: "#F5F7FA", borderRadius: 12, padding: 12, alignItems: "center" },

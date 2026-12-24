@@ -16,7 +16,7 @@ npm run start:customer
 
 The Business variant currently provides Supabase Auth sign-in, active business membership selection and an RLS-protected operational summary (vehicle, reservation and contract counts).
 
-The Customer variant accepts an opaque rental token, a secure HTTPS rental link from the configured RentFlow origin, or a `rentflow-customer://rental/<token>` deep link. It reads the contract, inspection records, review history and private evidence through the existing RentFlow Core API; inspection review requests are submitted through the same API. The web portal remains available as a fallback. The token stays in memory and is not persisted as a permanent session.
+The Customer variant accepts an opaque rental token, a secure HTTPS rental link from the configured RentFlow origin, or a `rentflow-customer://rental/<token>` deep link. It reads the contract, inspection records, review history and private evidence through the existing RentFlow Core API; inspection review requests and supplemental inspection photographs are submitted through the same API. The app compresses photographs locally, and the server validates file signatures, size, tenant token and inspection ownership before storing them in the private bucket. The web portal remains available as a fallback. The token stays in memory and is not persisted as a permanent session. Customer uploads are JPEG/PNG photographs up to 4 MB after local compression; PDFs remain view-only in this app.
 
 ## Validation
 

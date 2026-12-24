@@ -44,3 +44,14 @@ test("builds API and evidence endpoints without exposing arbitrary hosts", () =>
   assert.throws(() => buildCustomerEvidenceEndpoint(origin, token, "not-a-uuid"));
   assert.throws(() => buildCustomerPortalEndpoint("http://rentflow.example", token));
 });
+
+test("Customer App exposes native camera and gallery upload for each inspection",()=>{
+ const app=readFileSync(new URL("../apps/mobile/app/index.tsx",import.meta.url),"utf8");
+ const config=readFileSync(new URL("../apps/mobile/app.config.ts",import.meta.url),"utf8");
+ assert.match(app,/launchCameraAsync/);
+ assert.match(app,/launchImageLibraryAsync/);
+ assert.match(app,/ImageManipulator\.manipulate/);
+ assert.match(app,/buildCustomerEvidenceUploadEndpoint/);
+ assert.match(app,/Escolher fotografia/);
+ assert.match(config,/expo-image-picker/);
+});
