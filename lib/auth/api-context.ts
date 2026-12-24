@@ -4,9 +4,10 @@ import { getActiveBusiness } from "@/lib/auth/business-context";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { isUuid } from "@/lib/core/request-validation";
 import type { Database } from "@/lib/supabase/database.types";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 export type ApiContextResult =
-  | { ok: true; supabase: Awaited<ReturnType<typeof createWebClient>> | ReturnType<typeof createSupabaseClient<Database>>; user: { id: string; email?: string }; business: { id: string; name: string; role: string; business_type?: string | null; currency_code?: string | null; timezone?: string | null } | null; authMode: "cookie" | "bearer" }
+  | { ok: true; supabase: SupabaseClient<Database>; user: User; business: { id: string; name: string; role: string; business_type?: string | null; currency_code?: string | null; timezone?: string | null } | null; authMode: "cookie" | "bearer" }
   | { ok: false; status: 401 | 422 | 503; error: string };
 
 function readBearerToken(request: Request): string | null {
