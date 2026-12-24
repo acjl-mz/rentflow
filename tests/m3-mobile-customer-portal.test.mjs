@@ -67,6 +67,9 @@ test("Business App exposes issued-contract inspection, checklist and evidence wo
  assert.match(app,/register_rental_inspection_evidence/);
  assert.match(app,/uploadBusinessEvidence/);
  assert.match(app,/createSignedUrl/);
+ assert.match(app,/p_sha256: null/);
+ assert.match(app,/p_size: blob.size/);
+ assert.match(app,/rentflow-vehicle-documents/);
  assert.match(app,/Registar entrega|Entrega/);
  assert.match(app,/Registar devolução|Devolução/);
 });
