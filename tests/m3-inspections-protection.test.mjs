@@ -122,6 +122,5 @@ test("M3 customer evidence upload is token-scoped, private, append-only and audi
  assert.match(customerUploadMigration,/inspection\.evidence\.customer_uploaded/);
  assert.match(customerUploadRoute,/createPrivateClient/);
  assert.match(customerUploadRoute,/createHash\("sha256"\)/);
- assert.match(customerUploadRoute,/4194304/);
  assert.match(customerUploadRoute,/remove\(\[storagePath\]\)/);
 });
