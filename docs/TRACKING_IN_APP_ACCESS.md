@@ -24,21 +24,17 @@ O acordo comercial e técnico entre locador e prestador é celebrado e mantido o
 
 A ligação técnica é individual por viatura, mas a autorização e a cobrança são ao nível de business_id (conta do locador). Quando o parceiro entrega um feed de frota completo, o RentFlow não promete restringir tecnicamente a informação recebida a uma viatura específica.
 
-### A. Por locação
-- O locador selecciona uma locação elegível e adquire uma janela de acesso in-app à frota ligada à sua conta.
-- Durante essa janela, os dados de todas as viaturas ligadas que o parceiro disponibiliza podem ser consultados pelos utilizadores autorizados da conta.
-- A janela deriva das datas/horas da locação e das regras de extensão aprovadas.
-- Uma extensão exige recálculo e regularização, salvo regra comercial configurada.
-- Ao terminar a janela, termina o direito de consulta, sem apagar ligações, dados históricos permitidos ou auditoria.
-- O preço deve considerar que o acesso é à frota da conta, não apenas à viatura alugada. Deve evitar-se arbitragem através de locações sucessivas. Se existir um acesso fulltime válido, uma nova locação não deve gerar cobrança duplicada pelo mesmo período; a camada de negócio deve reconhecer o entitlement já activo.
-
-### B. Fulltime
+### A. Fulltime mensal
 - monthly_fulltime: acesso à frota ligada durante um mês.
-- annual_fulltime: acesso à frota ligada durante um ano.
-- O direito pertence à conta do locador, abrange as viaturas actualmente ligadas e as que forem adicionadas enquanto o acesso estiver válido.
+- O direito pertence à conta do locador e abrange todas as viaturas disponibilizadas pelos parceiros activos e tecnicamente ligados.
 - A renovação só ocorre após pagamento confirmado; não presumir cobrança automática.
 
-**Regra de autorização:** nenhum acesso é concedido por veículo individual. A aplicação verifica um entitlement válido da conta e, em seguida, as permissões do utilizador dentro dessa conta.
+### B. Fulltime anual
+- annual_fulltime: acesso à frota ligada durante um ano.
+- O direito pertence à conta do locador e abrange todas as viaturas disponibilizadas pelos parceiros activos e tecnicamente ligados.
+- A renovação só ocorre após pagamento confirmado; não presumir cobrança automática.
+
+**Regra de autorização:** nenhum acesso é concedido por veículo individual ou por contrato de aluguer. A aplicação verifica um entitlement mensal ou anual válido da conta e, em seguida, as permissões do utilizador dentro dessa conta. A conta pode ligar várias viaturas e, se aplicável, vários parceiros activos; todos ficam abrangidos pelo mesmo período de acesso.
 
 ## 4. Dois fluxos de receita independentes
 
@@ -54,7 +50,7 @@ O acordo de comissão é celebrado offline entre RentFlow e prestador. O catálo
 A comissão por contrato assinado e a recorrente podem coexistir apenas quando estiverem expressamente previstas no acordo. Não se reconhece comissão por simples clique ou lead sem conversão, salvo se o acordo definir remuneração de lead qualificado.
 
 ### 4.2 Taxa de acesso in-app do locador → RentFlow
-- O Super Admin define preços separados para por locação, mensal e anual.
+- O Super Admin define preços separados para mensal e anual.
 - O preço aplicado é guardado como snapshot no momento da compra.
 - Esta taxa remunera apenas a consulta in-app, não o serviço GPS do prestador.
 - A activação depende de pagamento confirmado e de pelo menos uma ligação de parceiro verificada e activa.
@@ -109,10 +105,10 @@ A comissão por contrato assinado e a recorrente podem coexistir apenas quando e
 2. Obter acordo escrito que permita acesso e apresentação de dados no RentFlow.
 3. Obter documentação API, credenciais e ambiente de testes.
 4. Confirmar custo por dispositivo, chamadas, armazenamento e suporte.
-5. Definir e aprovar preços de acesso in-app por locação/mês/ano, considerando que cada entitlement cobre toda a frota ligada.
+5. Definir e aprovar preços de acesso in-app mensal e anual, considerando que cada entitlement cobre toda a frota ligada.
 6. Assinar acordo de comissão com o prestador e definir atribuição, conversão, recorrência e reconciliação.
-6. Validar cobrança, pagamento e reconciliação da taxa RentFlow.
-7. Validar privacidade, consentimento, contrato de aluguer e acesso dos utilizadores.
-8. Executar testes de isolamento, expiração, suspensão, revogação, dados desactualizados e falhas do parceiro.
+7. Validar cobrança, pagamento e reconciliação da taxa RentFlow.
+8. Validar privacidade, consentimento, contrato de aluguer e acesso dos utilizadores.
+9. Executar testes de isolamento, expiração, suspensão, revogação, dados desactualizados e falhas do parceiro.
 
-**Decisão de produto:** estruturar agora o domínio de tracking e os três produtos de acesso; não activar conectores nem preços comerciais sem decisão posterior e acordo com o prestador.
+**Decisão de produto:** estruturar agora o domínio de tracking e os dois produtos de acesso fulltime (mensal e anual); não activar conectores nem preços comerciais sem decisão posterior e acordo com o prestador.
