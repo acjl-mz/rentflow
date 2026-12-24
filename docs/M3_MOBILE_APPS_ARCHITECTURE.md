@@ -53,7 +53,7 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 - Business App: autenticação Supabase, carregamento de memberships activas, selecção de negócio e resumo RLS de viaturas, reservas e contratos.
 - Customer App: entrada por token/link seguro, abertura por deep link `rentflow-customer://rental/<token>`, consulta do contrato, inspecções, histórico de revisões, abertura de evidências privadas, pedido de revisão e submissão de fotografias adicionais (câmara/galeria) através da API existente.
 - O token temporário permanece apenas em memória; links HTTPS só são aceites quando pertencem à origem HTTPS configurada. Não há conversão automática para sessão Auth.
-- CI M3 valida parsing/origens, TypeScript móvel e exportação Android das duas variantes.
+- CI M3 valida parsing/origens, TypeScript móvel e exportação Android das duas variantes. A execução no commit `1671904a85a11e97364bc53d09531b5f706916d5` passou integralmente (GitHub Actions run `51565101153`), incluindo testes M3, TypeScript, ESLint, build Web, TypeScript móvel e exportação Android Business/Customer.
 - Upload nativo de evidências do locatário: implementado por endpoint token-scoped, validação de assinatura JPEG/PNG, limite de 4 MB, hash SHA-256, Storage privado e associação auditável à ligação temporária. A migration correspondente permanece apenas na branch até autorização de aplicação remota.
 - Ainda não implementados: operações de frota/reservas/contratos na Business App, upload nativo de evidências pelo locador, notificações push, builds instaláveis e testes físicos Android/iOS. Sessões reais e aceitação transversal permanecem no M7.
 
