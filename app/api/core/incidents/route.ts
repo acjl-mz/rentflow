@@ -10,8 +10,11 @@ export async function GET(request: Request) {
   if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
   const { supabase, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
-  const { data, error } = await supabase.from("rental_incidents").select("*")
-    .eq("business_id", business.id).order("occurred_at", { ascending: false });
+  const contractId = new URL(request.url).searchParams.get("contract_id");
+  if (contractId && !isUuid(contractId)) return NextResponse.json({ error: "Contrato inválido." }, { status: 422 });
+  let query = supabase.from("rental_incidents").select("*").eq("business_id", business.id);
+  if (contractId) query = query.eq("contract_id", contractId);
+  const { data, error } = await query.order("occurred_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Não foi possível consultar ocorrências." }, { status: 500 });
   return NextResponse.json({ incidents: data ?? [] });
 }
