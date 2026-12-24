@@ -5,24 +5,29 @@ import { businessApiRequest } from "../lib/business-api";
 type Vehicle = { id: string; registration_number: string; make: string; model: string; manufacture_year: number; status: string; daily_rate: number };
 type Reservation = { id: string; start_at: string; end_at: string; status: string; total_amount: number | null; currency_code: string; vehicles?: { registration_number: string; make: string; model: string } | null; customers?: { full_name: string } | null };
 type ContractTemplate = { id: string; name: string; status: string; current_version: number; rental_contract_template_versions?: { id: string; version_number: number; title: string; published_at: string | null }[] };
+type Incident = { id: string; contract_id: string; inspection_id: string | null; category: string; severity: string; title: string; description: string; status: string; resolution: string | null; occurred_at: string };
 
 export function BusinessOperations({ businessId, accessToken, onError, onContractCreated }: { businessId: string; accessToken: string; onError: (message: string) => void; onContractCreated: () => Promise<void> }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [templates, setTemplates] = useState<ContractTemplate[]>([]);
   const [templateByReservation, setTemplateByReservation] = useState<Record<string,string>>({});
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [incidentForm, setIncidentForm] = useState({ contract_id: "", inspection_id: "", category: "damage", severity: "medium", title: "", description: "" });
   const [form, setForm] = useState({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "" });
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
-      const [fleet, bookings, templatePayload] = await Promise.all([
+      const [fleet, bookings, templatePayload, incidentPayload] = await Promise.all([
         businessApiRequest<{ vehicles: Vehicle[] }>("/api/core/vehicles", { accessToken, businessId }),
         businessApiRequest<{ reservations: Reservation[] }>("/api/core/reservations", { accessToken, businessId }),
         businessApiRequest<{ templates: ContractTemplate[] }>("/api/core/contract-templates", { accessToken, businessId }),
+        businessApiRequest<{ incidents: Incident[] }>("/api/core/incidents", { accessToken, businessId }),
       ]);
       setVehicles(fleet.vehicles ?? []);
       setReservations(bookings.reservations ?? []);
       setTemplates(templatePayload.templates ?? []);
+      setIncidents(incidentPayload.incidents ?? []);
     } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível carregar frota e reservas."); }
   }, [accessToken, businessId, onError]);
   useEffect(() => { void load(); }, [load]);
@@ -50,6 +55,35 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
       await businessApiRequest("/api/core/reservations/" + id, { accessToken, businessId, method: "PATCH", body: { status } });
       await load();
     } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível actualizar a reserva."); }
+    finally { setBusy(false); }
+  }
+
+  async function createIncident() {
+    if (!incidentForm.contract_id || incidentForm.title.trim().length < 3 || incidentForm.description.trim().length < 5) {
+      onError("Seleccione o contrato e indique título e descrição da ocorrência."); return;
+    }
+    setBusy(true);
+    try {
+      await businessApiRequest("/api/core/incidents", { accessToken, businessId, method: "POST", body: {
+        contract_id: incidentForm.contract_id, inspection_id: incidentForm.inspection_id || null,
+        category: incidentForm.category, severity: incidentForm.severity,
+        title: incidentForm.title.trim(), description: incidentForm.description.trim(), occurred_at: new Date().toISOString(),
+      }});
+      setIncidentForm(s=>({...s,title:"",description:"",inspection_id:""}));
+      await load();
+    } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível registar a ocorrência."); }
+    finally { setBusy(false); }
+  }
+
+  async function updateIncident(id: string, status: "under_review" | "open" | "resolved" | "closed", resolution?: string) {
+    if ((status === "resolved" || status === "closed") && (!resolution || resolution.trim().length < 5)) {
+      onError("A resolução deve conter pelo menos cinco caracteres."); return;
+    }
+    setBusy(true);
+    try {
+      await businessApiRequest("/api/core/incidents/" + id, { accessToken, businessId, method: "PATCH", body: { status, ...(resolution ? { resolution: resolution.trim() } : {}) } });
+      await load();
+    } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível actualizar a ocorrência."); }
     finally { setBusy(false); }
   }
 
@@ -87,6 +121,26 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
       <TextInput keyboardType="decimal-pad" placeholder="Tarifa diária MZN" style={[styles.input,{flex:1}]} value={form.daily_rate} onChangeText={v=>setForm(s=>({...s,daily_rate:v.replace(",","." )}))}/>
     </View>
     <Pressable disabled={busy} onPress={()=>void createVehicle()} style={styles.button}><Text style={styles.buttonText}>{busy ? "A guardar…" : "Registar viatura"}</Text></Pressable>
+    <Text style={styles.section}>Ocorrências ({incidents.length})</Text>
+    <Text style={styles.muted}>Registe danos, acidentes, atrasos, avarias e outras situações associadas ao contrato.</Text>
+    <TextInput placeholder="ID do contrato" style={styles.input} value={incidentForm.contract_id} onChangeText={v=>setIncidentForm(s=>({...s,contract_id:v}))}/>
+    <TextInput placeholder="ID da inspecção (opcional)" style={styles.input} value={incidentForm.inspection_id} onChangeText={v=>setIncidentForm(s=>({...s,inspection_id:v}))}/>
+    <View style={styles.row}>{[["damage","Dano"],["accident","Acidente"],["theft","Furto"],["late_return","Atraso"],["mechanical","Avaria"],["other","Outro"]].map(([value,label])=><Pressable key={value} onPress={()=>setIncidentForm(s=>({...s,category:value}))} style={[styles.action,incidentForm.category===value&&styles.selectedAction]}><Text style={styles.actionText}>{label}</Text></Pressable>)}</View>
+    <View style={styles.row}>{[["low","Baixa"],["medium","Média"],["high","Alta"],["critical","Crítica"]].map(([value,label])=><Pressable key={value} onPress={()=>setIncidentForm(s=>({...s,severity:value}))} style={[styles.action,incidentForm.severity===value&&styles.selectedAction]}><Text style={styles.actionText}>{label}</Text></Pressable>)}</View>
+    <TextInput placeholder="Título da ocorrência" style={styles.input} value={incidentForm.title} onChangeText={v=>setIncidentForm(s=>({...s,title:v}))}/>
+    <TextInput placeholder="Descrição detalhada" multiline style={[styles.input,{minHeight:90,textAlignVertical:"top"}]} value={incidentForm.description} onChangeText={v=>setIncidentForm(s=>({...s,description:v}))}/>
+    <Pressable disabled={busy} onPress={()=>void createIncident()} style={styles.button}><Text style={styles.buttonText}>Registar ocorrência</Text></Pressable>
+    {incidents.map(i=><View key={i.id} style={styles.item}>
+      <Text style={styles.name}>{i.title}</Text>
+      <Text style={styles.muted}>{i.category} · {i.severity} · {({open:"Aberta",under_review:"Em análise",resolved:"Resolvida",closed:"Encerrada"} as Record<string,string>)[i.status]??i.status}</Text>
+      <Text style={styles.muted}>{i.description}</Text>
+      <View style={styles.row}>
+        {i.status==="open" ? <Pressable disabled={busy} onPress={()=>void updateIncident(i.id,"under_review")} style={styles.action}><Text style={styles.actionText}>Analisar</Text></Pressable> : null}
+        {i.status==="under_review" ? <Pressable disabled={busy} onPress={()=>void updateIncident(i.id,"open")} style={styles.action}><Text style={styles.actionText}>Reabrir análise</Text></Pressable> : null}
+        {i.status==="under_review" ? <Pressable disabled={busy} onPress={()=>void updateIncident(i.id,"resolved","Resolução registada pelo responsável do negócio.")} style={styles.action}><Text style={styles.actionText}>Resolver</Text></Pressable> : null}
+        {i.status==="resolved" ? <Pressable disabled={busy} onPress={()=>void updateIncident(i.id,"closed","Ocorrência encerrada pelo responsável do negócio.")} style={styles.action}><Text style={styles.actionText}>Encerrar</Text></Pressable> : null}
+      </View>
+    </View>)}
     <Text style={styles.section}>Reservas ({reservations.length})</Text>
     <Text style={styles.muted}>Nas reservas confirmadas pode criar e emitir o contrato. A emissão gera o documento, mas não representa assinatura nem aceitação jurídica do cliente.</Text>
     {reservations.map(r=><View key={r.id} style={styles.item}>
