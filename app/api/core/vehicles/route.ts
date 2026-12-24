@@ -1,27 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { getActiveBusiness } from "@/lib/auth/business-context";
+import { createApiContext } from "@/lib/auth/api-context";
 import { getBusinessPermissions } from "@/lib/core/business-permissions";
 import { buildVehiclePatch, parseVehicleInput } from "@/lib/core/operational-validation";
 
 export const dynamic = "force-dynamic";
 
 const fields = ["registration_number","make","model","manufacture_year","color","transmission","fuel_type","seats","daily_rate","status","notes"] as const;
-export async function GET() {
-  const supabase = await createClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  const business = await getActiveBusiness();
+export async function GET(request: Request) {
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, user, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
   const { data, error: queryError } = await supabase.from("vehicles").select("*").eq("business_id", business.id).order("created_at", { ascending: false });
   if (queryError) return NextResponse.json({ error: "Não foi possível consultar a frota." }, { status: 500 });
   return NextResponse.json({ vehicles: data ?? [], permissions: getBusinessPermissions(business.role) });
 }
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  const business = await getActiveBusiness();
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, user, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
   if (!getBusinessPermissions(business.role).canManageFleet) return NextResponse.json({ error: "Sem permissão para gerir a frota." }, { status: 403 });
   let body: unknown; try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
@@ -33,10 +30,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  const business = await getActiveBusiness();
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, user, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
   if (!getBusinessPermissions(business.role).canManageFleet) return NextResponse.json({ error: "Sem permissão para gerir a frota." }, { status: 403 });
   let body: unknown; try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
@@ -57,10 +53,9 @@ export async function PATCH(request: NextRequest) {
   return NextResponse.json({ vehicle: data });
 }
 export async function DELETE(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  const business = await getActiveBusiness();
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, user, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
   if (!getBusinessPermissions(business.role).canDeleteFleet) return NextResponse.json({ error: "Sem permissão para remover viaturas." }, { status: 403 });
   const id = request.nextUrl.searchParams.get("id");
