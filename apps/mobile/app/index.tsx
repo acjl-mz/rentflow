@@ -7,6 +7,8 @@ import * as ImageManipulator from "expo-image-manipulator";
 
 type Business = { business_id: string; role: string; businesses: { name: string } | { name: string }[] | null };
 type Counts = { vehicles: number; reservations: number; contracts: number };
+type BusinessContract = { id: string; contract_number: string; status: string; snapshot: Record<string, unknown>; issued_at: string | null };
+type BusinessInspection = { id: string; inspection_type: "handover" | "return"; status: string; odometer_km: number; fuel_percent: number; notes: string | null; recorded_at: string; rental_inspection_evidence: { id: string; storage_path: string; media_type: string; caption: string | null }[] };
 type CustomerPortal = {
   contract: { contract_number: string; status: string; document_title: string | null; document_body: string | null; issued_at: string | null; current_version: number | null };
   inspections: { id: string; inspection_type: string; status: string; odometer_km: number; fuel_percent: number; checklist: Record<string, unknown>; notes: string | null; recorded_at: string; review_deadline: string | null; review_reason: string | null; review_history: { reason: string; status: string; requested_at: string; deadline_at: string; resolution: string | null }[]; revisions: { revision_number: number; odometer_km: number; fuel_percent: number; revision_reason: string; notes: string | null }[]; evidence: { id: string; caption: string | null; media_type: string; uploaded_at: string }[] }[];
@@ -21,6 +23,14 @@ export default function HomeScreen() {
   const [counts, setCounts] = useState<Counts | null>(null); const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   const [uploadingInspection, setUploadingInspection] = useState<string | null>(null);
+  const [businessContracts, setBusinessContracts] = useState<BusinessContract[]>([]);
+  const [selectedContract, setSelectedContract] = useState<BusinessContract | null>(null);
+  const [businessInspections, setBusinessInspections] = useState<BusinessInspection[]>([]);
+  const [inspectionType, setInspectionType] = useState<"handover" | "return">("handover");
+  const [inspectionOdometer, setInspectionOdometer] = useState("");
+  const [inspectionFuel, setInspectionFuel] = useState("100");
+  const [inspectionNotes, setInspectionNotes] = useState("");
+  const [inspectionChecklist, setInspectionChecklist] = useState<Record<string, boolean>>({ exterior: false, interior: false, tires: false, lights: false, documents: false });
   const [customerToken, setCustomerToken] = useState(""); const [customerPortal, setCustomerPortal] = useState<CustomerPortal | null>(null); const [customerError, setCustomerError] = useState(""); const [reviewReason, setReviewReason] = useState<Record<string, string>>({}); const [customerBusy, setCustomerBusy] = useState(false);
 
   const normalizeCustomerToken = (value: string) => extractRentalAccessToken(value, webUrl ?? undefined);
@@ -40,6 +50,16 @@ export default function HomeScreen() {
     } catch (e) { setCustomerError(e instanceof Error ? e.message : "Não foi possível abrir o aluguer."); }
     finally { setCustomerBusy(false); }
   }, [webUrl]);
+
+  const loadBusinessContracts = useCallback(async (businessId: string) => {
+    const { data, error: queryError } = await supabase.from("rental_contracts")
+      .select("id,contract_number,status,snapshot,issued_at").eq("business_id", businessId)
+      .order("created_at", { ascending: false });
+    if (queryError) throw queryError;
+    setBusinessContracts((data ?? []) as BusinessContract[]);
+    setSelectedContract(null);
+    setBusinessInspections([]);
+  }, []);
 
   const loadMemberships = useCallback(async (userId: string) => {
     const { data, error: queryError } = await supabase.from("business_memberships")
@@ -105,8 +125,80 @@ export default function HomeScreen() {
     ]);
     const failure = vehicles.error || reservations.error || contracts.error;
     if (failure) setError("Não foi possível carregar o resumo operacional deste negócio.");
-    else setCounts({ vehicles: vehicles.count ?? 0, reservations: reservations.count ?? 0, contracts: contracts.count ?? 0 });
+    else {
+      setCounts({ vehicles: vehicles.count ?? 0, reservations: reservations.count ?? 0, contracts: contracts.count ?? 0 });
+      try { await loadBusinessContracts(id); }
+      catch { setError("Resumo carregado, mas não foi possível consultar os contratos."); }
+    }
     setBusy(false);
+  }
+
+  async function selectContract(contract: BusinessContract) {
+    setSelectedContract(contract); setBusinessInspections([]); setError(""); setBusy(true);
+    const { data, error: queryError } = await supabase.from("rental_vehicle_inspections")
+      .select("id,inspection_type,status,odometer_km,fuel_percent,notes,recorded_at,rental_inspection_evidence(id,storage_path,media_type,caption)")
+      .eq("contract_id", contract.id).eq("business_id", selected?.business_id ?? "")
+      .order("recorded_at", { ascending: true });
+    if (queryError) setError("Não foi possível carregar as inspecções deste contrato.");
+    else setBusinessInspections((data ?? []) as unknown as BusinessInspection[]);
+    setBusy(false);
+  }
+
+  async function recordBusinessInspection() {
+    if (!selectedContract || !selected || !inspectionOdometer.trim() || !/^\\d+$/.test(inspectionOdometer) || !/^\\d+$/.test(inspectionFuel)) {
+      setError("Indique quilometragem e combustível válidos."); return;
+    }
+    setBusy(true); setError("");
+    const { error: saveError } = await supabase.rpc("record_rental_vehicle_inspection", {
+      p_contract_id: selectedContract.id, p_type: inspectionType,
+      p_odometer: Number(inspectionOdometer), p_fuel: Number(inspectionFuel),
+      p_checklist: inspectionChecklist, p_notes: inspectionNotes.trim() || null,
+    });
+    if (saveError) setError(saveError.message.includes("duplicate") ? "Este contrato já tem um registo deste tipo." : "Não foi possível registar a inspecção.");
+    else {
+      setInspectionOdometer(""); setInspectionNotes("");
+      await selectContract(selectedContract);
+    }
+    setBusy(false);
+  }
+
+  async function uploadBusinessEvidence(inspectionId: string, source: "camera" | "library") {
+    if (!selected || uploadingInspection) return;
+    setUploadingInspection(inspectionId); setError("");
+    let storagePath = "";
+    try {
+      const permission = source === "camera" ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) throw new Error("É necessária autorização para aceder às fotografias.");
+      const picked = source === "camera"
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.85, exif: false })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85, allowsMultipleSelection: false, exif: false });
+      if (picked.canceled || !picked.assets?.[0]) return;
+      const optimized = await ImageManipulator.manipulateAsync(picked.assets[0].uri, [{ resize: { width: 2000 } }], { compress: 0.78, format: ImageManipulator.SaveFormat.JPEG });
+      const response = await fetch(optimized.uri);
+      const blob = await response.blob();
+      if (blob.size < 1 || blob.size > 10 * 1024 * 1024) throw new Error("A fotografia deve ter até 10 MB.");
+      storagePath = `${selected.business_id}/contracts/${selectedContract?.id}/inspections/${inspectionId}/${Date.now()}-${Math.random().toString(16).slice(2)}.jpg`;
+      const { error: uploadError } = await supabase.storage.from("rentflow-vehicle-documents")
+        .upload(storagePath, blob, { contentType: "image/jpeg", upsert: false });
+      if (uploadError) throw new Error("Não foi possível guardar a fotografia.");
+      const { error: registerError } = await supabase.rpc("register_rental_inspection_evidence", {
+        p_inspection_id: inspectionId, p_storage_path: storagePath, p_media_type: "image/jpeg",
+        p_size: blob.size, p_sha256: null, p_caption: "Evidência registada pelo locador na aplicação móvel.",
+      });
+      if (registerError) {
+        await supabase.storage.from("rentflow-vehicle-documents").remove([storagePath]);
+        storagePath = "";
+        throw new Error("Não foi possível registar a evidência.");
+      }
+      if (selectedContract) await selectContract(selectedContract);
+    } catch (e) { setError(e instanceof Error ? e.message : "Falha ao carregar evidência."); }
+    finally { setUploadingInspection(null); }
+  }
+
+  async function openBusinessEvidence(path: string) {
+    const { data, error: signedError } = await supabase.storage.from("rentflow-vehicle-documents").createSignedUrl(path, 60);
+    if (signedError || !data?.signedUrl) { setError("Não foi possível abrir a evidência."); return; }
+    await Linking.openURL(data.signedUrl);
   }
 
   async function signOut() { setBusy(true); await supabase.auth.signOut(); setBusy(false); }
@@ -252,6 +344,41 @@ export default function HomeScreen() {
         </View> : null}
         <Text style={styles.note}>Os dados são consultados com a sessão do utilizador e sujeitos às políticas RLS do negócio.</Text>
       </View> : null}
+      {selected ? <View style={styles.card}>
+        <Text style={styles.heading}>Contratos e inspecções</Text>
+        <Text style={styles.note}>Seleccione um contrato emitido para registar entrega, devolução e evidências. O sistema preserva cada registo original.</Text>
+        {businessContracts.filter(item => item.status === "issued").length === 0
+          ? <Text style={styles.note}>Ainda não existem contratos emitidos neste negócio.</Text>
+          : businessContracts.filter(item => item.status === "issued").map(item => <Pressable key={item.id} onPress={() => void selectContract(item)} style={[styles.business, selectedContract?.id === item.id && styles.businessSelected]}>
+            <Text style={styles.businessName}>{item.contract_number}</Text>
+            <Text style={styles.small}>Emitido: {item.issued_at ? new Date(item.issued_at).toLocaleDateString("pt-MZ") : "—"}</Text>
+          </Pressable>)}
+      </View> : null}
+      {selectedContract ? <View style={styles.card}>
+        <Text style={styles.heading}>Inspecção — {selectedContract.contract_number}</Text>
+        {businessInspections.map(item => <View key={item.id} style={styles.business}>
+          <Text style={styles.businessName}>{item.inspection_type === "handover" ? "Entrega" : "Devolução"} · {item.status}</Text>
+          <Text style={styles.body}>{item.odometer_km.toLocaleString("pt-MZ")} km · {item.fuel_percent}% combustível</Text>
+          <Text style={styles.small}>{new Date(item.recorded_at).toLocaleString("pt-MZ")}</Text>
+          {item.notes ? <Text style={styles.note}>{item.notes}</Text> : null}
+          {item.rental_inspection_evidence?.map(ev => <Pressable key={ev.id} onPress={() => void openBusinessEvidence(ev.storage_path)}><Text style={styles.link}>{ev.caption ?? "Abrir evidência"}</Text></Pressable>)}
+          <View style={styles.uploadActions}>
+            <Pressable disabled={uploadingInspection !== null} onPress={() => void uploadBusinessEvidence(item.id, "camera")} style={styles.uploadButton}><Text style={styles.uploadButtonText}>{uploadingInspection === item.id ? "A enviar…" : "Fotografar"}</Text></Pressable>
+            <Pressable disabled={uploadingInspection !== null} onPress={() => void uploadBusinessEvidence(item.id, "library")} style={styles.uploadButton}><Text style={styles.uploadButtonText}>Galeria</Text></Pressable>
+          </View>
+        </View>)}
+        {(["handover", "return"] as const).filter(kind => !businessInspections.some(item => item.inspection_type === kind)).map(kind => <View key={kind} style={styles.business}>
+          <Text style={styles.businessName}>{kind === "handover" ? "Registar entrega" : "Registar devolução"}</Text>
+          <Pressable onPress={() => setInspectionType(kind)} style={[styles.uploadButton, inspectionType === kind && styles.businessSelected]}><Text style={styles.uploadButtonText}>{inspectionType === kind ? "Tipo seleccionado" : "Seleccionar este tipo"}</Text></Pressable>
+          <TextInput keyboardType="number-pad" placeholder="Quilometragem (km)" placeholderTextColor="#8290A0" style={styles.input} value={inspectionOdometer} onChangeText={setInspectionOdometer} />
+          <TextInput keyboardType="number-pad" placeholder="Combustível (%)" placeholderTextColor="#8290A0" style={styles.input} value={inspectionFuel} onChangeText={setInspectionFuel} />
+          <Text style={styles.note}>Checklist de condição da viatura</Text>
+          {Object.entries({ exterior: "Exterior e carroçaria", interior: "Interior", tires: "Pneus", lights: "Luzes", documents: "Documentos" }).map(([key, label]) => <Pressable key={key} onPress={() => setInspectionChecklist(v => ({ ...v, [key]: !v[key] }))} style={styles.checkRow}><Text style={styles.body}>{inspectionChecklist[key] ? "☑" : "☐"} {label}</Text></Pressable>)}
+          <TextInput multiline placeholder="Observações (opcional)" placeholderTextColor="#8290A0" style={[styles.input, { minHeight: 76, textAlignVertical: "top" }]} value={inspectionNotes} onChangeText={setInspectionNotes} />
+          <Pressable disabled={busy || !inspectionOdometer.trim()} onPress={() => { setInspectionType(kind); void recordBusinessInspection(); }} style={[styles.button, (busy || !inspectionOdometer.trim()) && styles.disabled]}><Text style={styles.buttonText}>Guardar registo</Text></Pressable>
+        </View>)}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </View> : null}
     </ScrollView></SafeAreaView>
   );
 }
@@ -267,6 +394,7 @@ const styles = StyleSheet.create({
   button: { backgroundColor: "#142B45", padding: 15, borderRadius: 10, alignItems: "center" }, buttonText: { color: "#FFFFFF", fontWeight: "700" },
   pressed: { opacity: 0.85 }, disabled: { opacity: 0.45 }, note: { color: "#788594", fontSize: 12, lineHeight: 18 }, small: { color: "#718093", fontSize: 12 },
   error: { color: "#B42318", fontSize: 13 }, link: { color: "#8B6A3E", fontWeight: "700", fontSize: 12 },
+  checkRow: { paddingVertical: 4 },
   uploadActions: { flexDirection: "row", flexWrap: "wrap", gap: 10 }, uploadButton: { borderWidth: 1, borderColor: "#C5A46D", borderRadius: 9, paddingHorizontal: 13, paddingVertical: 11 }, uploadButtonText: { color: "#142B45", fontSize: 12, fontWeight: "700" },
   business: { borderWidth: 1, borderColor: "#E2E8EF", borderRadius: 12, padding: 14, gap: 5 },
   businessSelected: { borderColor: "#C5A46D", backgroundColor: "#FCFAF6" }, businessName: { color: "#142B45", fontWeight: "700", fontSize: 15 },
