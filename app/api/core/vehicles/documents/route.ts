@@ -99,10 +99,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  const business = await getActiveBusiness();
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
   if (!getBusinessPermissions(business.role).canDeleteVehicleDocuments) return NextResponse.json({ error: "Sem permissão para remover documentos." }, { status: 403 });
   const id = request.nextUrl.searchParams.get("id");
