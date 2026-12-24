@@ -42,6 +42,8 @@ export default function HomeScreen() {
   const [inspectionResolution, setInspectionResolution] = useState("");
   const [businessEvidenceCaption, setBusinessEvidenceCaption] = useState("Evidência registada pelo locador na aplicação móvel.");
   const [customerAccessLink, setCustomerAccessLink] = useState<{url:string;expires_at:string}|null>(null);
+  const [customerAccessBusy, setCustomerAccessBusy] = useState(false);
+  const [customerAccessMessage, setCustomerAccessMessage] = useState("");
   const [inspectionChecklist, setInspectionChecklist] = useState<Record<string, boolean>>({ exterior: false, interior: false, tires: false, lights: false, documents: false });
   const [customerToken, setCustomerToken] = useState(""); const [customerPortal, setCustomerPortal] = useState<CustomerPortal | null>(null); const [customerError, setCustomerError] = useState(""); const [reviewReason, setReviewReason] = useState<Record<string, string>>({}); const [customerBusy, setCustomerBusy] = useState(false);
   const [customerEvidenceCaption, setCustomerEvidenceCaption] = useState("Evidência adicional submetida pelo locatário.");
@@ -145,28 +147,30 @@ export default function HomeScreen() {
 
   async function createCustomerAccessLink() {
     if (!selected || !selectedContract || !accessToken) return;
-    setBusy(true); setError("");
+    setCustomerAccessBusy(true); setCustomerAccessMessage(""); setError("");
     try {
       const result = await businessApiRequest<{url:string;expires_at:string}>(`/api/core/contracts/${selectedContract.id}/access-link`, {
         accessToken, businessId: selected.business_id, method: "POST",
       });
       setCustomerAccessLink(result);
-      await Share.share({ title: "Acesso ao aluguer RentFlow", message: `Consulte o contrato, as inspecções e as evidências do aluguer através desta ligação segura: ${result.url}\nVálida até: ${new Date(result.expires_at).toLocaleString("pt-MZ")}` });
+      setCustomerAccessMessage("Ligação criada. Escolha como pretende partilhá-la.");
+      const share = await Share.share({ title: "Acesso ao aluguer RentFlow", message: `Consulte o contrato, as inspecções e as evidências do aluguer através desta ligação segura: ${result.url}\nVálida até: ${new Date(result.expires_at).toLocaleString("pt-MZ")}` });
+      if (share.action === Share.dismissedAction) setCustomerAccessMessage("A ligação continua activa. Pode partilhá-la novamente ou copiar o endereço.");
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível criar a ligação segura."); }
-    finally { setBusy(false); }
+    finally { setCustomerAccessBusy(false); }
   }
 
   async function revokeCustomerAccessLinks() {
     if (!selected || !selectedContract || !accessToken) return;
-    setBusy(true); setError("");
+    setCustomerAccessBusy(true); setCustomerAccessMessage(""); setError("");
     try {
-      await businessApiRequest<{revoked:number}>(`/api/core/contracts/${selectedContract.id}/access-link`, {
+      const result = await businessApiRequest<{revoked:number}>(`/api/core/contracts/${selectedContract.id}/access-link`, {
         accessToken, businessId: selected.business_id, method: "DELETE",
       });
       setCustomerAccessLink(null);
-      setError("As ligações de acesso deste contrato foram revogadas.");
+      setCustomerAccessMessage(`${result.revoked} ligação(ões) revogada(s).`);
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível revogar as ligações."); }
-    finally { setBusy(false); }
+    finally { setCustomerAccessBusy(false); }
   }
 
   async function selectContract(contract: BusinessContract) {
@@ -400,9 +404,14 @@ export default function HomeScreen() {
         <View style={styles.business}>
           <Text style={styles.businessName}>Acesso do locatário</Text>
           <Text style={styles.note}>Crie uma ligação segura para o cliente consultar o contrato, as inspecções, as revisões e as evidências. A ligação expira automaticamente após sete dias.</Text>
-          <Pressable disabled={busy} onPress={()=>void createCustomerAccessLink()} style={styles.button}><Text style={styles.buttonText}>{busy ? "A criar ligação…" : "Criar e partilhar acesso"}</Text></Pressable>
-          {customerAccessLink ? <Text style={styles.small}>Ligação criada · expira em {new Date(customerAccessLink.expires_at).toLocaleString("pt-MZ")}</Text> : null}
-          <Pressable disabled={busy} onPress={()=>void revokeCustomerAccessLinks()} style={styles.action}><Text style={styles.actionText}>Revogar ligações deste contrato</Text></Pressable>
+          <Pressable disabled={customerAccessBusy} onPress={()=>void createCustomerAccessLink()} style={styles.button}><Text style={styles.buttonText}>{customerAccessBusy ? "A criar ligação…" : "Criar e partilhar acesso"}</Text></Pressable>
+          {customerAccessLink ? <>
+            <Text style={styles.small}>Ligação activa · expira em {new Date(customerAccessLink.expires_at).toLocaleString("pt-MZ")}</Text>
+            <Pressable onPress={()=>void Share.share({title:"Acesso ao aluguer RentFlow",message:customerAccessLink.url})} style={styles.action}><Text style={styles.actionText}>Partilhar novamente</Text></Pressable>
+            <Pressable onPress={()=>void Linking.openURL(customerAccessLink.url)} style={styles.action}><Text style={styles.actionText}>Abrir ligação</Text></Pressable>
+          </> : null}
+          {customerAccessMessage ? <Text style={styles.note}>{customerAccessMessage}</Text> : null}
+          <Pressable disabled={customerAccessBusy} onPress={()=>void revokeCustomerAccessLinks()} style={styles.action}><Text style={styles.actionText}>Revogar ligações deste contrato</Text></Pressable>
         </View>
         {businessInspections.map(item => <View key={item.id} style={styles.business}>
           <Text style={styles.businessName}>{item.inspection_type === "handover" ? "Entrega" : "Devolução"} · {item.status}</Text>
