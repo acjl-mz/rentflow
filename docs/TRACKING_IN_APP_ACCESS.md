@@ -1,7 +1,7 @@
 # RentFlow — Tracking integrado na aplicação (fundação)
 
 **Estado:** especificação técnica aprovada para estruturação; integração real com prestador ainda não contratada nem activada.  
-**Âmbito:** exclusivamente tracking de viaturas. Seguros, oficinas, assistência, marketplace e comissões de parceiros ficam fora deste incremento.
+**Âmbito:** exclusivamente tracking de viaturas e comissões comerciais de parceiros GPS. Seguros, oficinas, assistência e marketplace ficam fora deste incremento.
 
 ## 1. Proposta de valor
 
@@ -9,7 +9,7 @@ O locador pode ligar à sua conta RentFlow um serviço de tracking que já contr
 
 O RentFlow cobra apenas uma **taxa própria de acesso ao tracking dentro da aplicação**. Essa taxa é distinta de qualquer preço, mensalidade, instalação ou obrigação que o locador tenha perante o prestador GPS.
 
-O acordo comercial e técnico entre locador e prestador é celebrado e mantido offline. O RentFlow não recebe o pagamento do serviço GPS, não revende o plano do parceiro e não assume a prestação de tracking.
+O acordo comercial e técnico entre locador e prestador é celebrado e mantido offline. O RentFlow não recebe o pagamento do serviço GPS, não revende o plano do parceiro e não assume a prestação de tracking. O contrato de parceria entre o prestador e o RentFlow prevê a comissão devida por contratos GPS atribuídos à plataforma.
 
 ## 2. Elegibilidade do parceiro
 
@@ -20,51 +20,46 @@ O acordo comercial e técnico entre locador e prestador é celebrado e mantido o
 - A existência de contrato offline é declarada pelo locador e validada segundo o processo de verificação acordado com o prestador antes de disponibilizar dados reais.
 - O RentFlow não deve aceitar apenas uma referência de contrato como prova de API, autorização ou direito de acesso.
 
-## 3. Dois produtos de acesso in-app
+## 3. Produtos de acesso in-app — nível da conta do locador
+
+A ligação técnica é individual por viatura, mas a autorização e a cobrança são ao nível de business_id (conta do locador). Quando o parceiro entrega um feed de frota completo, o RentFlow não promete restringir tecnicamente a informação recebida a uma viatura específica.
 
 ### A. Por locação
-
-- O locador selecciona uma viatura e um contrato de aluguer RentFlow.
-- A ligação ao tracking tem de estar activa e o parceiro elegível.
-- A taxa RentFlow cobre o acesso in-app apenas durante o período autorizado da locação.
-- A janela deriva das datas/horas do contrato e das regras de extensão aprovadas.
-- Uma extensão não aumenta automaticamente a janela paga: exige recálculo e pagamento/regularização, salvo regra comercial configurada.
-- Ao terminar a locação, termina o acesso associado a esse contrato. O histórico e os registos de auditoria são preservados.
+- O locador selecciona uma locação elegível e adquire uma janela de acesso in-app à frota ligada à sua conta.
+- Durante essa janela, os dados de todas as viaturas ligadas que o parceiro disponibiliza podem ser consultados pelos utilizadores autorizados da conta.
+- A janela deriva das datas/horas da locação e das regras de extensão aprovadas.
+- Uma extensão exige recálculo e regularização, salvo regra comercial configurada.
+- Ao terminar a janela, termina o direito de consulta, sem apagar ligações, dados históricos permitidos ou auditoria.
+- O preço deve considerar que o acesso é à frota da conta, não apenas à viatura alugada. Deve evitar-se arbitragem através de locações sucessivas.
 
 ### B. Fulltime
+- monthly_fulltime: acesso à frota ligada durante um mês.
+- annual_fulltime: acesso à frota ligada durante um ano.
+- O direito pertence à conta do locador, abrange as viaturas actualmente ligadas e as que forem adicionadas enquanto o acesso estiver válido.
+- A renovação só ocorre após pagamento confirmado; não presumir cobrança automática.
 
-Dois períodos de acesso à viatura, independentemente de uma locação específica:
-- monthly_fulltime: 1 mês, renovável.
-- annual_fulltime: 1 ano, renovável.
+**Regra de autorização:** nenhum acesso é concedido por veículo individual. A aplicação verifica um entitlement válido da conta e, em seguida, as permissões do utilizador dentro dessa conta.
 
-O acesso pertence à conta do locador e à viatura seleccionada. Pode cobrir períodos com ou sem locações. A renovação só ocorre após pagamento confirmado; não presumir cobrança automática.
+## 4. Dois fluxos de receita independentes
 
-## 4. Separação financeira obrigatória
+### 4.1 Comissão do parceiro GPS → RentFlow
+O acordo de comissão é celebrado offline entre RentFlow e prestador. O catálogo de parceiros deve registar os termos e permitir reconciliar:
+- indicação/oportunidade atribuída ao RentFlow;
+- locador e parceiro envolvidos;
+- confirmação de contrato GPS celebrado;
+- comissão de conversão, se negociada;
+- comissão recorrente sobre mensalidades efectivamente recebidas, se negociada;
+- período de atribuição, taxa/valor, moeda, vencimento, pagamento e prova de liquidação.
 
-Existem dois relacionamentos independentes:
+A comissão por contrato assinado e a recorrente podem coexistir apenas quando estiverem expressamente previstas no acordo. Não se reconhece comissão por simples clique ou lead sem conversão, salvo se o acordo definir remuneração de lead qualificado.
 
-1. **Contrato GPS offline:** locador ↔ prestador. Abrange equipamento, instalação, conectividade, serviço, suporte e preço do prestador.
-2. **Acesso in-app:** locador ↔ RentFlow. Abrange apenas a disponibilização da informação GPS dentro do RentFlow.
-
-O catálogo RentFlow deve permitir ao Super Admin definir o preço da taxa de acesso em MZN para cada produto. Não fixar preços neste incremento. Guardar o preço aplicado no momento da compra para preservar histórico, mesmo que o catálogo mude.
-
-O acesso só fica activo depois de o pagamento da taxa RentFlow estar confirmado. O mecanismo de cobrança e reconciliação deve reutilizar o domínio financeiro RentFlow aprovado, sem criar uma carteira paralela. Até existir integração de pagamentos e fluxo operacional validado, a activação deve permanecer bloqueada ou em estado pendente de validação manual — nunca ser concedida apenas por submissão de comprovativo.
-
-Não há comissão por indicação, contrato GPS ou mensalidade do parceiro neste âmbito.
-
-## 5. Jornada do locador
-
-1. Abre a viatura na Business Web/App.
-2. Escolhe «Ligar tracking existente».
-3. Selecciona um parceiro activo.
-4. Declara que já possui contrato/serviço activo com esse parceiro e aceita a partilha necessária.
-5. Introduz a referência exigida pelo processo de validação e identifica o veículo/conta externa.
-6. Escolhe acesso «Por locação», «Fulltime mensal» ou «Fulltime anual».
-7. O RentFlow apresenta claramente a taxa de acesso in-app, separada do preço do prestador.
-8. Após confirmação do pagamento e validação da ligação, o tracking aparece na aplicação.
-9. O locador pode consultar estado da ligação, última sincronização e localização disponibilizada pelo prestador.
-
-Não expor localização antes de validar o contrato, a autorização, a ligação técnica e o entitlement pago.
+### 4.2 Taxa de acesso in-app do locador → RentFlow
+- O Super Admin define preços separados para por locação, mensal e anual.
+- O preço aplicado é guardado como snapshot no momento da compra.
+- Esta taxa remunera apenas a consulta in-app, não o serviço GPS do prestador.
+- A activação depende de pagamento confirmado e de pelo menos uma ligação de parceiro verificada e activa.
+- Reutilizar o domínio financeiro RentFlow aprovado; não criar carteira paralela.
+- Não activar acesso com base apenas na submissão de comprovativo.
 
 ## 6. Integração técnica
 
@@ -100,8 +95,8 @@ Não expor localização antes de validar o contrato, a autorização, a ligaç�
 
 ## 9. Fora do âmbito
 
-- Venda, indicação remunerada ou revenda do serviço GPS.
-- Comissão por lead, instalação, contrato assinado ou mensalidade do prestador.
+- Revenda ou cobrança do serviço GPS pelo RentFlow.
+- Gestão operacional do contrato GPS entre locador e prestador.
 - Contratação/pagamento do serviço GPS dentro do RentFlow.
 - Seguros, apólices, sinistros, oficinas e assistência.
 - Compra ou instalação de hardware pelo RentFlow.
@@ -114,7 +109,8 @@ Não expor localização antes de validar o contrato, a autorização, a ligaç�
 2. Obter acordo escrito que permita acesso e apresentação de dados no RentFlow.
 3. Obter documentação API, credenciais e ambiente de testes.
 4. Confirmar custo por dispositivo, chamadas, armazenamento e suporte.
-5. Definir e aprovar preços de acesso in-app por locação/mês/ano.
+5. Definir e aprovar preços de acesso in-app por locação/mês/ano, considerando que cada entitlement cobre toda a frota ligada.
+6. Assinar acordo de comissão com o prestador e definir atribuição, conversão, recorrência e reconciliação.
 6. Validar cobrança, pagamento e reconciliação da taxa RentFlow.
 7. Validar privacidade, consentimento, contrato de aluguer e acesso dos utilizadores.
 8. Executar testes de isolamento, expiração, suspensão, revogação, dados desactualizados e falhas do parceiro.
