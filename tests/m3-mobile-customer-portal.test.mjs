@@ -89,6 +89,7 @@ test("Business App accepts numeric odometer and fuel values for inspection workf
   const app = readFileSync(new URL("../apps/mobile/app/index.tsx", import.meta.url), "utf8");
   assert.match(app, /\^\[0-9\]\+\$\/\.test\(inspectionOdometer\)/);
   assert.match(app, /\^\[0-9\]\+\$\/\.test\(inspectionFuel\)/);
+  assert.match(app, /Number\(inspectionFuel\) > 100/);
   assert.doesNotMatch(app, /\\\\d\+\$\/\.test\(inspection(?:Odometer|Fuel)\)/);
   assert.match(app, /Number\(inspectionFuel\) > 100/);
 });
