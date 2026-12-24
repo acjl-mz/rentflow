@@ -51,7 +51,7 @@ A comissão por contrato assinado e a recorrente podem coexistir apenas quando e
 
 ### 4.2 Taxa de acesso in-app do locador → RentFlow
 - O Super Admin define preços separados para mensal e anual.
-- O preço aplicado é guardado como snapshot no momento da compra.
+- O preço aplicado é guardado como snapshot no momento da compra. O produto escolhido tem de corresponder ao modo de acesso e o período activo tem início e fim explícitos.
 - Esta taxa remunera apenas a consulta in-app, não o serviço GPS do prestador.
 - A activação depende de pagamento confirmado e de pelo menos uma ligação de parceiro verificada e activa.
 - Reutilizar o domínio financeiro RentFlow aprovado; não criar carteira paralela.
@@ -75,7 +75,7 @@ A comissão por contrato assinado e a recorrente podem coexistir apenas quando e
 - Verificação de membership e papel no servidor em todas as operações.
 - Acesso de localização limitado ao locador/operadores explicitamente autorizados e à finalidade declarada.
 - Durante uma locação, o acesso e a comunicação ao locatário devem respeitar contrato, informação prévia, base legal e regras de privacidade aplicáveis. Não criar tracking oculto ou vigilância indiscriminada.
-- Registo auditável de activação, pagamento, consulta, suspensão, revogação e alterações de ligação.
+- Registo auditável de activação, pagamento, consulta, suspensão, revogação e alterações de ligação. Dados de comissão e atribuição são restritos ao Super Admin; não são expostos ao locador através de leitura directa.
 - Revogação do consentimento ou do contrato com o prestador deve permitir suspender a ligação.
 - Política de retenção limitada e documentada para posições e trajectos; evitar guardar histórico bruto sem necessidade.
 
@@ -112,3 +112,5 @@ A comissão por contrato assinado e a recorrente podem coexistir apenas quando e
 9. Executar testes de isolamento, expiração, suspensão, revogação, dados desactualizados e falhas do parceiro.
 
 **Decisão de produto:** estruturar agora o domínio de tracking e os dois produtos de acesso fulltime (mensal e anual); não activar conectores nem preços comerciais sem decisão posterior e acordo com o prestador.
+
+**Fecho técnico incorporado:** os acessos são ao nível da conta, com correspondência obrigatória entre produto e modalidade; um acesso activo exige janela temporal e pagamento confirmado. O ledger de comissões separa a conversão de cada período recorrente e impede duplicação do mesmo período. Os dados de comissão ficam restritos ao Super Admin. A elegibilidade de clientes preexistentes depende de prova de atribuição e do contrato offline.
