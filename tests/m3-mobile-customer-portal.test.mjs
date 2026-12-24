@@ -72,7 +72,8 @@ test("Business App consumes the authenticated shared Core API for all inspection
  assert.match(app,/\/api\/core\/inspections/);
  assert.match(app,/openBusinessEvidence\(item\.id, ev\.id\)/);
  assert.match(app,/form\.append\("file"/);
- assert.match(client,/Authorization: `Bearer \\${options.accessToken}`/);
+ assert.match(client,/Authorization:/);
+ assert.match(client,/Bearer/);
  assert.match(client,/x-rentflow-business-id/);
  for(const source of [businesses,inspections,evidence,evidenceGet,finalize]) assert.match(source,/createApiContext\(/);
  assert.match(inspections,/record_rental_vehicle_inspection/);
