@@ -1,6 +1,6 @@
 # M3 — Arquitectura das aplicações móveis
 
-**Estado em 24-12-2026:** base Expo implementada com variantes Business e Customer; percursos iniciais de autenticação/workspace e portal seguro do locatário implementados. Ainda não existem builds instaláveis nem validação em dispositivos físicos.  
+**Estado em 25-12-2026:** base Expo implementada com variantes Business e Customer; percursos operacionais móveis em expansão, com frota, reservas, modelos/contratos, ocorrências, inspecções, evidências e portal seguro do locatário integrados com a Core API. Ainda não existem builds instaláveis nem validação em dispositivos físicos.  
 **Produto:** RentFlow Business App (locador) e RentFlow Customer App (locatário).
 
 ## 1. Decisão arquitectural proposta
@@ -18,9 +18,9 @@ A aplicação web actual permanece como Business Web e portal web do locatário.
 - Consulta de clientes e contratos.
 - Registar entrega/devolução, quilometragem, combustível e checklist.
 - Capturar e carregar fotografias/PDF como evidências.
-- Registar incidentes.
+- Registar incidentes associados a contratos emitidos, com selecção do contrato em vez de introdução manual de identificadores.
 - Consultar situação de garantia/caução, sem movimentar fundos.
-- Abrir/partilhar acesso seguro do locatário.
+- Criar, partilhar novamente, abrir e revogar ligações temporárias do locatário; as acções de ligação têm estado de carregamento independente do fluxo de inspecções.
 - Notificações push numa fase posterior, sem depender do envio externo adiado.
 
 ## 3. Customer App — Locatário
@@ -50,12 +50,12 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 ## 5. Estado da implementação móvel (24-12-2026)
 
 - Monorepo Expo com variantes de build Business e Customer, identificadores de pacote e esquemas próprios.
-- Business App: autenticação Supabase, carregamento de memberships activas, selecção de negócio e resumo RLS de viaturas, reservas e contratos.
+- Business App: autenticação Supabase, memberships activas, selecção de negócio, resumo operacional, registo de viaturas, consulta e transição de reservas, selecção de modelos publicados e emissão de contratos, registo/gestão de ocorrências com associação a contratos emitidos, consulta de inspecções, registo de entrega/devolução, revisão final, upload nativo de evidências pelo locador e gestão de ligações seguras do locatário.
 - Customer App: entrada por token/link seguro, abertura por deep link `rentflow-customer://rental/<token>`, consulta do contrato, inspecções, histórico de revisões, abertura de evidências privadas, pedido de revisão e submissão de fotografias adicionais (câmara/galeria) através da API existente.
 - O token temporário permanece apenas em memória; links HTTPS só são aceites quando pertencem à origem HTTPS configurada. Não há conversão automática para sessão Auth.
 - CI M3 valida parsing/origens, TypeScript móvel e exportação Android das duas variantes. A execução no commit `1671904a85a11e97364bc53d09531b5f706916d5` passou integralmente (GitHub Actions run `51565101153`), incluindo testes M3, TypeScript, ESLint, build Web, TypeScript móvel e exportação Android Business/Customer.
 - Upload nativo de evidências do locatário: implementado por endpoint token-scoped, validação de assinatura JPEG/PNG, limite de 4 MB, hash SHA-256, Storage privado e associação auditável à ligação temporária. A migration correspondente permanece apenas na branch até autorização de aplicação remota.
-- Ainda não implementados: operações de frota/reservas/contratos na Business App, upload nativo de evidências pelo locador, notificações push, builds instaláveis e testes físicos Android/iOS. Sessões reais e aceitação transversal permanecem no M7.
+- Ainda pendentes: gestão móvel completa de clientes e extensões, edição avançada de frota, notificações push, builds instaláveis e testes físicos Android/iOS. Sessões reais e aceitação transversal permanecem no M7.
 
 ## 6. Entrega técnica
 
@@ -82,3 +82,10 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 
 
 **Regra de integração:** as operações de alteração de reserva e extensões devem manter o mesmo contrato de autenticação Bearer e contexto de negócio da Core API, com testes de contrato por endpoint. Nenhuma interface móvel deve recorrer a cookies da sessão Web ou contornar a autorização do servidor.
+
+
+## 8. Incremento móvel Business — 25-12-2026
+
+- O formulário de ocorrência passou a carregar os contratos do negócio e permite seleccionar um contrato emitido, eliminando a introdução manual do UUID do contrato. A API continua a validar o contexto do negócio e as permissões.
+- A gestão de ligações do locatário passou a usar estado de carregamento independente, permite partilhar novamente ou abrir a ligação criada e apresenta o resultado da revogação devolvido pela API.
+- As alterações foram feitas na branch `feat/m3-business-app-core-api`; não houve deploy, build de publicação, merge ou alteração remota de schema.
