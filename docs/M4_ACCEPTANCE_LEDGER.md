@@ -57,3 +57,12 @@ No remote migration, deployment, preview, merge, or production promotion is part
 - [ ] Local Supabase migration + SQL contract execution: pending; no paid branch and no remote migration.
 
 Current implementation commits: `55df36b` (compensation) and `4fae012` (regression assertion).
+
+## E2E block — finance permissions and distribution-rule creation (2026-12-25)
+
+- [x] Rechecked API permission guard for distribution-rule GET/POST.
+- [x] Rechecked shared `canManagePayments` role matrix: owner/admin/manager/finance allowed; operations/viewer denied.
+- [x] Found and corrected mismatch: API allowed `manager`, but SQL RPC allowed only owner/admin/finance.
+- [x] Added regression assertion tying the SQL RPC role guard to the shared permission contract.
+- [ ] CI on latest consolidated commit: pending.
+- [ ] Live role-session tests and cross-tenant negative tests: pending for isolated/local DB and M7 integration.
