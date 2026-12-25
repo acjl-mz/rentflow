@@ -70,3 +70,16 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Business-model balance contract: customer proofs awaiting review reserve the due amount.
+do $$
+begin
+  if position('status in (''confirmed'',''proof_submitted'',''under_review'')' in
+    pg_get_functiondef('private.register_rental_customer_payment_proof(text,uuid,uuid,numeric,text,text,text,bigint,text)'::regprocedure))=0 then
+    raise exception 'Pending proof amounts are not reserved against charge balance';
+  end if;
+  if position('outstanding_amount' in
+    pg_get_functiondef('private.get_rental_customer_payments(text)'::regprocedure))=0 then
+    raise exception 'Customer outstanding balance is missing';
+  end if;
+end $$;
