@@ -80,3 +80,14 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 
 - [x] Added regression checks for localized currency/date labels, human contract references, and responsive shared styling.
 - [ ] Confirm latest interface commit CI result before acceptance.
+
+## E2E block — commercial model and charge balance controls (2026-12-25)
+
+- [x] Customer payment summary now distinguishes billed, confirmed, pending-review and outstanding amounts.
+- [x] Pending proof submissions reserve the charge balance in the database under the charge row lock, preventing over-submission under concurrency.
+- [x] Customer UI caps submitted amount at the outstanding balance and hides submission at zero balance.
+- [x] Business UI uses commercial terms "platform commission" and "lessor share"; no longer presents a generic payout promise.
+- [x] Payment instructions state direct tenant-to-lessor payment; RentFlow records proof and status, does not collect/custody/transfer funds.
+- [x] Guarantee/deposit charge creation is blocked in SQL pending a specific legal review; removed from the UI options.
+- [ ] CI, SQL execution and authenticated end-to-end validation: pending.
+- [ ] Validate commercial commission base, tax treatment, invoicing and settlement terms with business/legal decision before operational launch.
