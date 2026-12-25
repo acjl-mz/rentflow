@@ -253,3 +253,18 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - M4 passa provisoriamente de 70% para 80%: oito das dez frentes técnicas consideradas estão entregues e validadas, incluindo migration SQL, contrato SQL na base principal e teste RLS reversível com as associações owner disponíveis.
 - Os 20% restantes correspondem à autenticação real/perfis operacionais e aceitação visual/browser/dispositivos. O teste actual simula JWT claims sob role `authenticated`; não equivale a login real nem comprova menus disponíveis na interface publicada.
 - Com os pesos iguais por milestone, o global passa de 55,0% para 56,4%: (100 + 100 + 100 + 80 + 0 + 0 + 15) / 7.
+
+
+## Consolidação E2E M4 — jornada financeira no browser (2026-12-25)
+
+- [x] Criado harness Playwright dedicado à M4, montando as interfaces reais PaymentManager e CustomerPaymentsPortal; a rota só existe em NODE_ENV=development com RENTFLOW_E2E=1.
+- [x] O teste automatizado e2e/m4-payments.spec.ts cobre criação de cobrança, regra de distribuição, submissão de comprovativo, rejeição manual com motivo, visualização do motivo pelo locatário, nova submissão, confirmação manual e cálculo da distribuição.
+- [x] As respostas HTTP e ficheiros de prova são simulados no browser; o cenário não usa sessões Auth reais, Storage real, pagamentos reais nem grava dados no Supabase.
+- [x] CI M4 passou nos testes unitários e de regressão (108 testes) e TypeScript das apps mobile no primeiro ciclo.
+- [x] Falha TypeScript encontrada no primeiro ciclo: multipart buffer potencialmente nulo no teste Playwright. Corrigida com guarda explícita no commit 72a4e7b36b7ec9cc6c2d2769e904986853e49072.
+- [ ] Workflow de revalidação para esse commit: run 51822416086, ainda queued na última consulta; aguardar resultado final de browser E2E, TypeScript, lint e build.
+- [x] Contrato SQL M4 e teste de isolamento por JWT existente foram reexecutados no Supabase principal, ambos sem excepções; o teste de isolamento usa apenas memberships existentes e rollback.
+- [ ] Sessões Auth reais por papel e duas empresas, incluindo negativas cross-tenant em APIs financeiras, ainda não foram demonstradas.
+- [ ] Validação física de Business App/Customer App e revisão visual do responsável permanecem pendentes; não há preview/deploy autorizado.
+- [ ] Parecer jurídico/fiscal sobre base da comissão, facturação e condições comerciais permanece externo à aceitação técnica.
+- Nenhum merge, deploy, preview ou migration remota foi executado neste ciclo.
