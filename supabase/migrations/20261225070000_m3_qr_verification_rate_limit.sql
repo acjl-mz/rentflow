@@ -40,13 +40,13 @@ begin
   if v_ip_count > 60 or v_token_count > 10 then
     return pg_catalog.jsonb_build_object('status','rate_limited');
   end if;
-  if pg_catalog.mod(pg_catalog.floor(pg_catalog.extract(epoch from v_now))::bigint,60) = 0 then
+  if pg_catalog.mod(pg_catalog.floor(extract(epoch from v_now))::bigint,60) = 0 then
     delete from private.rental_qr_verification_rate_limits
     where bucket_key in (select bucket_key from private.rental_qr_verification_rate_limits where expires_at <= v_now order by expires_at limit 250);
   end if;
   return private.verify_rental_contract_certificate(p_token);
 end;
 $$;
-revoke all on function public.verify_rental_contract_certificate_rate_limited(text,text) from public, authenticated;
+revoke all on function public.verify_rental_contract_certificate_rate_limited(text,text) from public, anon, authenticated;
 grant execute on function public.verify_rental_contract_certificate_rate_limited(text,text) to service_role;
 revoke all on function public.verify_rental_contract_certificate(text) from public, anon, authenticated;
