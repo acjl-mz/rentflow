@@ -117,3 +117,7 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [x] Added regression coverage for SQL projection, typed portal payload and customer-visible correction path.
 - [ ] CI and TypeScript/build validation pending.
 - [ ] Authenticated customer-link + finance-role end-to-end execution pending.
+
+- [x] M2 reservation workspace: workload summary, human-readable unknown status fallback, and contextual empty/filter states.
+- [x] M2 customer workspace: loading/empty/search/success states, local client-side search, and guarded edit/remove controls.
+- [ ] CI, responsive browser checks and role-session E2E remain pending.
