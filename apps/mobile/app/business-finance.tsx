@@ -6,7 +6,7 @@ type Contract = { id: string; contract_number: string; status: string };
 type Proof = { id: string; signed_url: string | null; media_type: string };
 type Distribution = { beneficiary_type: string; amount: number; currency_code: string };
 type Payment = { id: string; status: string; amount: number; currency_code: string; method: string; provider_reference: string | null; proofs: Proof[]; distributions: Distribution[] };
-type Charge = { id: string; contract_id: string; description: string; charge_type: string; amount: number; currency_code: string; status: string; paid_amount: number; pending_amount: number; outstanding_amount: number; payments: Payment[] };
+type Charge = { id: string; contract_id: string; contract_number?: string; description: string; charge_type: string; amount: number; currency_code: string; status: string; paid_amount: number; pending_amount: number; outstanding_amount: number; payments: Payment[] };
 type Rule = { id: string; currency_code: string; lessor_share_bps: number; platform_share_bps: number; valid_from: string; valid_until: string | null };
 
 const paymentLabels: Record<string,string> = { proof_submitted:"Comprovativo submetido",under_review:"Em verificação",confirmed:"Confirmado",rejected:"Rejeitado" };
@@ -98,7 +98,7 @@ export function BusinessFinance({businessId,accessToken}:{businessId:string;acce
       <Text style={styles.section}>Cobranças e comprovativos ({charges.length})</Text>
       {charges.length===0?<Text style={styles.muted}>Ainda não existem cobranças neste negócio.</Text>:charges.map(charge=><View key={charge.id} style={styles.item}>
         <Text style={styles.name}>{charge.description}</Text>
-        <Text style={styles.muted}>{charge.contract_id.slice(0,8)} · {chargeLabels[charge.status]??"Estado em actualização"}</Text>
+        <Text style={styles.muted}>{charge.contract_number??"Contrato associado"} · {chargeLabels[charge.status]??"Estado em actualização"}</Text>
         <Text style={styles.amount}>{money(charge.amount,charge.currency_code)} · Saldo {money(charge.outstanding_amount,charge.currency_code)}</Text>
         {charge.payments.map(payment=><View key={payment.id} style={styles.payment}>
           <Text style={styles.muted}>{money(payment.amount,payment.currency_code)} · {paymentLabels[payment.status]??"Estado em actualização"} · {payment.provider_reference??"Sem referência"}</Text>
