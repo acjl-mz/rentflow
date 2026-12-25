@@ -41,6 +41,28 @@ test("QR issue and revoke are authenticated and use manager-level permission che
   assert.ok(issueRoute.indexOf("Domínio público de verificação não configurado") < issueRoute.indexOf("issue_rental_contract_certificate"));
 });
 
+test("QR issue and revoke SECURITY DEFINER functions enforce authenticated tenant-manager authority", () => {
+  const issueBody = migration.match(/create or replace function private\\.issue_rental_contract_certificate[\\s\\S]*?end \\$\\$;/)?.[0] ?? "";
+  const revokeBody = migration.match(/create or replace function private\\.revoke_rental_contract_certificate[\\s\\S]*?end \\$\\$;/)?.[0] ?? "";
+  assert.match(issueBody, /auth\\.uid\\(\\) is null/);
+  assert.match(issueBody, /private\\.has_business_role\\(v_contract\\.business_id,array\\['owner','admin','manager'\\]\\)/);
+  assert.match(issueBody, /v_contract\\.status<>'issued'/);
+  assert.match(revokeBody, /auth\\.uid\\(\\) is null/);
+  assert.match(revokeBody, /private\\.has_business_role\\(v_business,array\\['owner','admin','manager'\\]\\)/);
+  assert.match(revokeBody, /status='revoked',revoked_at=now\\(\\),revoked_by=auth\\.uid\\(\\)/);
+  assert.match(migration, /revoke all on function public\\.issue_rental_contract_certificate\\(uuid\\) from public,anon;[\\s\\S]*?grant execute on function public\\.issue_rental_contract_certificate\\(uuid\\) to authenticated/);
+  assert.match(migration, /revoke all on function public\\.revoke_rental_contract_certificate\\(uuid\\) from public,anon;[\\s\\S]*?grant execute on function public\\.revoke_rental_contract_certificate\\(uuid\\) to authenticated/);
+});
+
+test("M3 API context revalidates active membership and QR endpoints apply contract-role permissions", async () => {
+  const apiContext = await readFile(new URL("../lib/auth/api-context.ts", import.meta.url), "utf8");
+  assert.match(apiContext, /supabase\\.auth\\.getUser\\(bearer\\)/);
+  assert.match(apiContext, /eq\\("business_id", businessId\\)\\.eq\\("user_id", user\\.id\\)\\.eq\\("status", "active"\\)/);
+  assert.match(apiContext, /if \(error \\|\\| !data\\) return \\{ ok: false, status: 401/);
+  assert.match(issueRoute, /getBusinessPermissions\\(business\\.role\\)\\.canManageContracts/);
+  assert.match(issueRoute, /eq\\("business_id",business\\.id\\)/);
+});
+
 test("Public QR verification accepts only opaque hex tokens and never caches", () => {
   assert.match(verifyRoute, /\^\[a-f0-9\]\{64\}\$/);
   assert.match(verifyRoute, /Cache-Control.*no-store/);
