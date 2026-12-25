@@ -149,16 +149,18 @@ revoke all privileges on table public.rental_financial_beneficiaries,public.rent
  public.rental_settlement_reconciliations,public.rental_settlement_reversals,public.rental_accounting_ledger_entries from public,anon,authenticated;
 grant select on public.rental_financial_beneficiaries,public.rental_settlements,public.rental_settlement_attempts,
  public.rental_settlement_reconciliations,public.rental_settlement_reversals,public.rental_accounting_ledger_entries to authenticated;
+-- Public RPC wrappers are SECURITY INVOKER and resolve private functions under caller privileges.
+grant usage on schema private to authenticated;
 
 create or replace function private.prevent_rental_ledger_mutation()
-returns trigger language plpgsql set search_path='pg_catalog'
+returns trigger language plpgsql set search_path=''
 as $$ begin raise exception 'Accounting ledger is append-only; post a compensating entry' using errcode='55000'; end $$;
 revoke all on function private.prevent_rental_ledger_mutation() from public,anon,authenticated;
 create trigger rental_accounting_ledger_immutable before update or delete on public.rental_accounting_ledger_entries
 for each row execute function private.prevent_rental_ledger_mutation();
 
 create or replace function private.post_rental_payment_to_ledger(p_payment_id uuid)
-returns jsonb language plpgsql security definer set search_path='pg_catalog'
+returns jsonb language plpgsql security definer set search_path=''
 as $$
 declare
  v_user uuid:=(select auth.uid());
@@ -211,7 +213,7 @@ revoke all on function public.post_rental_payment_to_ledger(uuid) from public,an
 grant execute on function public.post_rental_payment_to_ledger(uuid) to authenticated;
 
 create or replace function private.simulate_rental_settlement_attempt(p_settlement_id uuid,p_outcome text,p_failure_code text default null)
-returns jsonb language plpgsql security definer set search_path='pg_catalog'
+returns jsonb language plpgsql security definer set search_path=''
 as $$
 declare v_user uuid:=(select auth.uid());v_settlement public.rental_settlements%rowtype;v_attempt integer;v_attempt_id uuid;v_idempotency text;
 begin
@@ -255,7 +257,7 @@ revoke all on function public.simulate_rental_settlement_attempt(uuid,text,text)
 grant execute on function public.simulate_rental_settlement_attempt(uuid,text,text) to authenticated;
 
 create or replace function private.reconcile_rental_settlement(p_settlement_id uuid,p_observed_amount numeric,p_external_reference text,p_notes text,p_idempotency_key text)
-returns jsonb language plpgsql security definer set search_path='pg_catalog'
+returns jsonb language plpgsql security definer set search_path=''
 as $$
 declare v_user uuid:=(select auth.uid());v_settlement public.rental_settlements%rowtype;v_status text;v_id uuid;
 begin
@@ -298,7 +300,7 @@ revoke all on function public.reconcile_rental_settlement(uuid,numeric,text,text
 grant execute on function public.reconcile_rental_settlement(uuid,numeric,text,text,text) to authenticated;
 
 create or replace function private.record_rental_settlement_reversal(p_settlement_id uuid,p_amount numeric,p_reason text,p_idempotency_key text)
-returns jsonb language plpgsql security definer set search_path='pg_catalog'
+returns jsonb language plpgsql security definer set search_path=''
 as $$
 declare v_user uuid:=(select auth.uid());v_settlement public.rental_settlements%rowtype;v_reversed numeric(14,2);v_id uuid;v_dist_id uuid;v_original uuid;v_new_status text;
 begin
@@ -347,7 +349,7 @@ revoke all on function public.record_rental_settlement_reversal(uuid,numeric,tex
 grant execute on function public.record_rental_settlement_reversal(uuid,numeric,text,text) to authenticated;
 
 create or replace function private.verify_rental_financial_beneficiary(p_beneficiary_id uuid,p_status text,p_note text default null)
-returns uuid language plpgsql security definer set search_path='pg_catalog'
+returns uuid language plpgsql security definer set search_path=''
 as $$
 declare v_user uuid:=(select auth.uid());v_beneficiary public.rental_financial_beneficiaries%rowtype;
 begin
@@ -377,7 +379,7 @@ grant execute on function public.verify_rental_financial_beneficiary(uuid,text,t
 
 
 create or replace function private.get_rental_accounting_workspace(p_business_id uuid)
-returns jsonb language plpgsql security definer set search_path='pg_catalog'
+returns jsonb language plpgsql security definer set search_path=''
 as $$
 declare v_user uuid:=(select auth.uid());v_result jsonb;
 begin
