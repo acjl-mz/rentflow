@@ -37,3 +37,13 @@
 - Beneficiário platform é obrigação contabilística, não carteira.
 - Sem merge, deploy, preview ou promoção para produção.
 - Auth multi-tenant real e aceitação final global permanecem no âmbito M7.
+
+## Actualização de intervenção (2026-12-25, head 75a1eece)
+
+- Corrigida a tipagem do fixture E2E: `attempts` deixa de ser inferido como `never[]`.
+- Corrigido o mock E2E de beneficiários para registar o método HTTP e confirmar a chamada PATCH usada pela interface.
+- Removidos caracteres literais `\\n` que estavam a invalidar a sintaxe TypeScript no teste.
+- Fixada a versão da Supabase CLI em `2.67.1` para evitar a consulta dinâmica de release que falhou por rate limit.
+- O commit `75a1eece5ca81d37a021b2b311fdceac2f1fe90e` está a ser validado pelos workflows M5, M4, M3, M2 e Engineering Checks. Todos ainda estavam em execução/queued no último registo; não há aprovação final a declarar.
+- A migration e o contrato SQL ainda não têm execução comprovada em Postgres local. A tentativa anterior falhou antes do arranque do Supabase, primeiro por rate limit na resolução da versão CLI.
+- Nenhuma migration remota, merge, preview ou deploy foi executado.
