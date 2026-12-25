@@ -65,7 +65,7 @@ test("M3 customer can open only evidence bound to an active contract token",()=>
  assert.match(customerEvidenceRoute,/createSignedUrl/);
  assert.match(customerEvidenceRoute,/Cache-Control.*no-store/);
  assert.match(privateClient,/NEXT_PRIVATE_SUPABASE_KEY/);
- assert.ok(customerPortalComponent.includes('fetch("/api/rental/"+token+"/evidence/"+e.id'), "customer portal must open evidence through its token-scoped evidence endpoint");
+ assert.ok(customerPortalComponent.includes('const url="/api/rental/"+token+"/evidence/"+e.id'), "customer portal must open evidence through its token-scoped evidence endpoint");
  assert.match(migration,/storage_path text not null/);
 });
 
