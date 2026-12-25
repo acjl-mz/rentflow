@@ -221,6 +221,9 @@ begin
  if not found then raise exception 'Settlement not found' using errcode='P0002'; end if;
  if not private.has_business_role(v_settlement.business_id,array['owner','admin','finance']) then raise exception 'Business permission denied' using errcode='42501'; end if;
  if v_settlement.execution_mode<>'sandbox' then raise exception 'Only sandbox settlement simulation is available' using errcode='0A000'; end if;
+ if not exists(select 1 from public.rental_financial_beneficiaries b where b.id=v_settlement.beneficiary_id and b.business_id=v_settlement.business_id and b.verification_status='verified') then
+   raise exception 'Beneficiary must be verified before sandbox settlement simulation' using errcode='23514';
+ end if;
  if v_settlement.status not in ('calculated','failed') then raise exception 'Settlement is not eligible for another attempt' using errcode='22023'; end if;
  v_attempt:=v_settlement.attempt_count+1;
  v_idempotency:='m5:settlement:'||p_settlement_id::text||':attempt:'||v_attempt::text;
