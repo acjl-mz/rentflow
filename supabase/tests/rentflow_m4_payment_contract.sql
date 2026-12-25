@@ -44,7 +44,7 @@ begin
   end if;
   if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
     and policyname='m4_payment_proofs_finance_read' and cmd='SELECT'
-    and qual like '%has_business_role%' and qual like '%else false%') then
+    and qual like '%has_business_role%' and qual ~* 'else[[:space:]]+false') then
     raise exception 'Private proof storage policy missing or incomplete';
   end if;
 
