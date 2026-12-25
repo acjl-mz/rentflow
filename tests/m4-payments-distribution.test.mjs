@@ -208,3 +208,15 @@ test("finance and customer payment interfaces never expose unknown enum codes as
   assert.ok(customer.includes('"Outro meio"'));
   assert.ok(customer.includes("Quando o locador emitir uma cobrança"));
 });
+
+
+test("M4 native Business App exposes finance only to finance-capable tenant roles", () => {
+  const mobile = read("../apps/mobile/app/business-finance.tsx");
+  const entry = read("../apps/mobile/app/index.tsx");
+  assert.ok(entry.includes('["owner","admin","manager","finance"].includes(selected.role)'), "mobile finance must be gated by tenant role");
+  assert.ok(entry.includes("<BusinessFinance"), "mobile finance workspace must be mounted");
+  assert.ok(mobile.includes("/api/core/charges") && mobile.includes("/api/core/payments/"), "mobile finance must use shared Core APIs");
+  assert.ok(mobile.includes("Confirmar") && mobile.includes("Rejeitar"), "mobile finance must support manual proof review");
+  assert.ok(mobile.includes("Calcular distribuição"), "mobile finance must support distribution calculation");
+  assert.ok(mobile.includes("não recebe nem transfere fundos"), "mobile finance must explain direct payment model");
+});
