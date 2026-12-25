@@ -3,11 +3,11 @@
 **Data de reconciliação:** 25-12-2026  
 **Branch:** feat/m3-business-app-core-api  
 **PR:** #5 — Draft, aberta, sem merge  
-**HEAD verificado em 25-12-2026:** e408d95a24149c8eb7907a5a086c32254282d06e
+**HEAD verificado antes desta actualização:** 07aa032d919096d3be352017310b6c31e9ee9136
 
 ## Percentual do milestone
 
-**M3: 60%**. As três migrations M3 foram aplicadas ao Supabase remoto e o contrato SQL de schema, RLS, RPCs e grants executou sem excepções. O incremento de 5 pontos corresponde à integração efectiva das tabelas e RPCs no ambiente remoto. Rate limiting QR, validação funcional real das jornadas e parecer jurídico continuam pendentes.
+**M3: 60%**. As três migrations incrementais base M3 foram aplicadas ao Supabase remoto e o contrato SQL de schema, RLS, RPCs e grants executou sem excepções. O incremento de 5 pontos corresponde à integração efectiva das tabelas e RPCs no ambiente remoto. Rate limiting QR, validação funcional real das jornadas e parecer jurídico continuam pendentes.
 
 ## Matriz de aceitação M3
 
@@ -19,7 +19,7 @@
 | Customer App/portal e links temporários | Implementado e validado por CI | token-scoped, evidências e revisões; export Android SUCCESS | Contribui para fecho |
 | Entrega/devolução e revisão de 48h | Implementado; validação DB parcial | migrations core e 20261224100000 aplicadas; contrato SQL passou | Parcial |
 | Protecção contratual e ocorrências | Implementado em código; DB incompleto | migration 20261224120000 aplicada; RPC presente e grants validados pelo contrato SQL | Parcial |
-| QR: emissão, revogação e verificação pública | Código base e DB implementados; rate limiting preparado em branch | migration 20261223120000 aplicada; nova migration 20261225070000 e rota protegida preparadas, aguardam CI e aplicação remota autorizada | Parcial |
+| QR: emissão, revogação e verificação pública | Código base e DB implementados; rate limiting preparado em branch | migration 20261223120000 aplicada; nova migration 20261225070000 e rota protegida preparadas, aguarda CI do novo HEAD e aplicação remota autorizada | Parcial |
 | Verificação SQL M3 de schema, RLS, grants e RPCs | Executada com sucesso | supabase/tests/rentflow_m3_database_contract.sql; verificou tabelas, RLS/FORCE RLS, RPCs, grants, bucket, cron e regra de 48h | Concluída |
 | Reprodutibilidade de migrations local | Bloqueada por histórico divergente | oito migrations Core remote-only documentadas em docs/SUPABASE_HISTORICAL_RECONCILIATION.md | Pendente |
 | Parecer jurídico formal (contratos, caução, QR e dados) | Pendente externo | docs/M3_LEGAL_REVIEW_MOZAMBIQUE.md; profissional habilitado em Moçambique | Pendente |
@@ -41,9 +41,9 @@ Project ref dgkegqtthjvnlnfmkamu, estado ACTIVE_HEALTHY.
 
 | Workflow | Run | Resultado |
 |---|---:|---|
-| Engineering Checks | 51743428441 (e408d95) | SUCCESS |
-| M2 Domain Validation | 51743428440 (e408d95) | SUCCESS |
-| M3 Contract Domain Validation | 51743428452 (e408d95) | SUCCESS |
+| Engineering Checks | 51744192376 (07aa032d) | SUCCESS |
+| M2 Domain Validation | 51744192403 (07aa032d) | SUCCESS |
+| M3 Contract Domain Validation | 51744192389 (07aa032d) | SUCCESS |
 
 O workflow M3 incluiu testes M3, TypeScript, ESLint, build Web, TypeScript móvel e exports Android Business e Customer. Estes resultados não provam a aplicação das migrations remotas nem aceitação funcional em dispositivos reais.
 

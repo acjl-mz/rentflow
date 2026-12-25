@@ -1,6 +1,6 @@
 # M3 — Contratos, aplicações e protecção
 
-**Estado do código em 25-12-2026:** contratos/modelos, APIs Core Bearer, Business App e Customer App estão implementados na branch de integração M3. Os workflows Engineering, M2 e M3 passaram no commit b33fcc7; o workflow M3 incluiu TypeScript móvel e exportações Android Business/Customer. Isto valida o código e os contratos automatizados, não a execução real contra o schema remoto.
+**Estado do código em 25-12-2026:** contratos/modelos, APIs Core Bearer, Business App e Customer App estão implementados na branch de integração M3. Os workflows Engineering, M2 e M3 passaram no HEAD 07aa032d (runs 51744192376, 51744192403 e 51744192389); o workflow M3 incluiu TypeScript móvel e exportações Android Business/Customer. Isto valida o código e os contratos automatizados, não a execução real contra o schema remoto.
 
 **Estado da base de dados remota (25-12-2026):** projecto ACTIVE_HEALTHY. As migrations QR, upload Customer e estado de ocorrências foram aplicadas em sequência, com registo no histórico remoto. O postflight confirmou tabelas, coluna, RPCs e grants; o contrato SQL M3 executou sem excepções. As oito migrations Core históricas sem ficheiros-fonte continuam documentadas e intactas; não foi executado reset nem alterado o histórico anterior.
 
@@ -52,7 +52,7 @@
 - Garantias/cauções são apenas registadas; o módulo não recebe, retém, movimenta nem devolve fundos.
 - QR verifica apenas registo RentFlow, nunca propriedade, licenciamento, seguro ou regularidade oficial.
 - Sessões reais e aceitação E2E transversal permanecem M7.
-- As três migrations incrementais foram aplicadas; não houve merge, deploy, preview ou build Vercel.
+- As três migrations incrementais base foram aplicadas; a migration de rate limiting permanece pendente. Não houve merge nem deploy de produção.
 ## Evidência e limites
 
 - CI do código anterior b33fcc7: Engineering Checks, M2 e M3 SUCCESS. Correcções SQL de upload e contrato de grants foram gravadas após esse CI; a revalidação do HEAD actual permanece necessária.

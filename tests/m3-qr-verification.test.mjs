@@ -60,6 +60,14 @@ test("Public QR endpoint applies distributed IP and token limits before verifica
   assert.ok(!rateLimitMigration.includes("to anon"));
   assert.ok(!rateLimitMigration.includes("grant usage on schema private to anon"));
 });
+
+test("Public QR endpoint distinguishes a missing certificate from infrastructure failure", () => {
+  assert.match(verifyRoute, /if \(error\) return unavailable\(\);/);
+  assert.match(verifyRoute, /if \(!data\) return notFound\(\);/);
+  assert.match(verifyRoute, /status: "not_found"[^]*\{ status: 404, headers \}/);
+  assert.match(verifyRoute, /status: "temporarily_unavailable"[^]*\{ status: 503, headers \}/);
+});
+
 test("Public QR response and UI do not disclose customer personal information", () => {
   assert.ok(migration.includes("document_fingerprint"));
   assert.ok(migration.includes("Não comprova propriedade"));
