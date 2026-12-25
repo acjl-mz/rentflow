@@ -1,11 +1,86 @@
 "use client";
-import { useEffect,useState } from "react";
-type Payment={id:string;method:string;status:string;amount:number;currency_code:string;created_at:string;provider_reference:string|null};
-type Charge={id:string;charge_type:string;description:string;amount:number;currency_code:string;due_at:string|null;status:string;payments:Payment[]};
-export function CustomerPaymentsPortal({token}:{token:string}){
- const [charges,setCharges]=useState<Charge[]>([]),[files,setFiles]=useState<Record<string,File|null>>({}),[amounts,setAmounts]=useState<Record<string,string>>({}),[refs,setRefs]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- async function load(){const r=await fetch("/api/rental/"+token+"/payments",{cache:"no-store"});const p=await r.json();if(!r.ok)throw new Error(p.error??"Não foi possível carregar cobranças.");setCharges(p.charges??[]);}
- useEffect(()=>{void load().catch(e=>setError(e instanceof Error?e.message:"Falha ao carregar cobranças."));},[token]);
- async function submit(id:string){const file=files[id];if(!file)return;setBusy(true);setError("");setNotice("");try{const form=new FormData();form.set("charge_id",id);form.set("amount",amounts[id]??"");form.set("reference",refs[id]??"");form.set("file",file);const r=await fetch("/api/rental/"+token+"/payments",{method:"POST",body:form});const p=await r.json();if(!r.ok)throw new Error(p.error??"Falha ao enviar comprovativo.");setNotice(p.message);setFiles(v=>({...v,[id]:null}));setAmounts(v=>({...v,[id]:""}));setRefs(v=>({...v,[id]:""}));await load();}catch(e){setError(e instanceof Error?e.message:"Falha ao enviar comprovativo.");}finally{setBusy(false);}}
- return <article className="workspace-card"><span className="workspace-card-kicker">PAGAMENTOS · ÁREA DO LOCATÁRIO</span><h2>Cobranças e comprovativos</h2><p>Submeta o comprovativo de transferência. O envio não confirma o pagamento; o locador fará a validação.</p>{error&&<p className="workspace-error" role="alert">{error}</p>}{notice&&<p className="contract-success" role="status">{notice}</p>}{charges.length===0?<p>Não existem cobranças associadas a este contrato.</p>:charges.map(c=><section key={c.id} className="payment-customer-charge"><b>{c.description}</b><p>{c.amount.toLocaleString("pt-MZ",{minimumFractionDigits:2,maximumFractionDigits:2})} {c.currency_code} · Estado: {c.status}</p>{c.due_at&&<small>Vencimento: {new Date(c.due_at).toLocaleDateString("pt-MZ")}</small>}{c.payments.map(p=><p key={p.id}>Pagamento {p.amount.toLocaleString("pt-MZ")} {p.currency_code} · {p.status}{p.provider_reference?" · Referência "+p.provider_reference:""}</p>)}{!["paid","cancelled","expired"].includes(c.status)&&<form className="business-form" onSubmit={e=>{e.preventDefault();void submit(c.id)}}><label>Valor transferido<input type="number" min="0.01" step="0.01" required value={amounts[c.id]??""} onChange={e=>setAmounts(v=>({...v,[c.id]:e.target.value}))}/></label><label>Referência bancária<input required minLength={3} maxLength={100} value={refs[c.id]??""} onChange={e=>setRefs(v=>({...v,[c.id]:e.target.value}))}/></label><label>Comprovativo (PDF, JPEG ou PNG)<input required type="file" accept="application/pdf,image/jpeg,image/png" onChange={e=>setFiles(v=>({...v,[c.id]:e.target.files?.[0]??null}))}/></label><small>Máximo 8 MB. O comprovativo será guardado em arquivo privado.</small><button className="auth-submit" disabled={busy||!files[c.id]}>Submeter comprovativo</button></form>}</section>)}</article>;
+
+import { useEffect, useState } from "react";
+
+type Payment = { id: string; method: string; status: string; amount: number; currency_code: string; created_at: string; provider_reference: string | null };
+type Charge = { id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; payments: Payment[] };
+
+const paymentStatus: Record<string, string> = {
+  proof_submitted: "Comprovativo submetido", under_review: "Em verificação",
+  confirmed: "Pagamento confirmado", rejected: "Comprovativo rejeitado",
+};
+const chargeStatus: Record<string, string> = {
+  unpaid: "Por pagar", partially_paid: "Parcialmente paga", paid: "Paga",
+  cancelled: "Cancelada", expired: "Expirada",
+};
+const money = (value: number, code: string) => new Intl.NumberFormat("pt-MZ", { style: "currency", currency: code || "MZN", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+const date = (value: string) => new Intl.DateTimeFormat("pt-MZ", { dateStyle: "medium" }).format(new Date(value));
+
+export function CustomerPaymentsPortal({ token }: { token: string }) {
+  const [charges, setCharges] = useState<Charge[]>([]);
+  const [files, setFiles] = useState<Record<string, File | null>>({});
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const [refs, setRefs] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  async function load() {
+    const response = await fetch("/api/rental/" + token + "/payments", { cache: "no-store" });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error ?? "Não foi possível carregar cobranças.");
+    setCharges(Array.isArray(payload.charges) ? payload.charges : []);
+  }
+
+  useEffect(() => {
+    setLoading(true);
+    void load().catch((caught) => setError(caught instanceof Error ? caught.message : "Falha ao carregar cobranças."))
+      .finally(() => setLoading(false));
+  }, [token]);
+
+  async function submit(chargeId: string) {
+    const file = files[chargeId];
+    if (!file) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const form = new FormData();
+      form.set("charge_id", chargeId); form.set("amount", amounts[chargeId] ?? "");
+      form.set("reference", refs[chargeId] ?? ""); form.set("file", file);
+      const response = await fetch("/api/rental/" + token + "/payments", { method: "POST", body: form });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error ?? "Falha ao enviar comprovativo.");
+      setNotice(payload.message ?? "Comprovativo submetido. Aguarde a validação do locador.");
+      setFiles((value) => ({ ...value, [chargeId]: null }));
+      setAmounts((value) => ({ ...value, [chargeId]: "" }));
+      setRefs((value) => ({ ...value, [chargeId]: "" }));
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Falha ao enviar comprovativo.");
+    } finally { setBusy(false); }
+  }
+
+  return <article className="workspace-card" aria-busy={loading || busy}>
+    <span className="workspace-card-kicker">PAGAMENTOS · ÁREA DO LOCATÁRIO</span>
+    <h2>Cobranças e comprovativos</h2>
+    <p>Consulte os valores associados ao seu contrato e envie o comprovativo da transferência. O envio não confirma o pagamento; o locador fará a validação.</p>
+    {error && <p className="workspace-error" role="alert">{error}</p>}
+    {notice && <p className="contract-success" role="status">{notice}</p>}
+    {loading ? <p role="status">A carregar cobranças…</p> : charges.length === 0 ? <p>Não existem cobranças associadas a este contrato.</p> : charges.map((charge) => <section key={charge.id} className="payment-customer-charge">
+      <div className="payment-charge-heading"><b>{charge.description}</b><span className={"status " + (charge.status === "paid" ? "confirmed" : "pending")}>{chargeStatus[charge.status] ?? "Em processamento"}</span></div>
+      <p>{money(charge.amount, charge.currency_code)}</p>
+      {charge.due_at && <small>Vencimento: {date(charge.due_at)}</small>}
+      {charge.payments.map((payment) => <div className="payment-customer-history" key={payment.id}>
+        <p><b>{money(payment.amount, payment.currency_code)}</b> · {paymentStatus[payment.status] ?? "Estado em actualização"}</p>
+        <small>{payment.method === "bank_transfer" ? "Transferência bancária" : payment.method === "mpesa_c2b" ? "M-Pesa" : payment.method} · {date(payment.created_at)}{payment.provider_reference ? " · Referência " + payment.provider_reference : ""}</small>
+      </div>)}
+      {!["paid", "cancelled", "expired"].includes(charge.status) && <form className="business-form" onSubmit={(event) => { event.preventDefault(); void submit(charge.id); }}>
+        <label>Valor transferido<input type="number" min="0.01" step="0.01" required value={amounts[charge.id] ?? ""} onChange={(event) => setAmounts((value) => ({ ...value, [charge.id]: event.target.value }))} /></label>
+        <label>Referência bancária<input required minLength={3} maxLength={100} value={refs[charge.id] ?? ""} onChange={(event) => setRefs((value) => ({ ...value, [charge.id]: event.target.value }))} /></label>
+        <label>Comprovativo (PDF, JPEG ou PNG)<input required type="file" accept="application/pdf,image/jpeg,image/png" onChange={(event) => setFiles((value) => ({ ...value, [charge.id]: event.target.files?.[0] ?? null }))} /></label>
+        <small>Máximo 8 MB. O comprovativo é guardado em arquivo privado e só fica disponível aos utilizadores autorizados.</small>
+        <button className="auth-submit" disabled={busy || loading || !files[charge.id]}>{busy ? "A enviar…" : "Submeter comprovativo"}</button>
+      </form>}
+    </section>)}
+  </article>;
 }
