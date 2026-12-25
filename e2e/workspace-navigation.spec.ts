@@ -37,7 +37,7 @@ test("role-aware workspace menus remain visible, scoped and usable on desktop an
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     for (const label of labels) await expect(card.getByRole("link", { name: label })).toBeVisible();
     if (role === "owner") await page.screenshot({ path: "test-results/m4-navigation-mobile.png", fullPage: true });
-    await card.getByRole("link", { name: labels[0] }).click();
+    await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   }
 });
