@@ -121,3 +121,7 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [x] M2 reservation workspace: workload summary, human-readable unknown status fallback, and contextual empty/filter states.
 - [x] M2 customer workspace: loading/empty/search/success states, local client-side search, and guarded edit/remove controls.
 - [ ] CI, responsive browser checks and role-session E2E remain pending.
+
+- [x] M4 distribution uses the rule effective at payment confirmation time, preventing delayed calculation from retroactively changing the commercial commission.
+- [x] Business finance forms preserve entered values after server-side rejection and only clear fields after a successful save.
+- [ ] CI and SQL contract validation for this correction pending.
