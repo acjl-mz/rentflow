@@ -1,6 +1,6 @@
 # M3 — Especificação de verificação QR do RentFlow
 
-**Estado em 25-12-2026:** código QR (migration, RPCs, endpoints, página pública, emissão/revogação e gerador SVG local) existe na branch M3 e passa os testes estáticos/CI b33fcc7. A migration 20261223120000_m3_contract_qr_verification.sql ainda não está aplicada no Supabase remoto; a consulta read-only confirmou que a tabela e RPCs não existem. Rate limiting distribuído, validação integrada contra DB e revisão jurídica formal continuam pendentes.
+**Estado em 25-12-2026:** migration QR aplicada com sucesso no Supabase remoto. Tabela e RPCs de emissão/revogação/verificação existem; grants confirmados, incluindo acesso público apenas à verificação. O contrato SQL M3 passou. Rate limiting distribuído, jornada funcional real e revisão jurídica formal continuam pendentes.
 **Finalidade:** permitir a terceiros verificar se um registo/certificado foi emitido pelo RentFlow e se continua activo.  
 **Não é:** certificado de propriedade, registo automóvel, alvará, seguro, atestado policial, prova de inexistência de ónus ou assinatura electrónica do contrato.
 
@@ -79,7 +79,7 @@ Nunca devolver:
 - Aprovação do texto público e nome do emissor.
 - Definição do domínio canónico RentFlow para URLs definitivos.
 - Gerador QR local implementado no frontend, sem enviar tokens a serviços QR de terceiros.
-- Migration e RPCs próprias, sem alterar as sete migrations M3 já aplicadas. A migration QR adicional permanece pendente de aplicação remota, sujeita a autorização explícita. A emissão valida a origem canónica antes de criar o certificado, evitando registos activos sem URL devolvido.
+- Migration e RPCs próprias aplicadas incrementalmente, sem alterar as migrations M3 anteriores. A emissão valida a origem canónica antes de criar o certificado, evitando registos activos sem URL devolvido.
 - Revisão jurídica do texto e do âmbito de divulgação.
 
 **Decisão de segurança:** QR confirma apenas a autenticidade e o estado de um registo RentFlow. Não afirma nem sugere propriedade ou regularidade oficial da viatura.
