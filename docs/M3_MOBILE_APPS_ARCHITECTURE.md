@@ -54,7 +54,7 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 - Customer App: entrada por token/link seguro, abertura por deep link `rentflow-customer://rental/<token>`, consulta do contrato, inspecções, histórico de revisões, abertura de evidências privadas, pedido de revisão e submissão de fotografias adicionais (câmara/galeria) através da API existente.
 - O token temporário permanece apenas em memória; links HTTPS só são aceites quando pertencem à origem HTTPS configurada. Não há conversão automática para sessão Auth.
 - CI M3 valida parsing/origens, TypeScript móvel e exportação Android das duas variantes. A execução no commit `1671904a85a11e97364bc53d09531b5f706916d5` passou integralmente (GitHub Actions run `51565101153`), incluindo testes M3, TypeScript, ESLint, build Web, TypeScript móvel e exportação Android Business/Customer.
-- Upload nativo de evidências do locatário: implementado por endpoint token-scoped, validação de assinatura JPEG/PNG, limite de 4 MB, hash SHA-256, Storage privado e associação auditável à ligação temporária. A migration correspondente permanece apenas na branch até autorização de aplicação remota.
+- Upload nativo de evidências do locatário: implementado por endpoint token-scoped, validação de assinatura JPEG/PNG, limite de 4 MB, hash SHA-256, Storage privado e associação auditável à ligação temporária. A migration correspondente foi aplicada ao Supabase remoto e validada pelo contrato SQL M3.
 - Fora do âmbito de fecho funcional M3: remoção de clientes, remoção avançada de viaturas/documentação da viatura, notificações push, builds instaláveis e testes físicos Android/iOS. O M3 inclui registo/edição de clientes e viaturas, reservas, extensões, emissão de contratos, ocorrências, inspecções e evidências. Sessões reais e aceitação transversal E2E permanecem centralizadas no M7.
 
 ## 6. Entrega técnica
@@ -119,3 +119,11 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 - O estado operacional pode ser alterado entre disponível, manutenção e inactiva; a opção alugada continua a ser controlada pelo ciclo de reservas e não é atribuída manualmente na aplicação.
 - Depois de guardar, a aplicação volta a consultar a frota persistida. As permissões de gestão continuam centralizadas na Core API.
 - A funcionalidade foi integrada na branch `feat/m3-business-app-core-api`; não foi aplicada qualquer alteração remota de schema nem executada publicação.
+
+
+## 12. Reconciliação de estado — 25-12-2026
+
+- A migration de upload Customer `20261224100000_m3_customer_evidence_upload` está aplicada no Supabase remoto; não está apenas na branch.
+- A migration de rate limiting QR também está aplicada no remoto. A função limitada é executável apenas por `service_role`; a API pública deve chamar a camada de servidor, nunca conceder execução SQL directa a `anon`.
+- O contrato SQL M3 completo foi executado novamente sem excepções após correcção dos grants.
+- O estado de builds instaláveis, publicação em lojas e testes físicos não se confunde com exports Android de CI; estes itens continuam fora da aceitação funcional M3/M7 conforme definido.
