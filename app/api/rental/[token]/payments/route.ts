@@ -32,8 +32,6 @@ export async function POST(request:Request,{params}:{params:Promise<{token:strin
   if(ctxError||!ctx)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
   const charge=(ctx as {charges?:{id:string;currency_code:string;status:string}[]}).charges?.find(x=>x.id===chargeId);
   if(!charge||["paid","cancelled","expired"].includes(charge.status))return NextResponse.json({error:"Cobrança indisponível para pagamento."},{status:404,headers});
-  const path=await s.rpc("get_rental_customer_payments",{p_token:token});
-  if(path.error)return NextResponse.json({error:"Não foi possível validar a cobrança."},{status:404,headers});
   const {data:linkData,error:linkError}=await s.rpc("get_rental_customer_portal",{p_token:token});
   if(linkError||!linkData)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
   const businessId=(linkData as {business_id?:string}).business_id;
