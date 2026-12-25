@@ -179,3 +179,29 @@
 .payment-balance-grid b{font-size:11px;color:var(--navy);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .payment-customer-charge .payment-balance-grid>div:last-child{border-color:#d8c5a4;background:#fbf8f2}
 @media(min-width:600px){.payment-balance-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* Cross-milestone product UX: M1 onboarding, M3 contract/customer and shared business surfaces */
+.inspection-checklist{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fafbfb}
+.inspection-checklist> b{display:block;margin-bottom:9px;font:700 11px Manrope,sans-serif;color:var(--navy)}
+.inspection-checklist ul{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.inspection-checklist li{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-top:7px;border-top:1px solid var(--line);font-size:10px}
+.inspection-checklist li span{color:#71808b}
+.inspection-checklist li b{color:#344b5c;text-align:right;overflow-wrap:anywhere}
+.inspection-meta{font-size:10px;color:#82909b}
+.rental-contract-document{white-space:pre-wrap;overflow-wrap:anywhere;font:400 12px/1.8 'DM Sans',sans-serif;color:#405466;padding:16px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.customer-inspection-evidence{margin:14px 0}
+.customer-inspection-evidence h4{font:700 12px Manrope,sans-serif;color:var(--navy)}
+.customer-inspection-evidence .template-publish-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.customer-inspection-evidence img{max-width:100%;height:auto}
+.workspace-home{width:min(100%,1440px);margin:0 auto;padding:28px clamp(14px,3vw,36px) 48px}
+.workspace-intro{margin-bottom:22px}
+.workspace-intro h1{font:800 clamp(22px,3vw,30px) Manrope,sans-serif;letter-spacing:-.7px;color:var(--navy);margin:7px 0}
+.workspace-intro p{max-width:760px;font-size:12px;line-height:1.7;color:#7f8d98}
+.workspace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.workspace-card{min-width:0}
+.workspace-card h2{font:700 15px Manrope,sans-serif;color:var(--navy)}
+.workspace-card p{line-height:1.65}
+.table-wrap{max-width:100%;overflow-x:auto}
+.table-wrap table{min-width:640px}
+@media(max-width:760px){.workspace-home{padding:18px 12px 32px}.workspace-grid{grid-template-columns:minmax(0,1fr)}.workspace-intro{margin-bottom:16px}.workspace-card{padding:15px}.inspection-checklist li{gap:8px}.rental-contract-document{padding:12px;font-size:11px}}
