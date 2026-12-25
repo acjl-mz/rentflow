@@ -87,6 +87,8 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
       return route.fulfill({ json: { charges: chargeExists ? [customerCharge()] : [] } });
     if (route.request().method() === "POST") {
       const form = await route.request().postDataBuffer();
+      expect(form).not.toBeNull();
+      if (!form) throw new Error("Customer proof multipart payload is missing.");
       expect(form.toString("utf8")).toContain("charge_id");
       expect(form.toString("utf8")).toContain(chargeId);
       customerSubmissionCount += 1;
