@@ -230,3 +230,10 @@ test("customer payment access token returns business context without exposing in
   assert.ok(!fn.includes("'business_id'"), "tenant UUID must not be exposed to the customer link");
   assert.ok(!fn.includes("'contract_id'"), "contract UUID must not be exposed to the customer link");
 });
+
+
+test("native Business finance maps charge contract UUIDs to human contract numbers", () => {
+  const mobile = read("../apps/mobile/app/business-finance.tsx");
+  assert.ok(mobile.includes("contracts.find(contract=>contract.id===charge.contract_id)?.contract_number"), "native finance must resolve a human contract number");
+  assert.ok(!mobile.includes("charge.contract_id.slice"), "native finance must not truncate and display a contract UUID");
+});
