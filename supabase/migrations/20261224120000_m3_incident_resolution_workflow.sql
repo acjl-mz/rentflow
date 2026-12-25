@@ -6,7 +6,7 @@ as $$
 declare v_incident public.rental_incidents%rowtype; v_resolution text := nullif(btrim(p_resolution),'');
 begin
  if auth.uid() is null then raise exception 'Authentication required' using errcode='28000'; end if;
- if p_status not in ('open','under_review','resolved','closed')
+ if p_status is null or p_status not in ('open','under_review','resolved','closed')
   or (p_status in ('resolved','closed') and length(coalesce(v_resolution,''))<5)
   or length(coalesce(p_resolution,''))>5000 then raise exception 'Invalid incident status or resolution' using errcode='22023'; end if;
  select * into v_incident from public.rental_incidents where id=p_incident_id for update;
