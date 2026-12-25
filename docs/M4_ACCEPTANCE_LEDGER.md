@@ -138,3 +138,5 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [x] Security minimisation: customer payment token response no longer exposes internal business_id or contract_id; customer receives the human contract number and charge data only.
 - [x] Native Business App finance list uses human contract number rather than truncated contract UUID.
 - [ ] CI, mobile typecheck and SQL contract validation pending.
+
+- [x] Native finance resolves each charge's contract ID against the tenant's contract list and displays the human contract number; no UUID fragments are exposed.
