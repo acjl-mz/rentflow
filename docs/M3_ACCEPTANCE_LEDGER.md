@@ -3,7 +3,8 @@
 **Data de reconciliação:** 25-12-2026  
 **Branch:** feat/m3-business-app-core-api  
 **PR:** #5 — Draft, aberta, sem merge  
-**HEAD validado por CI:** b33fcc7bb0d943365b08758e55e36cf4cbcb67d0
+**Último commit com CI integralmente aprovado:** b33fcc7bb0d943365b08758e55e36cf4cbcb67d0  
+**HEAD actual da branch:** 39d15b6e1a5e238d729514cf114dea0674e9313a — workflows de revalidação em execução (M2, M3 e Engineering).
 
 ## Percentual do milestone
 
