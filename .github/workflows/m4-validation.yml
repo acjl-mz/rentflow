@@ -69,8 +69,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install Chromium for isolated Playwright E2E
         run: npx playwright install --with-deps chromium
-      - name: Run M4 end-to-end finance journey
-        run: npm run test:e2e -- e2e/m4-payments.spec.ts
+      - name: Run M4 finance and workspace navigation E2E
+        run: npm run test:e2e -- e2e/m4-payments.spec.ts e2e/workspace-navigation.spec.ts
         env:
           CI: "true"
           RENTFLOW_E2E: "1"
