@@ -4,7 +4,7 @@ const chargeId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const paymentId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const contractId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const proofId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
-const token = "rentflow-m4-e2e-token-00000000000000000000000000000000000000000000";
+const token = "rentflow-m4-e2e-token-000000000000000000000000000000000000000000";
 
 test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, confirm and distribute", async ({ page }) => {
   let chargeExists = false;
