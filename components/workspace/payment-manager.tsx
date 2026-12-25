@@ -62,23 +62,25 @@ export function PaymentManager({ currency }: { currency: string }) {
       const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Operação não concluída.");
-      setNotice("Operação registada com sucesso.");
       await load();
+      setNotice("Operação registada com sucesso.");
+      return true;
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Falha na operação.");
+      return false;
     } finally { setBusy(false); }
   }
 
   async function createCharge(event: React.FormEvent) {
     event.preventDefault();
-    await action("/api/core/charges", { contract_id: contractId, charge_type: type, description, amount: Number(amount), due_at: due ? new Date(due).toISOString() : null });
-    setDescription(""); setAmount(""); setDue("");
+    const saved = await action("/api/core/charges", { contract_id: contractId, charge_type: type, description, amount: Number(amount), due_at: due ? new Date(due).toISOString() : null });
+    if (saved) { setDescription(""); setAmount(""); setDue(""); }
   }
 
   async function createRule(event: React.FormEvent) {
     event.preventDefault();
-    await action("/api/core/distribution-rules", { lessor_share_bps: Math.round(Number(lessor) * 100), platform_share_bps: Math.round(Number(platform) * 100), valid_from: new Date(validFrom).toISOString(), valid_until: null });
-    setLessor(""); setPlatform("");
+    const saved = await action("/api/core/distribution-rules", { lessor_share_bps: Math.round(Number(lessor) * 100), platform_share_bps: Math.round(Number(platform) * 100), valid_from: new Date(validFrom).toISOString(), valid_until: null });
+    if (saved) { setLessor(""); setPlatform(""); }
   }
 
   return <section className="payment-workspace" aria-busy={loading || busy}>
@@ -107,7 +109,7 @@ export function PaymentManager({ currency }: { currency: string }) {
         <label>Parcela do locador (%)<input type="number" min="0" max="100" step="0.01" required value={lessor} onChange={(event) => setLessor(event.target.value)} /></label>
         <label>Parcela da plataforma (%)<input type="number" min="0" max="100" step="0.01" required value={platform} onChange={(event) => setPlatform(event.target.value)} /></label>
         <label>Válida desde<input type="datetime-local" required value={validFrom} onChange={(event) => setValidFrom(event.target.value)} /></label>
-        <button className="auth-submit" disabled={busy || !lessor || !platform || Math.round(Number(lessor) * 100) + Math.round(Number(platform) * 100) !== 10000}>Guardar regra</button>
+        <button className="auth-submit" disabled={busy || loading || !lessor || !platform || Math.round(Number(lessor) * 100) + Math.round(Number(platform) * 100) !== 10000}>{busy ? "A guardar…" : "Guardar regra"}</button>
       </form>
       <div className="payment-rule-list">{rules.length === 0 ? <p>Ainda não existem regras configuradas.</p> : rules.map((rule) => <p key={rule.id}><b>{rule.currency_code}</b> · Locador {rule.lessor_share_bps / 100}% · Plataforma {rule.platform_share_bps / 100}% · desde {date(rule.valid_from)}{rule.valid_until ? " · até " + date(rule.valid_until) : " · vigente"}</p>)}</div>
     </article>
