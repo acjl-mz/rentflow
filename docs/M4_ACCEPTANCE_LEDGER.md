@@ -157,3 +157,14 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [ ] CI, native TypeScript and Android export on consolidated commit pending.
 - [ ] Visual device validation, authenticated customer-link upload, and manual finance review E2E pending.
 - [ ] Local Supabase migration/SQL contract validation pending; no remote migration applied.
+
+
+## Cross-milestone audit — M5/M6 requirements and M7 governance UI (2026-12-25)
+
+- [x] Rechecked the consolidated branch tree and current milestone documentation for M5/M6 acceptance specifications; no authoritative M5 or M6 requirements/acceptance document is present in the inspected source tree.
+- [x] Inspected the current M7 admin route and Core admin identity endpoint on the M7 base branch.
+- [x] Confirmed the admin route validates the server-side `is_global_admin` RPC and redirects non-admin users; global identity is not derived from editable user metadata.
+- [x] Confirmed the visible admin page is still an identity/status shell and governance placeholder; it does not yet provide business/user management, support actions, or audit exploration.
+- [ ] Do not design or implement M5/M6 business journeys from assumptions; recover the approved milestone definitions/acceptance criteria before changing those surfaces.
+- [ ] M7 governance modules require explicit API/RPC contracts, scoped permissions, audit events and tests before actionable controls are added.
+- [ ] M7 real Auth, cross-tenant isolation and database/RLS validation remain pending as recorded in `docs/M7_E2E_PLATFORM.md` on the M7 base.
