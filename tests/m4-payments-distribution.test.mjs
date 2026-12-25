@@ -191,3 +191,11 @@ test("finance forms preserve entered values after server-side rejection", () => 
   assert.ok(manager.includes("if (saved) { setDescription"), "failed charge creation must preserve the form");
   assert.ok(manager.includes("if (saved) { setLessor"), "failed rule creation must preserve the form");
 });
+
+
+test("distribution rule UI supports bounded effective periods and uses local datetime input", () => {
+  assert.ok(manager.includes("localDateTimeInput"), "datetime-local must be initialized in local time");
+  assert.ok(manager.includes("Válida até (opcional)"), "commercial rules must allow a defined end date");
+  assert.ok(manager.includes("valid_until: validUntil ? new Date(validUntil).toISOString() : null"), "rule expiry must be sent to the API");
+  assert.ok(manager.includes("new Date(validUntil) <= new Date(validFrom)"), "invalid effective periods must be blocked in the UI");
+});
