@@ -55,8 +55,8 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
       if (!businessResponse.ok) throw new Error(businessPayload.error || "Não foi possível consultar os negócios.");
       if (!activeResponse.ok) throw new Error(activePayload.error || "Não foi possível consultar o workspace activo.");
 
-      const rows = Array.isArray(businessPayload.businesses)
-        ? businessPayload.businesses.filter((business: unknown): business is Business => {
+      const rows: Business[] = Array.isArray(businessPayload.businesses)
+        ? (businessPayload.businesses as unknown[]).filter((business: unknown): business is Business => {
             if (!business || typeof business !== "object") return false;
             const item = business as Partial<Business>;
             return typeof item.id === "string" && typeof item.name === "string" &&
