@@ -59,3 +59,22 @@ test("beneficiary verification and role boundaries are server enforced",()=>{
  assert.ok(contract.includes("has_function_privilege"));
  assert.ok(contract.includes("Append-only ledger trigger missing"));
 });
+
+
+test("M5 accounting workspace exposes responsive ledger and role-scoped actions",()=>{
+ const ui=read("../components/workspace/accounting-manager.tsx");
+ const navigation=read("../lib/core/workspace-navigation.ts");
+ const page=read("../app/app/accounting/page.tsx");
+ assert.ok(ui.includes('role="tablist"'));
+ assert.ok(ui.includes('id:"overview"'));
+ assert.ok(ui.includes('id:"settlements"'));
+ assert.ok(ui.includes('id:"ledger"'));
+ assert.ok(ui.includes("canVerifyBeneficiaries&&"));
+ assert.ok(ui.includes("canManageSettlement&&"));
+ assert.ok(ui.includes("started_at"),"settlement attempt timestamps must match SQL schema");
+ assert.ok(ui.includes("accounting-table-wrap"));
+ assert.ok(navigation.includes('{ href: "/app/accounting", label: "Contabilidade" }'));
+ assert.ok(navigation.includes("permissions?.canManagePayments"));
+ assert.ok(page.includes('["owner","admin"].includes(business.role)'));
+ assert.ok(page.includes('["owner","admin","finance"].includes(business.role)'));
+});
