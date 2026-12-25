@@ -11,23 +11,30 @@ export async function GET(request: Request) {
   if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
   const { supabase, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
+  if (!getBusinessPermissions(business.role).canManagePayments) return NextResponse.json({ error: "Sem permissão para consultar dados financeiros." }, { status: 403 });
   const { data: charges, error } = await supabase.from("rental_charges").select("*")
     .eq("business_id", business.id).order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Não foi possível consultar cobranças." }, { status: 500 });
   const ids = (charges ?? []).map((item) => item.id);
-  const [payments, distributions, rules] = await Promise.all([
+  const [payments, distributions, rules, proofs] = await Promise.all([
     ids.length ? supabase.from("rental_payment_transactions").select("*").eq("business_id", business.id).in("charge_id", ids).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
     ids.length ? supabase.from("rental_payment_distributions").select("*").eq("business_id", business.id).in("charge_id", ids) : Promise.resolve({ data: [], error: null }),
     supabase.from("rental_distribution_rules").select("*").eq("business_id", business.id).order("valid_from", { ascending: false }),
+    ids.length ? supabase.from("rental_payment_proofs").select("id,payment_transaction_id,media_type,file_size_bytes,uploaded_at,storage_path").eq("business_id", business.id).in("payment_transaction_id", (payments.data ?? []).map((payment) => payment.id)) : Promise.resolve({ data: [], error: null }),
   ]);
-  if (payments.error || distributions.error || rules.error) return NextResponse.json({ error: "Não foi possível carregar o detalhe financeiro." }, { status: 500 });
+  if (payments.error || distributions.error || rules.error || proofs.error) return NextResponse.json({ error: "Não foi possível carregar o detalhe financeiro." }, { status: 500 });
   const paymentRows = payments.data ?? [];
+  const proofRows = await Promise.all((proofs.data ?? []).map(async (proof) => {
+    const { data } = await supabase.storage.from("rentflow-payment-proofs").createSignedUrl(proof.storage_path, 300);
+    return { ...proof, signed_url: data?.signedUrl ?? null };
+  }));
   return NextResponse.json({
     charges: (charges ?? []).map((charge) => ({
       ...charge,
       payments: paymentRows.filter((payment) => payment.charge_id === charge.id).map((payment) => ({
         ...payment,
         distributions: (distributions.data ?? []).filter((line) => line.payment_transaction_id === payment.id),
+        proofs: proofRows.filter((proof) => proof.payment_transaction_id === payment.id).map(({ storage_path: _path, ...proof }) => proof),
       })),
     })),
     rules: rules.data ?? [],
@@ -39,7 +46,7 @@ export async function POST(request: NextRequest) {
   if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
   const { supabase, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
-  if (!roles.includes(business.role) || !getBusinessPermissions(business.role).canManageContracts)
+  if (!roles.includes(business.role) || !getBusinessPermissions(business.role).canManagePayments)
     return NextResponse.json({ error: "Sem permissão para criar cobranças." }, { status: 403 });
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
