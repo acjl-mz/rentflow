@@ -16,15 +16,19 @@ export async function GET(request: Request) {
     .eq("business_id", business.id).order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Não foi possível consultar cobranças." }, { status: 500 });
   const ids = (charges ?? []).map((item) => item.id);
-  const [payments, distributions, rules, proofs] = await Promise.all([
+  const [payments, distributions, rules] = await Promise.all([
     ids.length ? supabase.from("rental_payment_transactions").select("*").eq("business_id", business.id).in("charge_id", ids).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
     ids.length ? supabase.from("rental_payment_distributions").select("*").eq("business_id", business.id).in("charge_id", ids) : Promise.resolve({ data: [], error: null }),
     supabase.from("rental_distribution_rules").select("*").eq("business_id", business.id).order("valid_from", { ascending: false }),
-    ids.length ? supabase.from("rental_payment_proofs").select("id,payment_transaction_id,media_type,file_size_bytes,uploaded_at,storage_path").eq("business_id", business.id).in("payment_transaction_id", (payments.data ?? []).map((payment) => payment.id)) : Promise.resolve({ data: [], error: null }),
   ]);
-  if (payments.error || distributions.error || rules.error || proofs.error) return NextResponse.json({ error: "Não foi possível carregar o detalhe financeiro." }, { status: 500 });
+  if (payments.error || distributions.error || rules.error) return NextResponse.json({ error: "Não foi possível carregar o detalhe financeiro." }, { status: 500 });
   const paymentRows = payments.data ?? [];
-  const proofRows = await Promise.all((proofs.data ?? []).map(async (proof) => {
+  const paymentIds = paymentRows.map((payment) => payment.id);
+  const { data: proofData, error: proofError } = paymentIds.length
+    ? await supabase.from("rental_payment_proofs").select("id,payment_transaction_id,media_type,file_size_bytes,uploaded_at,storage_path").eq("business_id", business.id).in("payment_transaction_id", paymentIds)
+    : { data: [], error: null };
+  if (proofError) return NextResponse.json({ error: "Não foi possível consultar comprovativos." }, { status: 500 });
+  const proofRows = await Promise.all((proofData ?? []).map(async (proof) => {
     const { data } = await supabase.storage.from("rentflow-payment-proofs").createSignedUrl(proof.storage_path, 300);
     return { ...proof, signed_url: data?.signedUrl ?? null };
   }));
