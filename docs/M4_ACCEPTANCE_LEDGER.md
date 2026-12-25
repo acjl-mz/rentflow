@@ -94,3 +94,5 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 
 - [x] Added database-contract assertions for pending reservation and outstanding balance projection.
 - [x] Added responsive balance summary cards to both finance and customer experiences.
+
+- [x] Business finance API now returns per-charge confirmed, pending and outstanding amounts; the workspace shows consolidated portfolio totals.
