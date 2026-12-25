@@ -66,3 +66,14 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [x] Added regression assertion tying the SQL RPC role guard to the shared permission contract.
 - [ ] CI on latest consolidated commit: pending.
 - [ ] Live role-session tests and cross-tenant negative tests: pending for isolated/local DB and M7 integration.
+
+## E2E interface alignment — finance workspace and customer portal (2026-12-25)
+
+- [x] Reworked finance workspace to use the platform's typography, cards, labels, status badges, form grid, spacing, and responsive breakpoints.
+- [x] Reworked customer payment portal with consistent charge/payment status labels, localized MZN formatting, pt-MZ dates, payment history, and submission feedback.
+- [x] Added shared responsive finance styles for desktop and mobile; focus-visible and disabled states included.
+- [x] Replaced raw contract UUID in the finance list with the human contract number using the contracts API response.
+- [x] Kept the existing API and permission boundaries; no direct client-side financial writes.
+- [ ] Visual browser validation at desktop/tablet/mobile breakpoints: pending.
+- [ ] CI and TypeScript/build on consolidated UI commit: pending.
+- [ ] Authenticated tenant and finance-role E2E: pending.
