@@ -131,3 +131,6 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 
 - [x] M4 finance/customer interfaces now use safe human-readable fallbacks for unknown payment/charge statuses and payment methods; customer empty state explains when charges become available.
 - [ ] CI and responsive visual checks pending.
+
+- [x] M4 Business App (native mobile): added role-gated finance workspace using the same tenant-scoped Core APIs as Web; supports charge creation, distribution-rule configuration, signed proof access, manual confirmation/rejection and distribution calculation.
+- [ ] Mobile package TypeScript/build and device layout validation pending.
