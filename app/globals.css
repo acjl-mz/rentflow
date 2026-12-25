@@ -236,3 +236,11 @@
 .workspace-card td .status{display:inline-block;white-space:normal}
 .workspace-card td small{display:block;margin-top:4px;font-size:9px;color:#84919a}
 @media(max-width:560px){.vehicle-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.reservation-status-summary{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.reservation-status-summary span{display:inline-flex;gap:5px;align-items:center;padding:5px 9px;border-radius:6px;background:#f4f6f7;color:#6d7c87;font-size:10px}
+.reservation-status-summary b{font:800 12px Manrope,sans-serif;color:var(--navy)}
+.customer-search{display:block;margin:10px 0 14px;font-size:10px;color:#778691}
+.customer-search input{display:block;width:100%;margin-top:5px}
+.workspace-success{padding:9px 11px;border:1px solid #cfe5d8;border-radius:7px;background:#f3faf5;color:#27613d;font-size:11px}
+@media(max-width:760px){.reservation-status-summary{gap:6px}.reservation-status-summary span{font-size:9px;padding:5px 7px}}
