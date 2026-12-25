@@ -225,3 +225,14 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - A decisão posterior explícita de pagamento directo do locatário ao locador prevalece sobre o Modelo B anterior descrito na secção 4.1 do documento mestre: RentFlow não recebe, guarda, transfere ou inicia pagamentos. M5 mantém o registo contabilístico e reconciliação das obrigações/valores, com estados de processamento apenas simulados em sandbox e sem fundos reais.
 - Os preços, percentagens, limites e incidência de comissões continuam por definir; não criar valores ou regras comerciais por inferência. MP07 permanece removido; funcionalidades gratuitas e componentes rejeitados/adiados seguem o catálogo aprovado do documento mestre.
 - M5 e M6 continuam a 0% de implementação contabilizada nesta fotografia. A correcção documental não representa código entregue nem progresso funcional.
+
+
+## Aplicação M4 em Supabase principal e correcção do contexto privado (2026-12-25)
+
+- Migration `m4_payments_distribution` aplicada no projecto principal; versão registada: `20261225163958`.
+- Verificação posterior confirmou cinco tabelas M4 presentes, com RLS activo/forçado, bucket de comprovativos privado, política de leitura financeira e RPCs instaladas.
+- A execução do contrato SQL encontrou inicialmente um desalinhamento: o RPC privado de consulta ao cliente não mantinha `business_id`/`contract_id` para o endpoint servidor guardar o comprovativo, embora o endpoint HTTP GET removesse estes campos antes da resposta pública. O teste de CI também expôs essa regressão.
+- Correcção aplicada: migration aditiva `m4_restore_private_upload_context` (versão remota `20261225165448`) repôs os dois identificadores apenas no contexto interno do RPC. O GET público continua a remover ambos; o RPC público permanece executável apenas por `service_role`. Verificação SQL posterior: contexto privado presente, `anon` e `authenticated` sem EXECUTE, `service_role` com EXECUTE, tabelas M4 preservadas.
+- A correcção não reescreveu a migration inicial nem alterou histórico remoto anterior.
+- CI do commit `dc640cd732c61dc61ca988fce60932e8bcd6b34a`: Engineering Checks concluído com sucesso; M2, M3 e M4 ainda em execução na última consulta; Business Mobile concluído com sucesso.
+- Não declarar ainda M4 fechado: falta resultado final do CI M4 e teste funcional autenticado de duas organizações/roles. Nenhum deployment ou merge realizado.
