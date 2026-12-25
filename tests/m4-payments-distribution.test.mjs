@@ -139,3 +139,16 @@ test("finance interfaces use platform design tokens and responsive M4 layouts", 
   assert.ok(customer.includes("paymentStatus"), "customer portal must show localized payment status labels");
   assert.ok(styles.includes(".payment-workspace") && styles.includes("@media(max-width:760px)"), "M4 surfaces need shared responsive styles");
 });
+
+
+test("business model balance reserves pending proofs and exposes outstanding balance", () => {
+  assert.ok(migration.includes("'paid_amount'"), "customer charge summary must expose confirmed amount");
+  assert.ok(migration.includes("'pending_amount'"), "customer charge summary must expose pending amount");
+  assert.ok(migration.includes("'outstanding_amount'"), "customer charge summary must expose available balance");
+  assert.ok(migration.includes("status in ('confirmed','proof_submitted','under_review')"), "pending proofs must reserve charge balance");
+  assert.ok(customer.includes("max={charge.outstanding_amount}"), "tenant amount cannot exceed available balance");
+  assert.ok(customer.includes("charge.outstanding_amount > 0"), "zero balance must hide proof submission");
+  assert.ok(manager.includes("Comissão da plataforma") && manager.includes("Parcela do locador"), "distribution should use business terms");
+  assert.ok(manager.includes("não recebe, guarda nem transfere fundos"), "business model must clarify platform does not custody funds");
+  assert.ok(manager.includes("Garantias/cauções permanecem indisponíveis"), "guarantees must remain gated pending legal review");
+});
