@@ -108,3 +108,12 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [ ] Visual and authenticated role validation remains pending; no prior milestone is being re-accepted by these UI-only changes.
 
 - [x] M2 fleet UI: translated operational states, summarized available/rented/maintenance/inactive vehicles, and guided empty state.
+
+
+## E2E block — rejection feedback and corrective resubmission (2026-12-25)
+
+- [x] Customer token-scoped payment projection returns the rejection reason only when a payment is rejected.
+- [x] Customer portal displays the lessor's reason and explains that a corrected proof can be submitted against the remaining outstanding balance.
+- [x] Added regression coverage for SQL projection, typed portal payload and customer-visible correction path.
+- [ ] CI and TypeScript/build validation pending.
+- [ ] Authenticated customer-link + finance-role end-to-end execution pending.
