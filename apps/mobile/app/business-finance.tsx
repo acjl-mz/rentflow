@@ -13,6 +13,17 @@ const paymentLabels: Record<string,string> = { proof_submitted:"Comprovativo sub
 const chargeLabels: Record<string,string> = { unpaid:"Por pagar",partially_paid:"Parcialmente paga",paid:"Paga",cancelled:"Cancelada",expired:"Expirada" };
 const money = (amount:number,currency:string) => new Intl.NumberFormat("pt-MZ",{style:"currency",currency:currency||"MZN",minimumFractionDigits:2,maximumFractionDigits:2}).format(amount);
 const date = (value:string) => new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium"}).format(new Date(value));
+const formatLocalDateTime = (value:Date) => {
+  const pad=(part:number)=>String(part).padStart(2,"0");
+  return pad(value.getDate())+"/"+pad(value.getMonth()+1)+"/"+value.getFullYear()+" "+pad(value.getHours())+":"+pad(value.getMinutes());
+};
+const parseLocalDateTime = (value:string):Date|null => {
+  const match=/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/.exec(value.trim());
+  if(!match)return null;
+  const [,day,month,year,hour,minute]=match;
+  const parsed=new Date(Number(year),Number(month)-1,Number(day),Number(hour),Number(minute),0,0);
+  return parsed.getFullYear()===Number(year)&&parsed.getMonth()===Number(month)-1&&parsed.getDate()===Number(day)&&parsed.getHours()===Number(hour)&&parsed.getMinutes()===Number(minute)?parsed:null;
+};
 
 export function BusinessFinance({businessId,accessToken}:{businessId:string;accessToken:string}) {
   const [contracts,setContracts]=useState<Contract[]>([]);
@@ -24,7 +35,7 @@ export function BusinessFinance({businessId,accessToken}:{businessId:string;acce
   const [chargeType,setChargeType]=useState("rental");
   const [lessor,setLessor]=useState("");
   const [platform,setPlatform]=useState("");
-  const [validFrom,setValidFrom]=useState(new Date().toISOString());
+  const [validFrom,setValidFrom]=useState(formatLocalDateTime(new Date()));
   const [validUntil,setValidUntil]=useState("");
   const [reasons,setReasons]=useState<Record<string,string>>({});
   const [loading,setLoading]=useState(true);
@@ -60,10 +71,10 @@ export function BusinessFinance({businessId,accessToken}:{businessId:string;acce
     if(ok){setDescription("");setAmount("")}
   }
   async function createRule(){
-    const a=Number(lessor),b=Number(platform),from=Date.parse(validFrom),until=validUntil?Date.parse(validUntil):null;
-    if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<0||Math.round(a*100)+Math.round(b*100)!==10000||!Number.isFinite(from)||(until!==null&&(!Number.isFinite(until)||until<=from))){setError("A repartição deve totalizar 100% e o período deve ser válido.");return}
-    const ok=await action("/api/core/distribution-rules",{lessor_share_bps:Math.round(a*100),platform_share_bps:Math.round(b*100),valid_from:new Date(from).toISOString(),valid_until:until===null?null:new Date(until).toISOString()});
-    if(ok){setLessor("");setPlatform("");setValidUntil("");setValidFrom(new Date().toISOString())}
+    const a=Number(lessor),b=Number(platform),from=parseLocalDateTime(validFrom),until=validUntil.trim()?parseLocalDateTime(validUntil):null;
+    if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<0||Math.round(a*100)+Math.round(b*100)!==10000||!from||(validUntil.trim()&&!until)||(until!==null&&until<=from)){setError("A repartição deve totalizar 100% e as datas devem ser válidas; a data final deve ser posterior à inicial.");return}
+    const ok=await action("/api/core/distribution-rules",{lessor_share_bps:Math.round(a*100),platform_share_bps:Math.round(b*100),valid_from:from.toISOString(),valid_until:until===null?null:until.toISOString()});
+    if(ok){setLessor("");setPlatform("");setValidUntil("");setValidFrom(formatLocalDateTime(new Date()))}
   }
   async function review(paymentId:string,status:"confirmed"|"rejected"){
     const reason=(reasons[paymentId]??"").trim();
@@ -90,8 +101,8 @@ export function BusinessFinance({businessId,accessToken}:{businessId:string;acce
       <Text style={styles.section}>Regra de distribuição</Text>
       <Text style={styles.muted}>A soma da parcela do locador e da comissão da plataforma deve ser 100%. Regras sobrepostas são recusadas.</Text>
       <View style={styles.row}><TextInput placeholder="Locador (%)" keyboardType="decimal-pad" value={lessor} onChangeText={v=>setLessor(v.replace(",","."))} style={[styles.input,{flex:1}]}/><TextInput placeholder="Plataforma (%)" keyboardType="decimal-pad" value={platform} onChangeText={v=>setPlatform(v.replace(",","."))} style={[styles.input,{flex:1}]}/></View>
-      <TextInput placeholder="Válida desde (ISO 8601 com fuso)" value={validFrom} onChangeText={setValidFrom} style={styles.input} autoCapitalize="none"/>
-      <TextInput placeholder="Válida até (opcional, ISO 8601)" value={validUntil} onChangeText={setValidUntil} style={styles.input} autoCapitalize="none"/>
+      <TextInput placeholder="Válida desde (DD/MM/AAAA HH:mm)" value={validFrom} onChangeText={setValidFrom} style={styles.input} keyboardType="numbers-and-punctuation"/>
+      <TextInput placeholder="Válida até (opcional, DD/MM/AAAA HH:mm)" value={validUntil} onChangeText={setValidUntil} style={styles.input} keyboardType="numbers-and-punctuation"/>
       <Pressable disabled={busy||Math.round(Number(lessor)*100)+Math.round(Number(platform)*100)!==10000} onPress={()=>void createRule()} style={[styles.button,(busy||Math.round(Number(lessor)*100)+Math.round(Number(platform)*100)!==10000)&&styles.disabled]}><Text style={styles.buttonText}>Guardar regra comercial</Text></Pressable>
       {rules.map(r=><Text key={r.id} style={styles.muted}>{r.lessor_share_bps/100}% locador · {r.platform_share_bps/100}% plataforma · desde {date(r.valid_from)}{r.valid_until?" · até "+date(r.valid_until):" · vigente"}</Text>)}
 
