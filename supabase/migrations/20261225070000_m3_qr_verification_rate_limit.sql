@@ -48,5 +48,5 @@ begin
 end;
 $$;
 revoke all on function public.verify_rental_contract_certificate_rate_limited(text,text) from public, authenticated;
-grant execute on function public.verify_rental_contract_certificate_rate_limited(text,text) to anon;
+grant execute on function public.verify_rental_contract_certificate_rate_limited(text,text) to service_role;
 revoke all on function public.verify_rental_contract_certificate(text) from public, anon, authenticated;

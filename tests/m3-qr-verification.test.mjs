@@ -58,6 +58,8 @@ test("Public QR endpoint applies distributed IP and token limits before verifica
   assert.ok(rateLimitMigration.includes("interval '1 minute'"));
   assert.ok(rateLimitMigration.includes("revoke all on private.rental_qr_verification_rate_limits"));
   assert.ok(!rateLimitMigration.includes("grant usage on schema private to anon"));
+  assert.ok(rateLimitMigration.includes("to service_role"));
+  assert.ok(!rateLimitMigration.includes("to anon"));
 });
 test("Public QR endpoint applies distributed IP and token limits before verification", () => {
   assert.ok(verifyRoute.includes("createHmac"));

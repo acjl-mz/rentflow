@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createPrivateClient } from "@/lib/supabase/private";
 export const dynamic="force-dynamic";
 export async function GET(_request:Request,{params}:{params:Promise<{token:string}>}){
  const {token}=await params;
