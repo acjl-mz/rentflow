@@ -1,4 +1,4 @@
-import { getBusinessPermissions } from "./business-permissions.ts";
+import { getBusinessPermissions } from "./business-permissions";
 
 export type WorkspaceNavigationItem = { href: string; label: string };
 
