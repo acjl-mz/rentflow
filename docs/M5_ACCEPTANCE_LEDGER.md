@@ -1,39 +1,39 @@
 # RentFlow M5 — Acceptance ledger
 
 **Estado:** implementação em validação; não aprovada para merge.
-**Branch de integração:** `feat/m5-accounting-ledger-integrated`
-**PR:** #16 (Draft; base `feat/m7-super-admin-and-business-web`). PR legado #15 não foi integrado.
-**Último commit de código/testes:** `d8b976f7e06be9a32685b86ae32115f78b568fe8`.
+**Branch:** `feat/m5-accounting-ledger-integrated`
+**PR:** #16 (Draft; base M7).
+**Último commit com correcção de sintaxe E2E:** `d2a77059f4801f9fbe16b1eebc0f8d25362f2c4b`.
 
-## Entregue nesta branch
-- Ledger append-only, lançamentos débito/crédito, beneficiários, liquidações, tentativas sandbox, reconciliação e reversões compensatórias.
-- APIs de negócio com autorização por papel e contexto de negócio.
-- Workspace Web em `/app/accounting`, agora com visão geral, indicadores, acções pendentes, beneficiários, actividade recente, separadores de liquidações e livro contabilístico, pesquisa e estados.
-- Layout responsivo desktop/mobile para a página contabilística, com paleta RentFlow navy/champagne e componentes consistentes com a M7.
-- Navegação M7 preservada; Contabilidade aparece apenas para papéis com `canManagePayments`.
-- Acções de verificação owner/admin; simulações/reconciliações/reversões owner/admin/finance, conforme as permissões da API.
-- Teste estático de UI/navegação/limites de papel adicionado à suite M5.
-- Corrigido o campo temporal das tentativas para `started_at`, conforme o esquema SQL (`attempts` não tem `created_at`).
+## Implementação entregue
+- Ledger append-only com lançamentos débito/crédito e histórico de compensações.
+- Beneficiários com verificação owner/admin.
+- Liquidações e tentativas exclusivamente sandbox, reconciliação e reversões.
+- APIs com verificação de contexto empresarial e autorização por papel.
+- Workspace Web /app/accounting redesenhado, indicadores, recebimentos por lançar, beneficiários, actividade recente, tabs de liquidações e ledger, pesquisa e estados localizados.
+- CSS responsivo desktop/mobile, identidade navy/champagne.
+- Navegação M7 preservada; item Contabilidade condicionado por canManagePayments.
+- Fixture E2E protegida por NODE_ENV=development e RENTFLOW_E2E=1.
 
-## Evidência CI
-- M5 run `51856136287`: sucesso no commit anterior à reformulação visual; testes M5, suite geral (113 testes), TypeScript, ESLint e build concluídos.
-- PR checks no mesmo commit: M4 `51856140894`, M3 `51856140881`, M2 `51856140886`, Engineering Checks `51856140855`: todos concluídos com sucesso.
-- A interface visual, o alinhamento `started_at` e o teste estático adicional foram submetidos depois desse commit. **Ainda não existe resultado CI final para o head actual**.
+## Evidência de testes
+- Commit anterior: 114 testes gerais, testes M5, TypeScript e ESLint passaram.
+- Build de produção passou em Engineering Checks no commit `137f1d32`.
+- E2E M5 executou no commit `137f1d32`, mas falhou por selector: tabs eram role=tab, o teste procurava button. Corrigido no commit `3a7c438`.
+- A execução seguinte detectou literal `\n` inválido em TypeScript; corrigido no commit `d2a77059`.
+- Nova execução no head actual está pendente.
+- M2 e Engineering Checks passaram no commit `137f1d32`; M3/M4 também tinham os testes de domínio e E2E em sucesso, com os builds a completar.
+- Não declarar CI verde no head actual até obter resultado final.
 
-## Pendências obrigatórias
-- Executar novamente M5, M4, M3, M2, Engineering Checks, TypeScript, ESLint e build no head final.
-- Executar migration e contrato M5 num Postgres/Supabase local isolado. Não usar `supabase link`, paid branches ou ambiente remoto.
-- Rever grants/RLS e todas as funções SECURITY DEFINER em execução SQL, não apenas por inspecção textual.
-- Adicionar/validar testes API e E2E de permissões, fluxos ledger, tentativas, reconciliação e reversões.
-- Confirmar navegação autenticada por perfil e renderização desktop/mobile em browser real.
-- Auth multi-tenant real e aceitação global continuam no escopo M7.
+## Pendências
+- CI M5/M4/M3/M2/Engineering Checks no head actual.
+- E2E M5 desktop/mobile verde e artefactos visuais inspeccionados.
+- Execução da migration e contrato M5 num Postgres local isolado; nenhum Supabase branch pago, reset, remote link ou migration remota.
+- Testes SQL efectivos de grants/RLS, isolamento tenant, ledger idempotente e operações sandbox.
+- Cobertura API de papéis e reversões parciais/integrais.
+- Revisão visual humana após o utilizador ter acesso a versão autorizada para revisão.
 
-## Riscos e limites
-- Beneficiário `platform` é uma obrigação contabilística por negócio; confirmar no teste SQL que não cria carteira nem custódia de fundos.
-- Todas as liquidações são `sandbox`; sem M-Pesa B2C, transferências, wallet, custódia ou movimentação real.
-- Nenhuma migration foi aplicada ao Supabase remoto.
+## Limites
+- Sem wallet, custódia, pagamentos reais ou transferência de fundos.
+- Beneficiário platform é obrigação contabilística, não carteira.
 - Sem merge, deploy, preview ou promoção para produção.
-
-## Integração
-- A branch integrada foi recriada sobre a M7 actual; comparação anterior indicava zero commits atrás.
-- O PR #16 permanece Draft e não deve ser integrado até CI final, contrato SQL e E2E aprovados.
+- Auth multi-tenant real e aceitação final global permanecem no âmbito M7.
