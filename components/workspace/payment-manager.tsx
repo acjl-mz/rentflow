@@ -6,7 +6,7 @@ type Contract = { id: string; contract_number: string; status: string };
 type Proof = { id: string; media_type: string; file_size_bytes: number; uploaded_at: string; signed_url: string | null };
 type Distribution = { beneficiary_type: string; amount: number; currency_code: string };
 type Payment = { id: string; status: string; amount: number; currency_code: string; method: string; provider_reference: string | null; created_at: string; proofs: Proof[]; distributions: Distribution[] };
-type Charge = { id: string; contract_id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; payments: Payment[] };
+type Charge = { id: string; contract_id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; paid_amount: number; pending_amount: number; outstanding_amount: number; payments: Payment[] };
 type Rule = { id: string; lessor_share_bps: number; platform_share_bps: number; valid_from: string; valid_until: string | null; currency_code: string };
 
 const statusLabels: Record<string, string> = {
@@ -14,7 +14,7 @@ const statusLabels: Record<string, string> = {
   proof_submitted: "Comprovativo submetido", under_review: "Em verificação",
   confirmed: "Confirmado", rejected: "Rejeitado", cancelled: "Cancelada", expired: "Expirada",
 };
-const chargeTypes: Record<string, string> = { rental: "Aluguer", extension: "Extensão", additional: "Encargo adicional", guarantee: "Garantia / caução" };
+const chargeTypes: Record<string, string> = { rental: "Aluguer", extension: "Extensão", additional: "Encargo adicional" };
 const money = (value: number, code: string) => new Intl.NumberFormat("pt-MZ", { style: "currency", currency: code || "MZN", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 const date = (value: string) => new Intl.DateTimeFormat("pt-MZ", { dateStyle: "medium" }).format(new Date(value));
 const statusClass = (value: string) => ["paid", "confirmed"].includes(value) ? "confirmed" : ["proof_submitted", "under_review"].includes(value) ? "review" : ["rejected", "cancelled", "expired", "unpaid", "partially_paid"].includes(value) ? "pending" : "";
@@ -102,7 +102,7 @@ export function PaymentManager({ currency }: { currency: string }) {
     <article className="workspace-card">
       <span className="workspace-card-kicker">DISTRIBUIÇÃO FINANCEIRA</span>
       <h2>Regra de distribuição</h2>
-      <p>Defina a repartição aprovada entre locador e plataforma. A soma tem de corresponder a 100%.</p>
+      <p>Configure a comissão da plataforma e a parcela do locador segundo o acordo comercial. O RentFlow apenas calcula e regista a repartição: não recebe, guarda nem transfere fundos.</p>
       <form className="template-publish-grid" onSubmit={createRule}>
         <label>Parcela do locador (%)<input type="number" min="0" max="100" step="0.01" required value={lessor} onChange={(event) => setLessor(event.target.value)} /></label>
         <label>Parcela da plataforma (%)<input type="number" min="0" max="100" step="0.01" required value={platform} onChange={(event) => setPlatform(event.target.value)} /></label>
@@ -117,14 +117,15 @@ export function PaymentManager({ currency }: { currency: string }) {
       <h2>Cobranças e recebimentos</h2>
       {loading ? <p role="status">A carregar movimentos financeiros…</p> : charges.length === 0 ? <p>Ainda não existem cobranças.</p> : charges.map((charge) => <div className="payment-charge" key={charge.id}>
         <div className="payment-charge-heading"><b>{charge.description}</b><span className={"status " + statusClass(charge.status)}>{statusLabels[charge.status] ?? "Estado: " + charge.status}</span></div>
-        <p>{chargeTypes[charge.charge_type] ?? "Cobrança"} · Contrato {contractNumbers.get(charge.contract_id) ?? "—"} · {money(charge.amount, charge.currency_code)}</p>
+        <p>{chargeTypes[charge.charge_type] ?? "Cobrança"} · Contrato {contractNumbers.get(charge.contract_id) ?? "—"}</p>
+        <div className="payment-balance-grid"><div><small>Cobrado</small><b>{money(charge.amount, charge.currency_code)}</b></div><div><small>Confirmado</small><b>{money(charge.paid_amount, charge.currency_code)}</b></div><div><small>Em validação</small><b>{money(charge.pending_amount, charge.currency_code)}</b></div><div><small>Em aberto</small><b>{money(charge.outstanding_amount, charge.currency_code)}</b></div></div>
         {charge.due_at && <small>Vencimento: {date(charge.due_at)}</small>}
         {charge.payments.length === 0 ? <small>Sem pagamentos submetidos.</small> : charge.payments.map((payment) => <div className="payment-row" key={payment.id}>
           <span><b>{payment.method === "bank_transfer" ? "Transferência bancária" : payment.method === "mpesa_c2b" ? "M-Pesa C2B" : payment.method}</b><small>{money(payment.amount, payment.currency_code)} · <span className={"status " + statusClass(payment.status)}>{statusLabels[payment.status] ?? payment.status}</span> · {payment.provider_reference ?? "Sem referência"}</small><small>Recebido em {date(payment.created_at)}</small></span>
           {payment.proofs.map((proof) => <a key={proof.id} href={proof.signed_url ?? undefined} target="_blank" rel="noreferrer" aria-disabled={!proof.signed_url}>{proof.signed_url ? "Ver comprovativo" : "Comprovativo indisponível"}</a>)}
           {(payment.status === "proof_submitted" || payment.status === "under_review") && <div className="payment-actions"><button type="button" className="secondary-button" disabled={busy} onClick={() => void action("/api/core/payments/" + payment.id, { status: "confirmed" }, "PATCH")}>Confirmar</button><input aria-label="Motivo de rejeição" placeholder="Motivo (mín. 5 caracteres)" value={rejection[payment.id] ?? ""} onChange={(event) => setRejection((value) => ({ ...value, [payment.id]: event.target.value }))} /><button type="button" className="secondary-button" disabled={busy || (rejection[payment.id] ?? "").trim().length < 5} onClick={() => void action("/api/core/payments/" + payment.id, { status: "rejected", rejection_reason: rejection[payment.id] }, "PATCH")}>Rejeitar</button></div>}
           {payment.status === "confirmed" && payment.distributions.length === 0 && <button type="button" className="secondary-button" disabled={busy || rules.length === 0} onClick={() => void action("/api/core/payments/" + payment.id + "/distribution", {})}>Calcular distribuição</button>}
-          {payment.distributions.length > 0 && <small>Distribuição registada: {payment.distributions.map((line) => line.beneficiary_type + " " + money(line.amount, line.currency_code)).join(" · ")}</small>}
+          {payment.distributions.length > 0 && <small>Distribuição registada: {payment.distributions.map((line) => (line.beneficiary_type === "platform" ? "Comissão da plataforma" : "Parcela do locador") + " " + money(line.amount, line.currency_code)).join(" · ")}</small>}
         </div>)}
       </div>)}
     </article>
@@ -132,9 +133,9 @@ export function PaymentManager({ currency }: { currency: string }) {
     <article className="workspace-card">
       <span className="workspace-card-kicker">CANAIS DE RECEBIMENTO</span>
       <h2>Meios de pagamento</h2>
-      <p><b>Transferência bancária:</b> o locatário submete o comprovativo através do link seguro do contrato; o locador valida antes da confirmação.</p>
-      <p><b>M-Pesa C2B:</b> integração prevista, ainda dependente de credenciais, contrato técnico e sandbox autorizado. Não são iniciadas transacções reais.</p>
-      <p className="contract-legal-note">A distribuição é um cálculo interno. Não movimenta fundos, não constitui carteira electrónica e não executa liquidações ao locador.</p>
+      <p><b>Pagamento directo ao locador:</b> o locatário paga ao locador pelo meio acordado entre ambos e submete o comprovativo no link seguro. O locador verifica a entrada efectiva antes de confirmar.</p>
+      <p><b>Comissão da plataforma:</b> a regra de distribuição regista a parcela comercial do RentFlow e a parcela do locador. Não representa liquidação automática nem prova de transferência.</p>
+      <p className="contract-legal-note">Não existe carteira, custódia, escrow, cobrança automática ou transferência de fundos nesta versão. Garantias/cauções permanecem indisponíveis até revisão jurídica específica.</p>
     </article>
   </section>;
 }
