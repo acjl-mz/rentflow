@@ -149,7 +149,10 @@ declare v_user uuid:=(select auth.uid());v_currency char(3);v_id uuid;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='28000';end if;
   if not private.has_business_role(p_business_id,array['owner','admin','manager','finance']) then raise exception 'Business permission denied' using errcode='42501';end if;
-  if p_charge_type not in ('rental','extension','additional','guarantee') or p_amount is null or p_amount<=0
+  if p_charge_type='guarantee' then
+    raise exception 'Guarantee and deposit collection is unavailable pending legal review' using errcode='0A000';
+  end if;
+  if p_charge_type not in ('rental','extension','additional') or p_amount is null or p_amount<=0
     or length(btrim(coalesce(p_description,''))) not between 3 and 500 then
     raise exception 'Invalid charge details' using errcode='22023';
   end if;
@@ -298,7 +301,14 @@ begin
   if not found then raise exception 'Invalid or expired access link' using errcode='42501';end if;
   select jsonb_build_object('business_id',v_link.business_id,'contract_id',v_link.contract_id,'contract_number',c.contract_number,'charges',coalesce(jsonb_agg(jsonb_build_object(
     'id',ch.id,'charge_type',ch.charge_type,'description',ch.description,'amount',ch.amount,'currency_code',ch.currency_code,
-    'due_at',ch.due_at,'status',ch.status,'payments',coalesce((select jsonb_agg(jsonb_build_object(
+    'due_at',ch.due_at,'status',ch.status,
+    'paid_amount',coalesce((select sum(pt.amount) from public.rental_payment_transactions pt
+      where pt.charge_id=ch.id and pt.business_id=ch.business_id and pt.status='confirmed'),0),
+    'pending_amount',coalesce((select sum(pt.amount) from public.rental_payment_transactions pt
+      where pt.charge_id=ch.id and pt.business_id=ch.business_id and pt.status in ('proof_submitted','under_review')),0),
+    'outstanding_amount',greatest(ch.amount-coalesce((select sum(pt.amount) from public.rental_payment_transactions pt
+      where pt.charge_id=ch.id and pt.business_id=ch.business_id and pt.status in ('confirmed','proof_submitted','under_review')),0),0),
+    'payments',coalesce((select jsonb_agg(jsonb_build_object(
       'id',pt.id,'method',pt.method,'status',pt.status,'amount',pt.amount,'currency_code',pt.currency_code,'created_at',pt.created_at,
       'provider_reference',pt.provider_reference) order by pt.created_at desc)
       from public.rental_payment_transactions pt where pt.charge_id=ch.id and pt.business_id=ch.business_id),'[]'::jsonb)
@@ -338,8 +348,9 @@ begin
     raise exception 'Invalid payment proof metadata' using errcode='22023';
   end if;
   select coalesce(sum(amount),0) into v_paid from public.rental_payment_transactions
-    where charge_id=v_charge.id and business_id=v_charge.business_id and status='confirmed';
-  if v_paid+p_amount>v_charge.amount then raise exception 'Payment exceeds outstanding charge amount' using errcode='22023';end if;
+    where charge_id=v_charge.id and business_id=v_charge.business_id
+      and status in ('confirmed','proof_submitted','under_review');
+  if v_paid+p_amount>v_charge.amount then raise exception 'Payment exceeds outstanding charge amount, including pending proofs' using errcode='22023';end if;
   v_prefix:=v_link.business_id::text||'/contracts/'||v_link.contract_id::text||'/payments/'||p_payment_id::text||'/';
   if p_storage_path is null or left(p_storage_path,length(v_prefix))<>v_prefix
     or substring(p_storage_path from length(v_prefix)+1) !~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(pdf|jpg|png)$'
