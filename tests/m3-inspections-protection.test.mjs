@@ -175,3 +175,14 @@ test("M3 protection read API returns only the selected tenant contract record",(
  assert.match(protectionApi,/maybeSingle\(\)/);
  assert.match(protectionApi,/protection:data\?\?null/);
 });
+
+const incidentStatusMigration=read("../supabase/migrations/20261224120000_m3_incident_resolution_workflow.sql");
+const incidentStatusApi=read("../app/api/core/incidents/[id]/route.ts");
+test("M3 incident status RPC rejects null/unknown states and enforces tenant authority",()=>{
+ assert.match(incidentStatusMigration,/p_status is null or p_status not in \('open','under_review','resolved','closed'\)/);
+ assert.match(incidentStatusMigration,/auth\.uid\(\) is null/);
+ assert.match(incidentStatusMigration,/private\.has_business_role\(v_incident\.business_id,array\['owner','admin','manager','operations'\]\)/);
+ assert.match(incidentStatusMigration,/revoke all on function private\.update_rental_incident_status\(uuid,text,text\) from public,anon,authenticated/);
+ assert.match(incidentStatusMigration,/grant execute on function public\.update_rental_incident_status\(uuid,text,text\) to authenticated/);
+ assert.match(incidentStatusApi,/STATUSES=\["open","under_review","resolved","closed"\]/);
+});
