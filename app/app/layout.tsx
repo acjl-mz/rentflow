@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
 import { getWorkspaceNavigationItems } from "@/lib/core/workspace-navigation";
