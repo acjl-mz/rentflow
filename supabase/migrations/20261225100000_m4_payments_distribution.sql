@@ -310,7 +310,7 @@ begin
       where pt.charge_id=ch.id and pt.business_id=ch.business_id and pt.status in ('confirmed','proof_submitted','under_review')),0),0),
     'payments',coalesce((select jsonb_agg(jsonb_build_object(
       'id',pt.id,'method',pt.method,'status',pt.status,'amount',pt.amount,'currency_code',pt.currency_code,'created_at',pt.created_at,
-      'provider_reference',pt.provider_reference) order by pt.created_at desc)
+      'provider_reference',pt.provider_reference,'rejection_reason',case when pt.status='rejected' then pt.rejection_reason else null end) order by pt.created_at desc)
       from public.rental_payment_transactions pt where pt.charge_id=ch.id and pt.business_id=ch.business_id),'[]'::jsonb)
   ) order by ch.created_at desc) filter (where ch.id is not null),'[]'::jsonb))
   into v_result
