@@ -40,3 +40,24 @@ M7 é o único milestone que executa campanhas de aceitação funcional, integra
 | Schema/RLS | migrations, grants, RPCs e isolamento | Supabase local descartável | Pendente de reconciliação |
 
 Não criar utilizadores fictícios em produção, não recolher credenciais humanas e não chamar serviços financeiros reais nos testes.
+
+
+## Fecho de transferência M4 → M7 (2026-12-25)
+
+A aceitação técnica do domínio M4 permanece concluída a 100%. Os itens abaixo foram separados para evitar que o mesmo trabalho fique simultaneamente pendente em M4 e M7.
+
+### Itens encerrados no âmbito de M4
+- [x] Jornada financeira de browser com componentes reais de cobrança e portal do cliente; submissão/rejeição/reenvio/confirmação e distribuição. APIs e Storage simulados; não representa sessão Auth real.
+- [x] Matriz de navegação por perfil (owner, manager, finance, operations, viewer e global admin), com cenários desktop e mobile, incluindo abertura/fecho do menu móvel. Evidência do workflow M4 run 51832170543, commit 5dc168fc12039c63bb81010304562b66d0d2c841.
+- [x] Testes de regressão e verificações de engenharia M4 no commit aceite, sem merge ou deploy.
+
+### Itens que deixam de bloquear M4, mas continuam abertos em M7
+- [ ] Integração do código M4 na linha M7: PR #14 continua aberto e Draft; os testes e menu descritos acima estão na branch `feat/m4-payments-distribution`, não na branch M7. Não considerar a integração concluída antes da integração autorizada e da regressão sobre a linha resultante.
+- [ ] Sessões Supabase Auth reais para cada perfil. Os testes M4/M7 existentes simulam Auth ou JWT; não provam login real.
+- [ ] Isolamento multi-tenant com duas sessões reais independentes, incluindo tentativas de leitura/escrita cruzadas em endpoints financeiros e revogação.
+- [ ] Validação em dispositivos físicos Business App e Customer App.
+- [ ] Revisão visual humana pelo responsável. Capturas Playwright comprovam renderização automatizada em viewports definidos, não aprovação visual do utilizador.
+- [ ] Reconciliação de schema/RLS no Supabase local. A plataforma M7 ainda documenta migrations históricas ausentes; não reconstruir migrations nem aplicar alterações remotas para forçar o teste.
+
+### Decisão de controlo
+Os pontos marcados como encerrados deixam de constar como pendências de M4. Os pontos em aberto são propriedade exclusiva da aceitação transversal M7 e não podem ser declarados concluídos com base em simulação. A M4 continua fechada tecnicamente a 100%; M7 não fica fechado por esta transferência. Não houve merge, deploy, preview, promoção ou migration remota nesta intervenção.
