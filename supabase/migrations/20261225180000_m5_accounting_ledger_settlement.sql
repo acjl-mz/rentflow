@@ -307,7 +307,6 @@ begin
  select * into v_settlement from public.rental_settlements where id=p_settlement_id for update;
  if not found then raise exception 'Settlement not found' using errcode='P0002'; end if;
  if not private.has_business_role(v_settlement.business_id,array['owner','admin','finance']) then raise exception 'Business permission denied' using errcode='42501'; end if;
- if v_settlement.status not in ('settled','partially_reversed') then raise exception 'Only settled sandbox entries can be reversed' using errcode='22023'; end if;
  select id into v_id from public.rental_settlement_reversals
  where business_id=v_settlement.business_id and idempotency_key=p_idempotency_key;
  if found then
@@ -317,6 +316,7 @@ begin
    end if;
    return jsonb_build_object('reversal_id',v_id,'settlement_status',v_settlement.status,'funds_moved',false,'idempotent_replay',true);
  end if;
+ if v_settlement.status not in ('settled','partially_reversed') then raise exception 'Only settled sandbox entries can be reversed' using errcode='22023'; end if;
  select coalesce(sum(amount),0) into v_reversed from public.rental_settlement_reversals where settlement_id=p_settlement_id;
  if v_reversed+p_amount>v_settlement.amount then raise exception 'Reversal exceeds unreversed settlement amount' using errcode='22023'; end if;
  insert into public.rental_settlement_reversals(business_id,settlement_id,amount,reason,idempotency_key,created_by)
