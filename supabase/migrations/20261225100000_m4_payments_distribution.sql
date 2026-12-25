@@ -116,11 +116,11 @@ alter table public.rental_distribution_rules force row level security;
 alter table public.rental_payment_distributions enable row level security;
 alter table public.rental_payment_distributions force row level security;
 
-create policy rental_charges_member_select on public.rental_charges for select to authenticated using (private.is_business_member(business_id));
-create policy rental_payment_transactions_member_select on public.rental_payment_transactions for select to authenticated using (private.is_business_member(business_id));
+create policy rental_charges_finance_select on public.rental_charges for select to authenticated using (private.has_business_role(business_id,array['owner','admin','manager','finance']));
+create policy rental_payment_transactions_finance_select on public.rental_payment_transactions for select to authenticated using (private.has_business_role(business_id,array['owner','admin','manager','finance']));
 create policy rental_payment_proofs_finance_select on public.rental_payment_proofs for select to authenticated using (private.has_business_role(business_id,array['owner','admin','manager','finance']));
-create policy rental_distribution_rules_finance_select on public.rental_distribution_rules for select to authenticated using (private.is_business_member(business_id));
-create policy rental_payment_distributions_finance_select on public.rental_payment_distributions for select to authenticated using (private.is_business_member(business_id));
+create policy rental_distribution_rules_finance_select on public.rental_distribution_rules for select to authenticated using (private.has_business_role(business_id,array['owner','admin','manager','finance']));
+create policy rental_payment_distributions_finance_select on public.rental_payment_distributions for select to authenticated using (private.has_business_role(business_id,array['owner','admin','manager','finance']));
 
 revoke all privileges on table public.rental_charges,public.rental_payment_transactions,public.rental_payment_proofs,
   public.rental_distribution_rules,public.rental_payment_distributions from public,anon,authenticated;
@@ -241,7 +241,7 @@ as $$
 declare v_user uuid:=(select auth.uid());v_payment public.rental_payment_transactions%rowtype;v_charge public.rental_charges%rowtype;v_rule public.rental_distribution_rules%rowtype;v_lessor numeric(14,2);v_platform numeric(14,2);v_existing integer;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='28000';end if;
-  select * into v_payment from public.rental_payment_transactions where id=p_payment_id;
+  select * into v_payment from public.rental_payment_transactions where id=p_payment_id for update;
   if not found then raise exception 'Payment not found' using errcode='P0002';end if;
   if not private.has_business_role(v_payment.business_id,array['owner','admin','manager','finance']) then raise exception 'Business permission denied' using errcode='42501';end if;
   if v_payment.status<>'confirmed' then raise exception 'Only confirmed receipts can be distributed' using errcode='22023';end if;
@@ -253,7 +253,8 @@ begin
   end if;
   if v_existing<>0 then raise exception 'Distribution ledger is inconsistent' using errcode='23514';end if;
   select * into v_rule from public.rental_distribution_rules r where r.business_id=v_payment.business_id
-    and r.currency_code=v_payment.currency_code and r.valid_from<=now() and (r.valid_until is null or r.valid_until>now());
+    and r.currency_code=v_payment.currency_code and r.valid_from<=now() and (r.valid_until is null or r.valid_until>now())
+    order by r.valid_from desc limit 1;
   if not found then raise exception 'No active distribution rule is configured for this business and currency' using errcode='22023';end if;
   v_lessor:=round(v_payment.amount*v_rule.lessor_share_bps/10000.0,2);
   v_platform:=v_payment.amount-v_lessor;
