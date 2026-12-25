@@ -7,6 +7,7 @@ on:
     branches:
       - feat/m5-accounting-ledger-settlement
       - feat/m4-payments-distribution
+      - feat/m7-super-admin-and-business-web
 permissions:
   contents: read
 concurrency:
