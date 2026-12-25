@@ -134,3 +134,7 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 
 - [x] M4 Business App (native mobile): added role-gated finance workspace using the same tenant-scoped Core APIs as Web; supports charge creation, distribution-rule configuration, signed proof access, manual confirmation/rejection and distribution calculation.
 - [ ] Mobile package TypeScript/build and device layout validation pending.
+
+- [x] Security minimisation: customer payment token response no longer exposes internal business_id or contract_id; customer receives the human contract number and charge data only.
+- [x] Native Business App finance list uses human contract number rather than truncated contract UUID.
+- [ ] CI, mobile typecheck and SQL contract validation pending.
