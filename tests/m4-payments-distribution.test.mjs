@@ -175,3 +175,19 @@ test("customer payment portal receives and displays the rejection reason for cor
   assert.ok(customer.includes("Motivo indicado pelo locador"));
   assert.ok(customer.includes("submeter novo comprovativo"));
 });
+
+
+test("distribution uses the commercial rule effective when the receipt was confirmed, not when an operator later calculates it", () => {
+  const start = migration.indexOf("create or replace function private.calculate_rental_payment_distribution");
+  const end = migration.indexOf("create or replace function public.calculate_rental_payment_distribution", start);
+  const fn = migration.slice(start, end);
+  assert.ok(fn.includes("r.valid_from<=v_payment.confirmed_at"), "rule must be selected by receipt confirmation time");
+  assert.ok(fn.includes("r.valid_until>v_payment.confirmed_at"), "rule end boundary must use receipt confirmation time");
+  assert.ok(!fn.includes("r.valid_from<=now()"), "delayed calculation must not retroactively change the commission");
+});
+
+test("finance forms preserve entered values after server-side rejection", () => {
+  assert.ok(manager.includes("return true;"), "finance action must report success to form handlers");
+  assert.ok(manager.includes("if (saved) { setDescription"), "failed charge creation must preserve the form");
+  assert.ok(manager.includes("if (saved) { setLessor"), "failed rule creation must preserve the form");
+});
