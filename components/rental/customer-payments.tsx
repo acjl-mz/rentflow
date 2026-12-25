@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 type Payment = { id: string; method: string; status: string; amount: number; currency_code: string; created_at: string; provider_reference: string | null };
-type Charge = { id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; payments: Payment[] };
+type Charge = { id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; paid_amount: number; pending_amount: number; outstanding_amount: number; payments: Payment[] };
 
 const paymentStatus: Record<string, string> = {
   proof_submitted: "Comprovativo submetido", under_review: "Em verificação",
@@ -63,23 +63,24 @@ export function CustomerPaymentsPortal({ token }: { token: string }) {
   return <article className="workspace-card" aria-busy={loading || busy}>
     <span className="workspace-card-kicker">PAGAMENTOS · ÁREA DO LOCATÁRIO</span>
     <h2>Cobranças e comprovativos</h2>
-    <p>Consulte os valores associados ao seu contrato e envie o comprovativo da transferência. O envio não confirma o pagamento; o locador fará a validação.</p>
+    <p>Consulte os valores associados ao seu contrato e envie o comprovativo da transferência. O pagamento é feito directamente ao locador; o RentFlow apenas regista o comprovativo e acompanha a validação. O envio não confirma o pagamento.</p>
     {error && <p className="workspace-error" role="alert">{error}</p>}
     {notice && <p className="contract-success" role="status">{notice}</p>}
     {loading ? <p role="status">A carregar cobranças…</p> : charges.length === 0 ? <p>Não existem cobranças associadas a este contrato.</p> : charges.map((charge) => <section key={charge.id} className="payment-customer-charge">
       <div className="payment-charge-heading"><b>{charge.description}</b><span className={"status " + (charge.status === "paid" ? "confirmed" : "pending")}>{chargeStatus[charge.status] ?? "Em processamento"}</span></div>
-      <p>{money(charge.amount, charge.currency_code)}</p>
+      <div className="payment-balance-grid"><div><small>Valor cobrado</small><b>{money(charge.amount, charge.currency_code)}</b></div><div><small>Confirmado</small><b>{money(charge.paid_amount, charge.currency_code)}</b></div><div><small>Em validação</small><b>{money(charge.pending_amount, charge.currency_code)}</b></div><div><small>Saldo disponível</small><b>{money(charge.outstanding_amount, charge.currency_code)}</b></div></div>
       {charge.due_at && <small>Vencimento: {date(charge.due_at)}</small>}
       {charge.payments.map((payment) => <div className="payment-customer-history" key={payment.id}>
         <p><b>{money(payment.amount, payment.currency_code)}</b> · {paymentStatus[payment.status] ?? "Estado em actualização"}</p>
         <small>{payment.method === "bank_transfer" ? "Transferência bancária" : payment.method === "mpesa_c2b" ? "M-Pesa" : payment.method} · {date(payment.created_at)}{payment.provider_reference ? " · Referência " + payment.provider_reference : ""}</small>
       </div>)}
-      {!["paid", "cancelled", "expired"].includes(charge.status) && <form className="business-form" onSubmit={(event) => { event.preventDefault(); void submit(charge.id); }}>
-        <label>Valor transferido<input type="number" min="0.01" step="0.01" required value={amounts[charge.id] ?? ""} onChange={(event) => setAmounts((value) => ({ ...value, [charge.id]: event.target.value }))} /></label>
+      {charge.outstanding_amount > 0 && !["paid", "cancelled", "expired"].includes(charge.status) && <form className="business-form" onSubmit={(event) => { event.preventDefault(); void submit(charge.id); }}>
+        <label>Valor transferido<input type="number" min="0.01" max={charge.outstanding_amount} step="0.01" required value={amounts[charge.id] ?? ""} onChange={(event) => setAmounts((value) => ({ ...value, [charge.id]: event.target.value }))} /></label>
+        <small>O valor não pode exceder o saldo disponível. O pagamento é efectuado directamente ao locador, fora do RentFlow.</small>
         <label>Referência bancária<input required minLength={3} maxLength={100} value={refs[charge.id] ?? ""} onChange={(event) => setRefs((value) => ({ ...value, [charge.id]: event.target.value }))} /></label>
         <label>Comprovativo (PDF, JPEG ou PNG)<input required type="file" accept="application/pdf,image/jpeg,image/png" onChange={(event) => setFiles((value) => ({ ...value, [charge.id]: event.target.files?.[0] ?? null }))} /></label>
         <small>Máximo 8 MB. O comprovativo é guardado em arquivo privado e só fica disponível aos utilizadores autorizados.</small>
-        <button className="auth-submit" disabled={busy || loading || !files[charge.id]}>{busy ? "A enviar…" : "Submeter comprovativo"}</button>
+        <button className="auth-submit" disabled={busy || loading || !files[charge.id] || !(Number(amounts[charge.id]) > 0) || Number(amounts[charge.id]) > charge.outstanding_amount}>{busy ? "A enviar…" : "Submeter comprovativo"}</button>
       </form>}
     </section>)}
   </article>;
