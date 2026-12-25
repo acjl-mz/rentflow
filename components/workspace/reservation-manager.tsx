@@ -198,7 +198,7 @@ export function ReservationManager() {
       <section className="workspace-grid reservation-lower-grid">
         <article className="workspace-card workspace-primary">
           <div className="reservation-list-heading">
-            <div><span className="workspace-card-kicker">AGENDA OPERACIONAL</span><h2>{filteredRows.length} reserva(s)</h2></div>
+            <div><span className="workspace-card-kicker">AGENDA OPERACIONAL</span><h2>{filteredRows.length} reserva(s)</h2><div className="reservation-status-summary"><span><b>{rows.filter(item=>["pending","confirmed"].includes(item.status)).length}</b> activas</span><span><b>{rows.filter(item=>item.status==="pending").length}</b> pendentes</span><span><b>{rows.filter(item=>item.status==="confirmed").length}</b> confirmadas</span></div></div>
             <label>Estado
               <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
                 <option value="active">Activas</option><option value="pending">Pendentes</option><option value="confirmed">Confirmadas</option><option value="cancelled">Canceladas</option><option value="completed">Concluídas</option><option value="all">Todas</option>
@@ -206,7 +206,7 @@ export function ReservationManager() {
             </label>
           </div>
           <label className="reservation-search">Pesquisar viatura ou cliente<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Matrícula, marca, modelo ou nome"/></label>
-          {loading ? <p>A carregar reservas…</p> : filteredRows.length === 0 ? <p>Não existem reservas para os filtros seleccionados.</p> : (
+          {loading ? <p>A carregar reservas…</p> : filteredRows.length === 0 ? <div className="workspace-empty"><b>{rows.length===0?"Ainda não existem reservas.":"Nenhuma reserva corresponde aos filtros."}</b><p>{rows.length===0?"Crie uma reserva depois de registar viaturas e clientes.":"Altere o estado, a viatura ou a pesquisa para consultar outros registos."}</p></div> : (
             <div className="table-wrap">
               <table>
                 <thead><tr><th>VIATURA</th><th>CLIENTE</th><th>INÍCIO</th><th>FIM</th><th>DIAS</th><th>TOTAL</th><th>ESTADO</th><th>ACÇÃO</th><th>EXTENSÕES</th></tr></thead>
@@ -218,7 +218,7 @@ export function ReservationManager() {
                     <td>{dateFormatter.format(new Date(item.end_at))}</td>
                     <td>{item.billable_days}</td>
                     <td>{Number(item.total_amount).toLocaleString("pt-MZ")} {item.currency_code}</td>
-                    <td>{statusLabels[item.status] ?? item.status}</td>
+                    <td>{statusLabels[item.status] ?? "Estado em actualização"}</td>
                     <td>{canManage && item.status === "pending" ? <>
                       <button type="button" className="secondary-button" disabled={busy} onClick={() => editReservation(item)}>Editar</button>{" "}
                       <button type="button" className="secondary-button" disabled={busy} onClick={() => void change(item.id, "confirmed")}>Confirmar</button>{" "}
