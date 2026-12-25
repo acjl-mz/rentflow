@@ -15,9 +15,10 @@ export default async function Layout({ children }: { children: React.ReactNode }
     getActiveBusiness(),
     supabase.rpc("is_global_admin"),
   ]);
+  const permissions = activeBusiness ? getBusinessPermissions(activeBusiness.role) : null;
   return <div className="app-shell"><header className="app-header">
     <Link href="/app" className="auth-brand"><span className="auth-mark">R</span>rentflow<span>.</span></Link>
-    <nav><Link href="/app">Workspace</Link>{activeBusiness && <><Link href="/app/fleet">Frota</Link><Link href="/app/customers">Clientes</Link><Link href="/app/reservations">Reservas</Link><Link href="/app/contracts">Contratos</Link>{getBusinessPermissions(activeBusiness.role).canManagePayments && <Link href="/app/payments">Pagamentos</Link>}</>}{isAdmin && <Link href="/app/admin">Administração</Link>}<Link href="/app/account">Perfil</Link></nav>
+    <nav className="app-primary-nav" aria-label="Navegação principal"><Link href="/app">Workspace</Link>{activeBusiness && <>{permissions?.canManageFleet && <Link href="/app/fleet">Frota</Link>}{permissions?.canManageCustomers && <Link href="/app/customers">Clientes</Link>}{permissions?.canManageReservations && <Link href="/app/reservations">Reservas</Link>}{permissions?.canManageContracts && <Link href="/app/contracts">Contratos</Link>}{permissions?.canManagePayments && <Link href="/app/payments">Financeiro</Link>}</>}{isAdmin && <Link href="/app/admin">Administração</Link>}<Link href="/app/account">Perfil</Link></nav>
     <div className="app-user">{activeBusiness && <span className="app-active-business">{activeBusiness.name}</span>}<span>{profile?.full_name || user.email}</span><form action="/auth/signout" method="post"><button>Sair</button></form></div>
   </header>{children}</div>;
 }
