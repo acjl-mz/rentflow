@@ -585,6 +585,13 @@ export type Database = {
       get_rental_customer_payments: { Args: { p_token: string }; Returns: Json }
       register_rental_customer_payment_proof: { Args: { p_token: string; p_charge_id: string; p_payment_id: string; p_amount: number; p_reference: string; p_storage_path: string; p_media_type: string; p_size: number; p_sha256: string }; Returns: string }
 
+      post_rental_payment_to_ledger: { Args: { p_payment_id: string }; Returns: string }
+      simulate_rental_settlement_attempt: { Args: { p_settlement_id: string; p_outcome: string; p_failure_code?: string | null }; Returns: string }
+      reconcile_rental_settlement: { Args: { p_settlement_id: string; p_observed_amount: number; p_external_reference: string; p_notes: string; p_idempotency_key: string }; Returns: string }
+      record_rental_settlement_reversal: { Args: { p_settlement_id: string; p_amount: number; p_reason: string; p_idempotency_key: string }; Returns: string }
+      verify_rental_financial_beneficiary: { Args: { p_beneficiary_id: string; p_status: string; p_note?: string | null }; Returns: string }
+      get_rental_accounting_workspace: { Args: { p_business_id: string }; Returns: Json }
+
       record_rental_vehicle_inspection: { Args: { p_contract_id:string; p_type:string; p_odometer:number; p_fuel:number; p_checklist:Json; p_notes?:string|null }; Returns:string }
       create_rental_customer_access_link: { Args: { p_contract_id:string; p_token_hash:string; p_expires_at:string }; Returns:string }
       revoke_rental_customer_access_links: { Args: { p_contract_id:string }; Returns:number }
