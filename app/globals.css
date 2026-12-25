@@ -172,3 +172,10 @@
 .payment-customer-charge .business-form input[type="file"]{max-width:100%;font-size:10px}
 .payment-workspace .payment-charge-heading .status{max-width:100%}
 .payment-workspace .payment-rule-list p{margin:7px 0}
+
+.payment-balance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.payment-balance-grid>div{display:grid;gap:4px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:7px;background:#fafbfb}
+.payment-balance-grid small{font-size:9px;color:#84919a;line-height:1.4}
+.payment-balance-grid b{font-size:11px;color:var(--navy);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.payment-customer-charge .payment-balance-grid>div:last-child{border-color:#d8c5a4;background:#fbf8f2}
+@media(min-width:600px){.payment-balance-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
