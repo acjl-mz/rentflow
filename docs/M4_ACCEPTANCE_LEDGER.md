@@ -106,3 +106,5 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [x] Added shared responsive styles for onboarding/workspace and customer contract/inspection presentation.
 - [x] Added cross-milestone regression assertions.
 - [ ] Visual and authenticated role validation remains pending; no prior milestone is being re-accepted by these UI-only changes.
+
+- [x] M2 fleet UI: translated operational states, summarized available/rented/maintenance/inactive vehicles, and guided empty state.
