@@ -94,7 +94,11 @@ test("finance workspace exposes proof links, manual review and typed database co
   assert.ok(manager.includes("Ver comprovativo"));
   assert.ok(manager.includes("Confirmar"));
   assert.ok(manager.includes("Rejeitar"));
-  assert.ok(layout.includes("canManagePayments"));
+  const navigation = read("lib/core/workspace-navigation.ts");
+  const component = read("components/workspace/workspace-navigation.tsx");
+  assert.ok(layout.includes("WorkspaceNavigation"));
+  assert.ok(navigation.includes("canManagePayments"));
+  assert.ok(component.includes("aria-expanded"));
   for (const name of ["rental_charges","rental_payment_transactions","rental_payment_proofs","rental_distribution_rules","rental_payment_distributions","create_rental_charge","review_rental_payment","create_rental_distribution_rule","calculate_rental_payment_distribution","get_rental_customer_payments","register_rental_customer_payment_proof"]) assert.ok(types.includes(name),name+" missing from database types");
 });
 
