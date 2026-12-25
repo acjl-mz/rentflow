@@ -266,7 +266,6 @@ begin
  select * into v_settlement from public.rental_settlements where id=p_settlement_id for update;
  if not found then raise exception 'Settlement not found' using errcode='P0002'; end if;
  if not private.has_business_role(v_settlement.business_id,array['owner','admin','finance']) then raise exception 'Business permission denied' using errcode='42501'; end if;
- if v_settlement.status not in ('settled','reconciliation_required') then raise exception 'Only simulated settlements can be reconciled' using errcode='22023'; end if;
  select id,status into v_id,v_status from public.rental_settlement_reconciliations
  where business_id=v_settlement.business_id and idempotency_key=p_idempotency_key;
  if found then
@@ -278,6 +277,7 @@ begin
    end if;
    return jsonb_build_object('reconciliation_id',v_id,'status',v_status,'funds_moved',false,'idempotent_replay',true);
  end if;
+ if v_settlement.status not in ('settled','reconciliation_required') then raise exception 'Only simulated settlements can be reconciled' using errcode='22023'; end if;
  v_status:=case when round(p_observed_amount,2)=round(v_settlement.amount,2) then 'matched' else 'mismatch' end;
  insert into public.rental_settlement_reconciliations(business_id,settlement_id,expected_amount,observed_amount,currency_code,status,external_reference,notes,idempotency_key,reconciled_by)
  values(v_settlement.business_id,p_settlement_id,v_settlement.amount,p_observed_amount,v_settlement.currency_code,v_status,
