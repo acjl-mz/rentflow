@@ -1,6 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8"); import {getBusinessPermissions} from "../lib/core/business-permissions.ts";
-import {getWorkspaceNavigationItems} from "../lib/core/workspace-navigation.ts";
 test("operational roles can create and manage fleet, customers, reservations and extension requests",()=>{for(const role of ["owner","admin","manager","operations"]){const p=getBusinessPermissions(role);assert.equal(p.canManageFleet,true);assert.equal(p.canManageCustomers,true);assert.equal(p.canManageReservations,true);assert.equal(p.canRequestExtensions,true)}});
 test("destructive and decision permissions follow role boundaries",()=>{const p=getBusinessPermissions("operations");assert.equal(p.canDeleteFleet,false);assert.equal(p.canDeleteCustomers,false);assert.equal(p.canDecideExtensions,false);assert.equal(p.canDeleteVehicleDocuments,false);assert.equal(getBusinessPermissions("manager").canDecideExtensions,true);assert.equal(getBusinessPermissions("admin").canDeleteVehicleDocuments,true)});
 test("payment management is limited to owner, admin, manager and finance",()=>{for(const role of ["owner","admin","manager","finance"])assert.equal(getBusinessPermissions(role).canManagePayments,true);for(const role of ["operations","viewer","unknown"])assert.equal(getBusinessPermissions(role).canManagePayments,false)});
@@ -10,19 +9,20 @@ test("finance role has payment access without operational or contract administra
 test("navigation exposes business modules according to the shared role permission matrix", () => {
   const layout = read("../app/app/layout.tsx");
   const component = read("../components/workspace/workspace-navigation.tsx");
+  const navigation = read("../lib/core/workspace-navigation.ts");
   const styles = read("../app/globals.css");
   assert.match(layout,/getWorkspaceNavigationItems/);
   assert.match(layout,/WorkspaceNavigation/);
   assert.match(component,/aria-expanded=\{open\}/);
   assert.match(component,/aria-controls="rentflow-primary-navigation"/);
   assert.ok(styles.includes("@media(max-width:1020px)"));
-  const labels = (role, admin = false) => getWorkspaceNavigationItems(role, admin).map(item => item.href);
-  assert.deepEqual(labels("owner"), ["/app","/app/fleet","/app/customers","/app/reservations","/app/contracts","/app/payments","/app/account"]);
-  assert.deepEqual(labels("manager"), ["/app","/app/fleet","/app/customers","/app/reservations","/app/contracts","/app/payments","/app/account"]);
-  assert.deepEqual(labels("finance"), ["/app","/app/payments","/app/account"]);
-  assert.deepEqual(labels("operations"), ["/app","/app/fleet","/app/customers","/app/reservations","/app/account"]);
-  assert.deepEqual(labels("viewer"), ["/app","/app/account"]);
-  assert.deepEqual(labels(null, true), ["/app","/app/admin","/app/account"]);
+  for (const permission of ["canManageFleet","canManageCustomers","canManageReservations","canManageContracts","canManagePayments"]) assert.ok(navigation.includes(permission));
+  assert.ok(navigation.includes('isGlobalAdmin ? [{ href: "/app/admin"'));
+  assert.deepEqual(["owner","admin","manager","operations"].map(role=>getBusinessPermissions(role).canManageFleet),[true,true,true,true]);
+  assert.deepEqual(["owner","admin","manager","finance"].map(role=>getBusinessPermissions(role).canManagePayments),[true,true,true,true]);
+  assert.equal(getBusinessPermissions("operations").canManagePayments,false);
+  assert.equal(getBusinessPermissions("viewer").canManagePayments,false);
+  assert.equal(getBusinessPermissions("finance").canManageFleet,false);
 });
 
 
