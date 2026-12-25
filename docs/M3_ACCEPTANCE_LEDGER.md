@@ -3,7 +3,7 @@
 **Data de reconciliação:** 25-12-2026  
 **Branch:** feat/m3-business-app-core-api  
 **PR:** #5 — Draft, aberta, sem merge  
-**HEAD da branch após correcções:** 22d1c3d3ec461acf993021aa91b159ae9729ddc9  
+**HEAD verificado em 25-12-2026:** dcea0eae2af035a8791d0d1a441d3aaa198fc64b  
 **PR:** #5 — Draft, aberta, sem merge.
 
 ## Percentual do milestone
@@ -20,7 +20,7 @@
 | Customer App/portal e links temporários | Implementado e validado por CI | token-scoped, evidências e revisões; export Android SUCCESS | Contribui para fecho |
 | Entrega/devolução e revisão de 48h | Implementado; validação DB parcial | migrations core e 20261224100000 aplicadas; contrato SQL passou | Parcial |
 | Protecção contratual e ocorrências | Implementado em código; DB incompleto | migration 20261224120000 aplicada; RPC presente e grants validados pelo contrato SQL | Parcial |
-| QR: emissão, revogação e verificação pública | Implementado em código; DB incompleto | migration 20261223120000 aplicada; tabela/RPCs presentes e grants validados; rate limiting ainda por implementar | Parcial |
+| QR: emissão, revogação e verificação pública | Código e DB implementados; protecção contra abuso pendente | migration 20261223120000 aplicada; tabela/RPCs presentes e grants validados; rate limiting distribuído ainda por implementar | Parcial |
 | Verificação SQL M3 de schema, RLS, grants e RPCs | Executada com sucesso | supabase/tests/rentflow_m3_database_contract.sql; verificou tabelas, RLS/FORCE RLS, RPCs, grants, bucket, cron e regra de 48h | Concluída |
 | Reprodutibilidade de migrations local | Bloqueada por histórico divergente | oito migrations Core remote-only documentadas em docs/SUPABASE_HISTORICAL_RECONCILIATION.md | Pendente |
 | Parecer jurídico formal (contratos, caução, QR e dados) | Pendente externo | docs/M3_LEGAL_REVIEW_MOZAMBIQUE.md; profissional habilitado em Moçambique | Pendente |
