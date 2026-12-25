@@ -259,3 +259,20 @@ test("native finance distribution-rule dates use clear Mozambique local date inp
   assert.ok(mobile.includes("valid_from:from.toISOString()"), "API must receive a timezone-aware ISO timestamp");
   assert.ok(mobile.includes("parsed.getDate()===Number(day)"), "invalid calendar dates must not roll over silently");
 });
+
+
+test("native Customer App provides token-scoped M4 payment lookup and proof submission", () => {
+  const mobile = read("../apps/mobile/app/customer-payments.tsx");
+  const entry = read("../apps/mobile/app/index.tsx");
+  const api = read("../app/api/rental/[token]/payments/route.ts");
+  assert.ok(entry.includes('<CustomerPayments origin={webUrl} token={customerToken} />'), "customer finance must be mounted only after secure rental-link access");
+  assert.ok(mobile.includes('"/payments"') || mobile.includes('"/payments"'), "customer finance must target the token-scoped payments endpoint");
+  assert.ok(mobile.includes('form.append("charge_id", charge.id)'), "proof submission must bind to the selected charge");
+  assert.ok(mobile.includes('form.append("amount"') && mobile.includes('form.append("reference"'), "proof submission must include amount and transfer reference");
+  assert.ok(mobile.includes('form.append("file"'), "proof submission must attach evidence");
+  assert.ok(mobile.includes("charge.outstanding_amount > 0") && mobile.includes("amount > charge.outstanding_amount"), "customer must not submit above outstanding balance or at zero balance");
+  assert.ok(mobile.includes("rejection_reason") && mobile.includes("Motivo indicado pelo locador"), "rejected proofs must show the reason for corrective resubmission");
+  assert.ok(mobile.includes('new Intl.NumberFormat("pt-MZ"'), "customer amounts must use Mozambican locale");
+  assert.ok(api.includes("register_rental_customer_payment_proof") && api.includes("status"), "proofs must use the server registration flow and remain pending manual review");
+  assert.ok(!mobile.includes("business_id") && !mobile.includes("contract_id"), "native customer UI must not receive internal tenant or contract identifiers");
+});
