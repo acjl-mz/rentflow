@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type Payment = { id: string; method: string; status: string; amount: number; currency_code: string; created_at: string; provider_reference: string | null };
+type Payment = { id: string; method: string; status: string; amount: number; currency_code: string; created_at: string; provider_reference: string | null; rejection_reason: string | null };
 type Charge = { id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; paid_amount: number; pending_amount: number; outstanding_amount: number; payments: Payment[] };
 
 const paymentStatus: Record<string, string> = {
@@ -72,7 +72,7 @@ export function CustomerPaymentsPortal({ token }: { token: string }) {
       {charge.due_at && <small>Vencimento: {date(charge.due_at)}</small>}
       {charge.payments.map((payment) => <div className="payment-customer-history" key={payment.id}>
         <p><b>{money(payment.amount, payment.currency_code)}</b> · {paymentStatus[payment.status] ?? "Estado em actualização"}</p>
-        <small>{payment.method === "bank_transfer" ? "Transferência bancária" : payment.method === "mpesa_c2b" ? "M-Pesa" : payment.method} · {date(payment.created_at)}{payment.provider_reference ? " · Referência " + payment.provider_reference : ""}</small>
+        <small>{payment.method === "bank_transfer" ? "Transferência bancária" : payment.method === "mpesa_c2b" ? "M-Pesa" : payment.method} · {date(payment.created_at)}{payment.provider_reference ? " · Referência " + payment.provider_reference : ""}</small>{payment.status === "rejected" && payment.rejection_reason && <p className="workspace-error" role="status"><b>Motivo indicado pelo locador:</b> {payment.rejection_reason}. Pode corrigir os dados e submeter novo comprovativo para o saldo ainda em aberto.</p>}
       </div>)}
       {charge.outstanding_amount > 0 && !["paid", "cancelled", "expired"].includes(charge.status) && <form className="business-form" onSubmit={(event) => { event.preventDefault(); void submit(charge.id); }}>
         <label>Valor transferido<input type="number" min="0.01" max={charge.outstanding_amount} step="0.01" required value={amounts[charge.id] ?? ""} onChange={(event) => setAmounts((value) => ({ ...value, [charge.id]: event.target.value }))} /></label>
