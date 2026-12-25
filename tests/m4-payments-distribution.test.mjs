@@ -103,4 +103,10 @@ test("SQL acceptance contract verifies RLS, grants and private storage", () => {
   assert.ok(dbContract.includes("has_table_privilege"));
   assert.ok(dbContract.includes("has_function_privilege"));
   assert.ok(dbContract.includes("rentflow-payment-proofs"));
+  assert.ok(dbContract.includes("public.get_rental_customer_payments(text)"));
+  assert.ok(dbContract.includes("public.register_rental_customer_payment_proof"));
+  assert.ok(dbContract.includes("public.create_rental_charge"));
+  assert.ok(dbContract.includes("public.review_rental_payment"));
+  assert.ok(dbContract.includes("public.create_rental_distribution_rule"));
+  assert.ok(dbContract.includes("public.calculate_rental_payment_distribution"));
 });
