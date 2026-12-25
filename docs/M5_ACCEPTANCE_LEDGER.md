@@ -3,7 +3,7 @@
 **Estado:** implementação em validação; não aprovada para merge.
 **Branch:** `feat/m5-accounting-ledger-integrated`
 **PR:** #16 (Draft; base M7).
-**Último commit com correcção de sintaxe E2E:** `d2a77059f4801f9fbe16b1eebc0f8d25362f2c4b`.
+**Último commit com correcção de sintaxe E2E:** `23a91adfd60baab9cafdf07d75345caf18128bca`.
 
 ## Implementação entregue
 - Ledger append-only com lançamentos débito/crédito e histórico de compensações.
@@ -20,7 +20,7 @@
 - Build de produção passou em Engineering Checks no commit `137f1d32`.
 - E2E M5 executou no commit `137f1d32`, mas falhou por selector: tabs eram role=tab, o teste procurava button. Corrigido no commit `3a7c438`.
 - A execução seguinte detectou literal `\n` inválido em TypeScript; corrigido no commit `d2a77059`.
-- Nova execução no head actual está pendente.
+- Correcção de sintaxe submetida no commit `23a91ad`; a nova execução CI está em curso.
 - M2 e Engineering Checks passaram no commit `137f1d32`; M3/M4 também tinham os testes de domínio e E2E em sucesso, com os builds a completar.
 - Não declarar CI verde no head actual até obter resultado final.
 
