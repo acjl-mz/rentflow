@@ -143,3 +143,17 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 
 - [x] M4 CI expanded to typecheck both native Business and Customer Apps in the mobile package without writing an untracked package lock.
 - [ ] Mobile typecheck result pending.
+
+
+## E2E interface block — native Customer App payments (2026-12-25)
+
+- [x] Added a dedicated native customer finance surface mounted inside the existing secure rental-link journey.
+- [x] Reads charges, payment history, confirmed/pending/outstanding balances and rejection reasons through the existing token-scoped customer API.
+- [x] Allows selecting or photographing a JPEG proof, locally compresses it, and submits amount/reference/file to the existing server route.
+- [x] Enforces the displayed outstanding balance client-side; database row-lock and server validation remain authoritative.
+- [x] Refreshes the portal after successful submission; shows explicit pending manual review and corrective resubmission guidance.
+- [x] Keeps internal business and contract UUIDs out of the customer app contract; no direct client-side database access or financial state transition.
+- [x] Adds M4 regression assertions for the native customer payment journey.
+- [ ] CI, native TypeScript and Android export on consolidated commit pending.
+- [ ] Visual device validation, authenticated customer-link upload, and manual finance review E2E pending.
+- [ ] Local Supabase migration/SQL contract validation pending; no remote migration applied.
