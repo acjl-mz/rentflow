@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createApiContext } from "@/lib/auth/api-context";
 import { isUuid } from "@/lib/core/request-validation";
+import { getBusinessPermissions } from "@/lib/core/business-permissions";
 
 export const dynamic = "force-dynamic";
 export async function PATCH(request: Request, { params }: { params: Promise<{ paymentId: string }> }) {
@@ -8,6 +9,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ pa
   if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
   const { supabase, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
+  if (!getBusinessPermissions(business.role).canManagePayments) return NextResponse.json({ error: "Sem permissão para rever pagamentos." }, { status: 403 });
   const { paymentId } = await params;
   if (!isUuid(paymentId)) return NextResponse.json({ error: "Pagamento inválido." }, { status: 422 });
   let body: unknown;
