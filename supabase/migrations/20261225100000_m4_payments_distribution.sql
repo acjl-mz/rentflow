@@ -267,7 +267,7 @@ begin
   end if;
   if v_existing<>0 then raise exception 'Distribution ledger is inconsistent' using errcode='23514';end if;
   select * into v_rule from public.rental_distribution_rules r where r.business_id=v_payment.business_id
-    and r.currency_code=v_payment.currency_code and r.valid_from<=now() and (r.valid_until is null or r.valid_until>now())
+    and r.currency_code=v_payment.currency_code and r.valid_from<=v_payment.confirmed_at and (r.valid_until is null or r.valid_until>v_payment.confirmed_at)
     order by r.valid_from desc limit 1;
   if not found then raise exception 'No active distribution rule is configured for this business and currency' using errcode='22023';end if;
   v_lessor:=round(v_payment.amount*v_rule.lessor_share_bps/10000.0,2);
