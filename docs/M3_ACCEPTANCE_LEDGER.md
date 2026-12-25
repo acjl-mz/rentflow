@@ -3,11 +3,11 @@
 **Reconciliação:** 25-12-2026  
 **Branch:** `feat/m3-business-app-core-api`  
 **PR:** [#5 — Draft, aberta, sem merge](https://github.com/acjl-mz/rentflow/pull/5)  
-**HEAD verificado:** `5fafa70efafe0264d67f9280b8d28e1177ebd56a`
+**HEAD verificado:** `c055200a975d6aec08926dd0b563e569bb3c127e`
 
 ## Estado consolidado
 
-**M3: 60% (não recalculado nesta reconciliação).** O fecho funcional ainda não foi declarado: a revisão de segurança QR foi reforçada com testes de regressão no commit `5fafa70`, mas esse novo HEAD ainda não tem execução CI associada. Código, migração QR rate-limit e controlo de grants foram consolidados no ambiente remoto. O contrato SQL M3 voltou a executar sem excepções após a correcção de privilégio. O percentual só será revisto quando a validação funcional própria das jornadas e restantes critérios de aceitação forem concluídos.
+**M3: 60% (não recalculado nesta reconciliação).** O fecho funcional ainda não foi declarado: a revisão de segurança QR foi reforçada com testes de regressão no commit `5fafa70`, e o workflow M3 foi ajustado para também disparar em push nesta branch. No HEAD actual, os três workflows estão em execução. Código, migração QR rate-limit e controlo de grants foram consolidados no ambiente remoto. O contrato SQL M3 voltou a executar sem excepções após a correcção de privilégio. O percentual só será revisto quando a validação funcional própria das jornadas e restantes critérios de aceitação forem concluídos.
 
 | Critério | Estado | Evidência / pendência |
 |---|---|---|
@@ -17,7 +17,7 @@
 | Customer App/portal | Integrada; CI/export Android verde | Link temporário, contrato, evidências e revisão |
 | Entrega/devolução e revisão 48h | Implementado; SQL contract verde | Locador regista; locatário pode pedir revisão; original e histórico preservados |
 | Protecção contratual e ocorrências | Implementado; SQL contract verde | RPCs e grants verificados |
-| QR: emissão, revogação e verificação | Implementado; revisão de autorização documentada; teste adicional pendente CI | RPCs SECURITY DEFINER exigem utilizador autenticado e papel owner/admin/manager; wrappers públicos não executáveis por anon; rota verifica permissão e negócio. Teste reforçado em `tests/m3-qr-verification.test.mjs`, commit `5fafa70`; falta execução CI no novo HEAD. |
+| QR: emissão, revogação e verificação | Implementado; revisão de autorização documentada; teste adicional em validação CI | RPCs SECURITY DEFINER exigem utilizador autenticado e papel owner/admin/manager; wrappers públicos não executáveis por anon; rota verifica permissão e negócio. Teste reforçado em `tests/m3-qr-verification.test.mjs`, commit `5fafa70`; execução CI do HEAD `c055200` em curso. |
 | Contrato SQL M3 | Aprovado na última execução | `supabase/tests/rentflow_m3_database_contract.sql`, resultado sem excepções |
 | Reprodutibilidade local das migrations Core históricas | Pendente documental/estrutural | Oito versões remotas sem ficheiros-fonte verificáveis; não fabricar histórico nem executar reset |
 | Parecer jurídico formal | Pendente externo | Profissional habilitado em Moçambique deve validar modelos e operação |
@@ -43,7 +43,7 @@ Incremento aplicado nesta reconciliação:
 
 As oito migrations Core remotas sem fonte continuam intactas. Não executar `supabase db reset`, não inventar ficheiros históricos e não alterar `schema_migrations`.
 
-## CI — último HEAD com execução confirmada: 2989007e
+## CI — HEAD actual: c055200
 
 | Workflow | Run | Resultado |
 |---|---:|---|
@@ -51,7 +51,7 @@ As oito migrations Core remotas sem fonte continuam intactas. Não executar `sup
 | M2 Domain Validation | 51755414460 | SUCCESS |
 | M3 Contract Domain Validation | 51755414470 | SUCCESS |
 
-A validação M3 inclui testes de domínio, TypeScript, ESLint, build Web e exports Android Business/Customer. Runs confirmados no commit `2989007e`: Engineering Checks `51757581583`, M2 Domain Validation `51757581651`, M3 Contract Domain Validation `51757581574` — SUCCESS. O commit `5fafa70` acrescenta testes de autorização QR e membership; não foi possível obter execução Actions associada ao novo HEAD nesta sessão. CI não substitui sessões reais, testes físicos nem aceitação transversal M7.
+A validação M3 inclui testes de domínio, TypeScript, ESLint, build Web e exports Android Business/Customer. Runs confirmados no commit `2989007e`: Engineering Checks `51757581583`, M2 Domain Validation `51757581651`, M3 Contract Domain Validation `51757581574` — SUCCESS. O commit `5fafa70` acrescenta testes de autorização QR e membership; o commit `c055200` corrige o gatilho de push do workflow M3. Runs actuais: M3 `51760391694` (in progress), Engineering `51760396893` (pending), M2 `51760396819` (pending). CI não substitui sessões reais, testes físicos nem aceitação transversal M7.
 
 ## Regras de aceitação preservadas
 
