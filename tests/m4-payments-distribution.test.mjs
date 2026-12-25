@@ -237,3 +237,12 @@ test("native Business finance maps charge contract UUIDs to human contract numbe
   assert.ok(mobile.includes("contracts.find(contract=>contract.id===charge.contract_id)?.contract_number"), "native finance must resolve a human contract number");
   assert.ok(!mobile.includes("charge.contract_id.slice"), "native finance must not truncate and display a contract UUID");
 });
+
+
+test("M4 validation workflow includes native mobile TypeScript validation", () => {
+  const workflow = read("../.github/workflows/m4-validation.yml");
+  assert.ok(workflow.includes("mobile-business:"), "native mobile validation job missing");
+  assert.ok(workflow.includes("working-directory: apps/mobile"), "mobile job must run in the app package");
+  assert.ok(workflow.includes("npm install --no-package-lock"), "CI must not rewrite or require a missing mobile lockfile");
+  assert.ok(workflow.includes("npm run typecheck"), "mobile TypeScript must be checked");
+});
