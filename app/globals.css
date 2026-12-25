@@ -132,3 +132,35 @@
 .contract-qr-image svg{display:block;max-width:100%;height:auto;shape-rendering:crispEdges}
 .contract-qr-panel p{max-width:560px;margin:0;color:#647481;font-size:11px;line-height:1.65}
 @media print{.contract-qr-panel{break-inside:avoid;border:0;padding:0}.contract-qr-panel button{display:none}.contract-qr-image{width:45mm;height:45mm;border:0;padding:0}}
+
+
+/* M4 finance surfaces — shared RentFlow design system */
+.payment-workspace{display:grid;gap:16px;min-width:0}
+.payment-workspace>.workspace-card{min-width:0;padding:20px;border:1px solid var(--line);border-radius:9px;background:var(--white)}
+.payment-workspace .workspace-card h2,.payment-customer-charge h3{font:700 15px Manrope,sans-serif;color:var(--navy);margin:7px 0}
+.payment-workspace .workspace-card>p,.payment-customer-charge>p{font-size:11px;line-height:1.65;color:#7d8b95}
+.payment-charge{padding:15px 0;border-top:1px solid var(--line);display:grid;gap:9px;min-width:0}
+.payment-charge-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.payment-charge-heading>b{font-size:12px;color:#344a5b}
+.payment-charge>p{margin:0;font-size:10px;color:#71808b}
+.payment-charge>small,.payment-rule-list p{font-size:10px;line-height:1.6;color:#84919a}
+.payment-rule-list{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+.payment-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px;background:#f8f9fa;border:1px solid var(--line);border-radius:7px;min-width:0}
+.payment-row>span{display:grid;gap:5px;min-width:0}
+.payment-row>span>b{font-size:10px;color:#3c5263}
+.payment-row small{font-size:9px;color:#82909b;line-height:1.55;overflow-wrap:anywhere}
+.payment-row>a{font-size:10px;color:#9a7c50;font-weight:700;text-decoration:none;justify-self:start}
+.payment-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}
+.payment-actions input{grid-column:1/-1;min-width:0}
+.payment-actions button{width:100%}
+.payment-customer-charge{padding:16px 0;border-top:1px solid var(--line);display:grid;gap:10px}
+.payment-customer-charge .business-form{margin-top:5px;padding:14px;background:#f8f9fa;border:1px solid var(--line);border-radius:8px}
+.payment-customer-history{padding:9px 11px;border-left:2px solid var(--gold);background:#fafbfb}
+.payment-customer-history p{font-size:10px;color:#4c6070;margin:0 0 4px}
+.payment-customer-history small{font-size:9px;color:#89959e;line-height:1.5}
+.payment-workspace .status,.payment-customer-charge .status{white-space:normal;line-height:1.3}
+.payment-workspace .workspace-empty{padding:12px;border-radius:7px;background:#f8f9fa;color:#778691;font-size:10px}
+.payment-workspace input:focus-visible,.payment-workspace select:focus-visible,.payment-customer-charge input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.payment-workspace button:disabled,.payment-customer-charge button:disabled{opacity:.55;cursor:not-allowed}
+@media(min-width:900px){.payment-workspace{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.payment-workspace>.workspace-card:nth-child(3),.payment-workspace>.workspace-card:nth-child(4){grid-column:1/-1}.payment-workspace>.workspace-card:nth-child(3){grid-row:2}}
+@media(max-width:760px){.payment-workspace>.workspace-card{padding:15px}.payment-actions{grid-template-columns:1fr}.payment-actions input{grid-column:auto}.payment-charge-heading{align-items:flex-start;flex-direction:column}}
