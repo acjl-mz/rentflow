@@ -36,6 +36,7 @@ begin
   if to_regprocedure('public.issue_rental_contract_certificate(uuid)') is null
      or to_regprocedure('public.revoke_rental_contract_certificate(uuid)') is null
      or to_regprocedure('public.verify_rental_contract_certificate(text)') is null
+     or to_regprocedure('public.verify_rental_contract_certificate_rate_limited(text,text)') is null
      or to_regprocedure('public.update_rental_incident_status(uuid,text,text)') is null
      or to_regprocedure('public.get_rental_customer_evidence_upload_context(text,uuid)') is null
      or to_regprocedure('public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)') is null
@@ -46,7 +47,8 @@ begin
   if has_function_privilege('anon','public.issue_rental_contract_certificate(uuid)','EXECUTE')
      or has_function_privilege('anon','public.revoke_rental_contract_certificate(uuid)','EXECUTE')
      or has_function_privilege('anon','public.update_rental_incident_status(uuid,text,text)','EXECUTE')
-     or not has_function_privilege('anon','public.verify_rental_contract_certificate(text)','EXECUTE')
+     or has_function_privilege('anon','public.verify_rental_contract_certificate(text)','EXECUTE')
+     or not has_function_privilege('anon','public.verify_rental_contract_certificate_rate_limited(text,text)','EXECUTE')
      or has_function_privilege('anon','private.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE')
      or has_function_privilege('authenticated','private.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE')
      or not has_function_privilege('service_role','public.get_rental_customer_evidence_upload_context(text,uuid)','EXECUTE')
@@ -56,6 +58,13 @@ begin
      or has_function_privilege('anon','public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE')
      or has_function_privilege('authenticated','public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE') then
     raise exception 'M3 QR/customer upload/incident RPC grants violate the intended access model';
+  end if;
+
+  if to_regclass('private.rental_qr_verification_rate_limits') is null
+     or has_table_privilege('anon','private.rental_qr_verification_rate_limits','SELECT')
+     or has_table_privilege('authenticated','private.rental_qr_verification_rate_limits','SELECT')
+     or not exists (select 1 from pg_indexes where schemaname='private' and indexname='rental_qr_verification_rate_limits_expiry_idx') then
+    raise exception 'M3 QR rate-limit storage or least-privilege boundary is missing';
   end if;
 
   if exists (

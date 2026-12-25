@@ -19,7 +19,7 @@
 | Customer App/portal e links temporários | Implementado e validado por CI | token-scoped, evidências e revisões; export Android SUCCESS | Contribui para fecho |
 | Entrega/devolução e revisão de 48h | Implementado; validação DB parcial | migrations core e 20261224100000 aplicadas; contrato SQL passou | Parcial |
 | Protecção contratual e ocorrências | Implementado em código; DB incompleto | migration 20261224120000 aplicada; RPC presente e grants validados pelo contrato SQL | Parcial |
-| QR: emissão, revogação e verificação pública | Código e DB implementados; protecção contra abuso pendente | migration 20261223120000 aplicada; tabela/RPCs presentes e grants validados; rate limiting distribuído ainda por implementar | Parcial |
+| QR: emissão, revogação e verificação pública | Código base e DB implementados; rate limiting preparado em branch | migration 20261223120000 aplicada; nova migration 20261225070000 e rota protegida preparadas, aguardam CI e aplicação remota autorizada | Parcial |
 | Verificação SQL M3 de schema, RLS, grants e RPCs | Executada com sucesso | supabase/tests/rentflow_m3_database_contract.sql; verificou tabelas, RLS/FORCE RLS, RPCs, grants, bucket, cron e regra de 48h | Concluída |
 | Reprodutibilidade de migrations local | Bloqueada por histórico divergente | oito migrations Core remote-only documentadas em docs/SUPABASE_HISTORICAL_RECONCILIATION.md | Pendente |
 | Parecer jurídico formal (contratos, caução, QR e dados) | Pendente externo | docs/M3_LEGAL_REVIEW_MOZAMBIQUE.md; profissional habilitado em Moçambique | Pendente |
@@ -41,9 +41,9 @@ Project ref dgkegqtthjvnlnfmkamu, estado ACTIVE_HEALTHY.
 
 | Workflow | Run | Resultado |
 |---|---:|---|
-| Engineering Checks | 51694321642 | SUCCESS |
-| M2 Domain Validation | 51694321627 | SUCCESS |
-| M3 Contract Domain Validation | 51694321632 | SUCCESS |
+| Engineering Checks | 51740495565 (dbecade) | SUCCESS |
+| M2 Domain Validation | 51740495588 (dbecade) | SUCCESS |
+| M3 Contract Domain Validation | 51740495577 (dbecade) | SUCCESS |
 
 O workflow M3 incluiu testes M3, TypeScript, ESLint, build Web, TypeScript móvel e exports Android Business e Customer. Estes resultados não provam a aplicação das migrations remotas nem aceitação funcional em dispositivos reais.
 
