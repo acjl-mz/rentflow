@@ -1,62 +1,63 @@
 # M3 — Contratos, aplicações e protecção
 
-**Estado do código em 25-12-2026:** contratos/modelos, APIs Core Bearer, Business App e Customer App estão implementados na branch de integração M3. Os workflows Engineering, M2 e M3 passaram no HEAD 07aa032d (runs 51744192376, 51744192403 e 51744192389); o workflow M3 incluiu TypeScript móvel e exportações Android Business/Customer. Isto valida o código e os contratos automatizados, não a execução real contra o schema remoto.
+**Branch:** `feat/m3-business-app-core-api`  
+**HEAD de referência:** `3fb46286f82a2711e7a7f6aaa7dfeb9279c4b9ae`  
+**PR:** #5 Draft, aberta, sem merge.
 
-**Estado da base de dados remota (25-12-2026):** projecto ACTIVE_HEALTHY. As migrations QR, upload Customer e estado de ocorrências foram aplicadas em sequência, com registo no histórico remoto. O postflight confirmou tabelas, coluna, RPCs e grants; o contrato SQL M3 executou sem excepções. As oito migrations Core históricas sem ficheiros-fonte continuam documentadas e intactas; não foi executado reset nem alterado o histórico anterior.
+## Estado técnico reconciliado — 25-12-2026
+
+- Contratos/modelos versionados, Core API Bearer, Business App e Customer App integrados na branch.
+- CI no HEAD de referência: Engineering run `51755414465`, M2 run `51755414460`, M3 run `51755414470` — todos SUCCESS.
+- Migrations QR base, Customer evidence upload e incident workflow aplicadas ao Supabase remoto.
+- Migration adicional de rate limiting QR aplicada após correcção SQL. A função `public.verify_rental_contract_certificate_rate_limited(text,text)` e tabela privada foram confirmadas no postflight.
+- A função limitada tem execução apenas por `service_role`; `anon` e `authenticated` não têm execução directa. A rota/API do servidor é a fronteira de acesso.
+- O contrato SQL `supabase/tests/rentflow_m3_database_contract.sql` foi executado novamente sem excepções depois da correcção dos grants.
+- As oito migrations Core históricas sem ficheiros-fonte permanecem intactas; não houve reset nem reescrita de histórico.
 
 ## Comportamentos implementados
 
-- Contrato criado a partir de reserva, com snapshot de viatura, locatário, período e valores.
+- Criação de contrato a partir de reserva, com snapshot da viatura, locatário, período e valores.
 - Modelos pertencentes ao negócio, versões publicadas imutáveis e hash SHA-256.
-- Emissão a partir de uma versão específica do modelo.
-- Ligação temporária do locatário com token aleatório, hash SHA-256 em repouso, expiração e revogação.
-- Registo pelo locador de entrega e devolução, com quilometragem, combustível, checklist e observações.
-- Pedido de revisão pelo locatário; prazo operacional de resposta do locador de 48 horas.
-- Resposta final guardada como revisão separada; registo inicial e evidências originais preservados.
-- Expiração automática sem aceitação automática.
-- Evidências privadas PDF/JPEG/PNG até 10 MB, validação de assinatura do ficheiro, hash SHA-256 e URLs assinados de curta duração.
-- Registo de incidentes e configuração opcional de garantia/caução. O módulo não movimenta fundos.
-- Portal web do locatário com consulta do contrato, evidências e histórico de revisões.
+- Emissão a partir de versão específica do modelo.
+- Ligação temporária do locatário com token aleatório, hash em repouso, expiração e revogação.
+- Inspecção de entrega/devolução pelo locador, com quilometragem, combustível, checklist, observações e evidências.
+- Pedido de revisão pelo locatário; resposta operacional do locador no prazo de 48 horas após o pedido.
+- Resposta final guardada como revisão separada; relatório inicial e evidências originais preservados.
+- Expiração do prazo operacional sem aceitação automática.
+- Evidências privadas PDF/JPEG/PNG, validação de tipo/tamanho, hash e URLs assinados de curta duração.
+- Registo de incidentes e configuração opcional de garantia/caução, sem movimentação de fundos.
+- Portal do locatário para consulta do contrato, evidências e histórico de revisões.
+- QR com emissão, revogação e verificação do registo RentFlow; rate limiting na camada de servidor.
 
 ## Segurança e limites
 
-- Tabelas M3 com RLS e FORCE RLS, sem privilégios directos de escrita para `anon` ou `authenticated`; escritas passam por RPCs controladas.
-- RPCs verificam sessão e papel de negócio.
-- Portal público recebe apenas dados associados ao token; Storage paths não são expostos.
+- Tabelas M3 com RLS/FORCE RLS e privilégios mínimos; escritas passam por RPCs controladas.
+- RPCs verificam sessão, membership e papel de negócio quando aplicável.
+- Portal público recebe apenas dados associados ao token temporário; caminhos internos do Storage não são expostos.
+- A função SQL de rate limiting QR não é executável por `anon`; somente o servidor com `service_role` a invoca.
 - Modelos são texto, não HTML executável.
-- Emissão, consulta ou visualização não são apresentadas como assinatura ou aceitação jurídica.
-- QR: migration, RPCs, endpoints, página pública, controlos de emissão/revogação, gerador SVG local vendorizado (licença MIT), exportação e estilos de impressão implementados na branch. O workflow M3 passou com TypeScript, ESLint e build no commit `24094f65`; o workflow de engenharia desse commit falhou num teste de permissões não relacionado com QR, cuja asserção foi corrigida. O commit `136ed1a` está em nova validação CI. Migration QR não aplicada ao Supabase.
-- Garantia/caução não recebe, movimenta nem devolve fundos.
+- Emissão, consulta, visualização ou abertura de link não são apresentadas como assinatura/aceitação juridicamente concluída.
+- QR não comprova propriedade, registo automóvel, seguro, licenciamento, regularidade oficial ou ausência de ónus.
+- Garantia/caução não recebe, movimenta, retém nem devolve fundos.
 
-## Estado e pendências actualizados em 25-12-2026
+## Critérios ainda pendentes para o fecho M3
 
-### Implementado e validado por CI
-- **Contratos e modelos:** criação a partir de reserva, versões publicadas imutáveis, emissão por versão e ligações temporárias tokenizadas com expiração/revogação.
-- **Core API:** contexto comum SSR/Bearer; a API valida access token, membership activa, negócio seleccionado e papel/permissões no servidor.
-- **Business App:** clientes e viaturas (registo/consulta/edição), reservas e transições, extensões, selecção de modelos e emissão de contratos, ocorrências, inspecções, revisões, evidências e gestão de ligações do locatário.
-- **Customer App/portal:** acesso por ligação temporária, contrato, inspecções, evidências, pedido/histórico de revisão e submissão de fotografias.
-- **CI de domínio:** Engineering, M2 e M3 aprovados no commit b33fcc7; M3 inclui TypeScript móvel e exportações Android Business e Customer.
+1. Executar e documentar validação funcional própria das jornadas de domínio, incluindo contrato, inspecção, pedido de revisão, resposta e preservação do histórico.
+2. Validar a jornada QR ponta a ponta através da rota pública, incluindo rate-limit e respostas de erro, sem expor RPC privilegiada.
+3. Confirmar cobertura de testes de domínio e corrigir qualquer falha encontrada.
+4. Manter a reprodutibilidade das oito migrations históricas como pendência separada, sem reset e sem fabricar fontes.
+5. Obter parecer jurídico formal em Moçambique para modelos, B2B/B2C, assinatura, caução, seguro, licenciamento, dados e QR.
 
-### Pendente de integração/validação de domínio
-- **Migration QR 20261223120000:** aplicada ao remoto; tabela e RPCs existem e grants foram confirmados. Falta rate limiting distribuído e validação funcional real da jornada.
-- **Migration de upload Customer 20261224100000:** aplicada ao remoto. Wrappers públicos SECURITY DEFINER têm execução exclusiva por service_role; endpoint usa o cliente privado e mantém o token limitado ao contrato/inspecção.
-- **Migration de estado de ocorrências 20261224120000:** aplicada ao remoto; RPC presente e validação rejeita estado SQL NULL.
-- **Contrato SQL M3:** executado com sucesso após as migrations; confirmou tabelas, RLS/FORCE RLS, wrappers e grants, bucket privado, cron de expiração e janela de 48 horas.
-- **QR rate limiting:** limitação distribuída por IP/token ainda não implementada. Não afirmar protecção contra abuso.
-- **Reprodutibilidade local:** oito migrations Core antigas constam do histórico remoto sem ficheiros-fonte na branch. Não criar migrations históricas artificiais nem aplicar reset local até existir baseline autêntico e aprovado.
-- **Revisão jurídica:** pesquisa e matriz preliminar concluídas; parecer formal por profissional habilitado em Moçambique permanece pendente. Até lá, não apresentar modelos como legalmente aprovados nem movimentar cauções.
-- **Builds instaláveis, testes físicos, sessões reais e aceitação transversal:** permanecem no âmbito M7/lançamento, não são confundidos com os exports Android do CI.
+## Decisões operacionais e jurídicas
 
-### Decisões e limites preservados
-- O locador regista a inspecção inicial; o locatário pode pedir revisão. O locador dispõe de 48 horas desde o pedido para responder; o original e o histórico são preservados e a expiração não aceita automaticamente.
-- Garantias/cauções são apenas registadas; o módulo não recebe, retém, movimenta nem devolve fundos.
-- QR verifica apenas registo RentFlow, nunca propriedade, licenciamento, seguro ou regularidade oficial.
-- Sessões reais e aceitação E2E transversal permanecem M7.
-- As três migrations incrementais base foram aplicadas; a migration de rate limiting permanece pendente. Não houve merge nem deploy de produção.
-## Evidência e limites
+- O locador regista o relatório de entrega/devolução e as evidências; o locatário é notificado.
+- O locatário não co-confirma por defeito, mas pode pedir revisão/contestar.
+- As 48 horas contam do timestamp do pedido de revisão e constituem prazo interno de resposta do locador; não são caducidade de direitos nem impedem reclamações legais posteriores.
+- O registo original nunca é sobrescrito; resposta e evidências posteriores são acrescentadas ao histórico.
+- O silêncio ou expiração não representa aceitação automática.
+- Cauções e garantias são apenas registadas até validação jurídica e operacional específica; nenhuma movimentação de dinheiro.
+- A pesquisa normativa preliminar está documentada em `docs/M3_LEGAL_REVIEW_MOZAMBIQUE.md`; o modelo operacional está em `docs/M3_RENTAL_AGREEMENT_TEMPLATE_MZ.md`. Nenhum deles equivale a parecer jurídico.
 
-- CI do código anterior b33fcc7: Engineering Checks, M2 e M3 SUCCESS. Correcções SQL de upload e contrato de grants foram gravadas após esse CI; a revalidação do HEAD actual permanece necessária.
-- Supabase postflight em 25-12-2026: migrations adicionais registadas; rental_contract_certificates, customer_access_link_id e RPCs QR, upload Customer e estado de ocorrências presentes; grants verificados.
-- Os workflows verdes validam testes de código, TypeScript, ESLint, build Web e exports Android; não substituem a aplicação/validação das três migrations pendentes nem a aceitação M7.
-- O projecto Supabase continua ACTIVE_HEALTHY. A única issue de segurança devolvida pelo advisor foi a protecção nativa contra passwords comprometidas desactivada, já aceite/documentada e fora do âmbito a alterar.
-- PR #5 permanece Draft e aberta; PR #6 GPS independente.
+## Fora do fecho funcional M3
+
+Builds instaláveis, publicação em lojas, testes físicos Android/iOS, notificações push, sessões reais multi-tenant e E2E transversal ficam no âmbito de lançamento/M7. PR #6 GPS continua independente. Não executar merge, deploy, preview ou build Vercel sem autorização explícita.
