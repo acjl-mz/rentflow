@@ -219,7 +219,7 @@ as $$
 declare v_user uuid:=(select auth.uid());v_id uuid;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='28000';end if;
-  if not private.has_business_role(p_business_id,array['owner','admin','finance']) then raise exception 'Business permission denied' using errcode='42501';end if;
+  if not private.has_business_role(p_business_id,array['owner','admin','manager','finance']) then raise exception 'Business permission denied' using errcode='42501';end if;
   if p_currency_code !~ '^[A-Z]{3}$' or p_lessor_share_bps not between 0 and 10000 or p_platform_share_bps not between 0 and 10000
     or p_lessor_share_bps+p_platform_share_bps<>10000 or p_valid_from is null or (p_valid_until is not null and p_valid_until<=p_valid_from) then
     raise exception 'Invalid distribution rule' using errcode='22023';
