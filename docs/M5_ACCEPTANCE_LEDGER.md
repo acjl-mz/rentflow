@@ -1,51 +1,39 @@
 # RentFlow M5 — Acceptance ledger
 
-**Estado:** em desenvolvimento; não aprovado para merge.
-**Branch principal de integração:** `feat/m5-accounting-ledger-integrated`
-**PR de integração:** #16 (Draft; base `feat/m7-super-admin-and-business-web`). PR legado #15 permanece sem merge.
-**Último commit observado:** `7c65aafe48088822bf3846e6083d54ecc312a44d`.
+**Estado:** implementação em validação; não aprovada para merge.
+**Branch de integração:** `feat/m5-accounting-ledger-integrated`
+**PR:** #16 (Draft; base `feat/m7-super-admin-and-business-web`). PR legado #15 não foi integrado.
+**Último commit de código/testes:** `d8b976f7e06be9a32685b86ae32115f78b568fe8`.
 
-## Escopo
-- Ledger contabilístico append-only, com lançamentos de débito/crédito balanceados e idempotentes.
-- Beneficiários com verificação por owner/admin.
-- Liquidações e tentativas apenas sandbox; nenhuma movimentação real de fundos.
-- Falhas/retries, reconciliação e reversões compensatórias.
-- APIs com autorização por papel e contexto de negócio.
-- Workspace contabilístico e saldos.
-- Contrato SQL de RLS, grants e RPC.
+## Entregue nesta branch
+- Ledger append-only, lançamentos débito/crédito, beneficiários, liquidações, tentativas sandbox, reconciliação e reversões compensatórias.
+- APIs de negócio com autorização por papel e contexto de negócio.
+- Workspace Web em `/app/accounting`, agora com visão geral, indicadores, acções pendentes, beneficiários, actividade recente, separadores de liquidações e livro contabilístico, pesquisa e estados.
+- Layout responsivo desktop/mobile para a página contabilística, com paleta RentFlow navy/champagne e componentes consistentes com a M7.
+- Navegação M7 preservada; Contabilidade aparece apenas para papéis com `canManagePayments`.
+- Acções de verificação owner/admin; simulações/reconciliações/reversões owner/admin/finance, conforme as permissões da API.
+- Teste estático de UI/navegação/limites de papel adicionado à suite M5.
+- Corrigido o campo temporal das tentativas para `started_at`, conforme o esquema SQL (`attempts` não tem `created_at`).
 
-## Evidência existente
-- Workflow M5 run 51852253260: testes específicos e suite completa (113 testes) passaram; TypeScript falhou.
-- Falha TypeScript identificada: inputs nullable em reconcile RPC.
-- Workflow M4 run 51852253239: E2E browser e TypeScript mobile passaram; job M4 payments falhou no mesmo erro TypeScript da rota M5.
-- Correcções submetidas à rota de reconciliação e aos tipos RPC.
-- Idempotência explícita acrescentada à reconciliação e reversões; repetição de reversão após reversão total retorna o registo existente.
-- Nenhuma migration aplicada ao Supabase remoto; nenhum merge ou deploy.
+## Evidência CI
+- M5 run `51856136287`: sucesso no commit anterior à reformulação visual; testes M5, suite geral (113 testes), TypeScript, ESLint e build concluídos.
+- PR checks no mesmo commit: M4 `51856140894`, M3 `51856140881`, M2 `51856140886`, Engineering Checks `51856140855`: todos concluídos com sucesso.
+- A interface visual, o alinhamento `started_at` e o teste estático adicional foram submetidos depois desse commit. **Ainda não existe resultado CI final para o head actual**.
 
-## Pendências de aceitação
-- Reexecutar M5, M4, M2, M3, Engineering Checks, ESLint e build no commit final.
-- Executar migration e contrato M5 em Supabase local isolado, sem `supabase link`, sem paid branches e sem tocar no remoto.
-- Revisão técnica de todas as funções SECURITY DEFINER, search_path, autorização tenant-scoped e grants.
-- Corrigir e validar os tipos de retorno das RPCs em `database.types.ts`.
-- Acrescentar testes de API para permissões, validação, idempotência e erros.
-- Interface contabilística inicial adicionada em `app/app/accounting/page.tsx` e `components/workspace/accounting-manager.tsx`; requer TypeScript, lint, build e testes de browser.
-- Testes integrados UI/API/DB em ambiente local; Auth real multi-tenant e aceitação global pertencem a M7.
+## Pendências obrigatórias
+- Executar novamente M5, M4, M3, M2, Engineering Checks, TypeScript, ESLint e build no head final.
+- Executar migration e contrato M5 num Postgres/Supabase local isolado. Não usar `supabase link`, paid branches ou ambiente remoto.
+- Rever grants/RLS e todas as funções SECURITY DEFINER em execução SQL, não apenas por inspecção textual.
+- Adicionar/validar testes API e E2E de permissões, fluxos ledger, tentativas, reconciliação e reversões.
+- Confirmar navegação autenticada por perfil e renderização desktop/mobile em browser real.
+- Auth multi-tenant real e aceitação global continuam no escopo M7.
 
-## Riscos técnicos já identificados para resolução
-- A RPC de reconciliação e a de reversão têm verificações explícitas de idempotência em repetição, inclusive após alterações posteriores de estado; falta executar o contrato SQL.
-- O modelo de beneficiário da quota da plataforma precisa de revisão: actualmente a chave `(business_id, beneficiary_type)` cria um beneficiário platform por negócio. Confirmar que isto representa apenas uma obrigação contabilística e não uma carteira/custódia.
-- As seis funções `SECURITY DEFINER` têm `search_path` vazio, validação de `auth.uid()` e autorização por `private.has_business_role`; concedido `USAGE` do schema `private` a `authenticated`. Falta validar grants/RLS no Postgres local.
-- Workflow M5 actualizado para aceitar PR com base M7; execução do commit final ainda pendente.
+## Riscos e limites
+- Beneficiário `platform` é uma obrigação contabilística por negócio; confirmar no teste SQL que não cria carteira nem custódia de fundos.
+- Todas as liquidações são `sandbox`; sem M-Pesa B2C, transferências, wallet, custódia ou movimentação real.
+- Nenhuma migration foi aplicada ao Supabase remoto.
+- Sem merge, deploy, preview ou promoção para produção.
 
-## Estado de integração actual
-- PR #16: branch M5 recriada sobre M7 actual, 16 commits ahead / zero behind; GitHub indicou `mergeable=true` antes da actualização do workflow.
-- Menu responsivo e helper de navegação por perfil da M7 preservados; item Contabilidade visível apenas para perfis com `canManagePayments`.
-- A verificação de beneficiários está condicionada a owner/admin também na interface; API mantém autorização independente.
-- Workflow M5 agora inclui a branch integrada no trigger de push; execução final pendente.
-- Sem merge, deploy ou migration remota.
-
-## Limites de controlo
-- Não executar pagamentos reais, M-Pesa B2C, transferências ou custódia.
-- Não aplicar migration remota sem autorização explícita.
-- Não usar Supabase paid development branches.
-- Não fazer merge, deploy, preview ou promoção sem autorização explícita.
+## Integração
+- A branch integrada foi recriada sobre a M7 actual; comparação anterior indicava zero commits atrás.
+- O PR #16 permanece Draft e não deve ser integrado até CI final, contrato SQL e E2E aprovados.
