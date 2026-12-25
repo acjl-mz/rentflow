@@ -27,14 +27,16 @@ test("role-aware workspace menus remain visible, scoped and usable on desktop an
 
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [role, labels] of cases) {
+    await page.goto(`/e2e-navigation?role=${role}`);
     const card = page.getByTestId(`role-${role}`);
+    await expect(card).toBeVisible();
     const toggle = card.getByRole("button", { name: "Menu" });
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    if (role === "owner") await page.screenshot({ path: "test-results/m4-navigation-mobile.png", fullPage: true });
     for (const label of labels) await expect(card.getByRole("link", { name: label })).toBeVisible();
+    if (role === "owner") await page.screenshot({ path: "test-results/m4-navigation-mobile.png", fullPage: true });
     await card.getByRole("link", { name: labels[0] }).click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   }
