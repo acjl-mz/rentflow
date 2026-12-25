@@ -12,11 +12,12 @@ const roles = [
   { id: "global-admin", label: "Global admin", items: [{href:"/app",label:"Workspace"},{href:"/app/admin",label:"Administração"},{href:"/app/account",label:"Perfil"}] },
 ] satisfies {id:string;label:string;items:WorkspaceNavigationItem[]}[];
 
-export function E2ENavigationHarness() {
+export function E2ENavigationHarness({ roleFilter }: { roleFilter?: string }) {
+ const visibleRoles = roleFilter ? roles.filter(role => role.id === roleFilter) : roles;
  return <main className="workspace-home" data-testid="e2e-navigation">
   <div className="workspace-intro"><span className="auth-eyebrow">RENTFLOW · TESTE DE NAVEGAÇÃO</span><h1>Menus por perfil</h1><p>Ambiente isolado para validar a navegação responsiva e permissões de acesso.</p></div>
   <div className="workspace-grid">
-   {roles.map(role=><section className="workspace-card" data-testid={`role-${role.id}`} key={role.id}>
+   {visibleRoles.map(role=><section className="workspace-card" data-testid={`role-${role.id}`} key={role.id}>
     <span className="workspace-card-kicker">PERFIL</span><h2>{role.label}</h2>
     <WorkspaceNavigation items={role.items}/>
    </section>)}
