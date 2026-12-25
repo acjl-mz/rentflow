@@ -3,7 +3,7 @@ import { Pressable, Text, TextInput, View, StyleSheet } from "react-native";
 import { businessApiRequest } from "../lib/business-api";
 
 type Vehicle = { id: string; registration_number: string; make: string; model: string; manufacture_year: number; status: string; daily_rate: number };
-type Reservation = { id: string; start_at: string; end_at: string; status: string; total_amount: number | null; currency_code: string; vehicles?: { registration_number: string; make: string; model: string } | null; customers?: { full_name: string } | null };
+type Reservation = { id: string; vehicle_id: string; customer_id: string | null; start_at: string; end_at: string; status: string; total_amount: number | null; currency_code: string; vehicles?: { registration_number: string; make: string; model: string } | null; customers?: { full_name: string } | null };
 type ReservationExtension = { id: string; reservation_id: string; requested_end_at: string; reason: string | null; status: "pending" | "approved" | "rejected"; decision_note: string | null; additional_days: number | null; additional_amount: number | null; created_at: string };
 type ExtensionState = { items: ReservationExtension[]; can_request: boolean; can_decide: boolean };
 type ContractTemplate = { id: string; name: string; status: string; current_version: number; rental_contract_template_versions?: { id: string; version_number: number; title: string; published_at: string | null }[] };
@@ -22,6 +22,7 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
   const [extensions, setExtensions] = useState<Record<string, ExtensionState>>({});
   const [extensionEnd, setExtensionEnd] = useState<Record<string, string>>({});
   const [extensionReason, setExtensionReason] = useState<Record<string, string>>({});
+  const [reservationForm, setReservationForm] = useState({ vehicle_id: "", customer_id: "", start_at: "", end_at: "", notes: "" });
   const [templateByReservation, setTemplateByReservation] = useState<Record<string,string>>({});
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [incidentForm, setIncidentForm] = useState({ contract_id: "", inspection_id: "", category: "damage", severity: "medium", title: "", description: "" });
@@ -104,6 +105,26 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
       await load();
     } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível registar a viatura."); }
     finally { setBusy(false); }
+  }
+
+  async function createReservation() {
+    const { vehicle_id, customer_id, start_at, end_at, notes } = reservationForm;
+    const validDate = (value: string) => /(Z|[+-][0-9]{2}:[0-9]{2})$/.test(value) && Number.isFinite(Date.parse(value));
+    if (!vehicle_id || !validDate(start_at) || !validDate(end_at) || Date.parse(end_at) <= Date.parse(start_at)) {
+      onError("Seleccione uma viatura e indique datas válidas com fuso horário, garantindo que a devolução é posterior à recolha.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await businessApiRequest("/api/core/reservations", {
+        accessToken, businessId, method: "POST",
+        body: { vehicle_id, customer_id: customer_id || null, start_at, end_at, notes: notes.trim() || undefined },
+      });
+      setReservationForm({ vehicle_id: "", customer_id: "", start_at: "", end_at: "", notes: "" });
+      await load();
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "Não foi possível criar a reserva.");
+    } finally { setBusy(false); }
   }
 
   async function transition(id: string, status: "confirmed" | "cancelled" | "completed") {
@@ -253,6 +274,21 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
         {i.status==="resolved" ? <Pressable disabled={busy} onPress={()=>void updateIncident(i.id,"closed","Ocorrência encerrada pelo responsável do negócio.")} style={styles.action}><Text style={styles.actionText}>Encerrar</Text></Pressable> : null}
       </View>
     </View>)}
+    <Text style={styles.section}>Nova reserva</Text>
+    <Text style={styles.muted}>Escolha uma viatura e o período. O servidor calcula a tarifa e verifica conflitos de disponibilidade.</Text>
+    <Text style={styles.muted}>Viatura *</Text>
+    {vehicles.filter(vehicle => vehicle.status === "available").map(vehicle => <Pressable key={vehicle.id} onPress={() => setReservationForm(state => ({ ...state, vehicle_id: vehicle.id }))} style={[styles.action, reservationForm.vehicle_id === vehicle.id && styles.selectedAction]}>
+      <Text style={styles.actionText}>{reservationForm.vehicle_id === vehicle.id ? "✓ " : ""}{vehicle.registration_number} · {vehicle.make} {vehicle.model} · {vehicle.daily_rate.toLocaleString("pt-MZ")}/dia</Text>
+    </Pressable>)}
+    <Text style={styles.muted}>Cliente (opcional)</Text>
+    <Pressable onPress={() => setReservationForm(state => ({ ...state, customer_id: "" }))} style={[styles.action, !reservationForm.customer_id && styles.selectedAction]}><Text style={styles.actionText}>Sem cliente associado</Text></Pressable>
+    {customers.map(customer => <Pressable key={customer.id} onPress={() => setReservationForm(state => ({ ...state, customer_id: customer.id }))} style={[styles.action, reservationForm.customer_id === customer.id && styles.selectedAction]}>
+      <Text style={styles.actionText}>{reservationForm.customer_id === customer.id ? "✓ " : ""}{customer.full_name}</Text>
+    </Pressable>)}
+    <TextInput placeholder="Recolha (ISO 8601 com fuso, ex. 2027-01-10T09:00:00+02:00)" autoCapitalize="none" style={styles.input} value={reservationForm.start_at} onChangeText={value => setReservationForm(state => ({ ...state, start_at: value }))}/>
+    <TextInput placeholder="Devolução (ISO 8601 com fuso)" autoCapitalize="none" style={styles.input} value={reservationForm.end_at} onChangeText={value => setReservationForm(state => ({ ...state, end_at: value }))}/>
+    <TextInput placeholder="Notas da reserva (opcional)" style={styles.input} value={reservationForm.notes} onChangeText={value => setReservationForm(state => ({ ...state, notes: value }))}/>
+    <Pressable disabled={busy} onPress={() => void createReservation()} style={styles.button}><Text style={styles.buttonText}>{busy ? "A registar…" : "Criar reserva"}</Text></Pressable>
     <Text style={styles.section}>Reservas ({reservations.length})</Text>
     <Text style={styles.muted}>Nas reservas confirmadas pode criar e emitir o contrato. A emissão gera o documento, mas não representa assinatura nem aceitação jurídica do cliente.</Text>
     {reservations.map(r=><View key={r.id} style={styles.item}>
