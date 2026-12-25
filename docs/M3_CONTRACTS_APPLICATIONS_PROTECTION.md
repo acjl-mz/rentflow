@@ -2,7 +2,7 @@
 
 **Estado do código em 25-12-2026:** contratos/modelos, APIs Core Bearer, Business App e Customer App estão implementados na branch de integração M3. Os workflows Engineering, M2 e M3 passaram no commit b33fcc7; o workflow M3 incluiu TypeScript móvel e exportações Android Business/Customer. Isto valida o código e os contratos automatizados, não a execução real contra o schema remoto.
 
-**Estado da base de dados remota (consulta read-only em 25-12-2026):** o projecto rentflow está ACTIVE_HEALTHY e contém as migrations M3 até 20261222100000_m3_schedule_inspection_review_expiry. As três migrations seguintes existentes na branch — QR (20261223120000), upload de evidências do locatário (20261224100000) e ciclo de estado de ocorrências (20261224120000) — ainda não constam do histórico remoto; a consulta ao catálogo confirmou que os respectivos objectos/RPCs não existem. Não foram aplicadas migrations remotas. A divergência histórica de oito migrations Core remotas sem ficheiros-fonte na branch continua documentada em docs/SUPABASE_HISTORICAL_RECONCILIATION.md; por isso, não executar db reset local nem assumir uma cadeia reproduzível até recuperar fontes autênticas ou aprovar baseline próprio.
+**Estado da base de dados remota (25-12-2026):** projecto ACTIVE_HEALTHY. As migrations QR, upload Customer e estado de ocorrências foram aplicadas em sequência, com registo no histórico remoto. O postflight confirmou tabelas, coluna, RPCs e grants; o contrato SQL M3 executou sem excepções. As oito migrations Core históricas sem ficheiros-fonte continuam documentadas e intactas; não foi executado reset nem alterado o histórico anterior.
 
 ## Comportamentos implementados
 
@@ -38,10 +38,10 @@
 - **CI de domínio:** Engineering, M2 e M3 aprovados no commit b33fcc7; M3 inclui TypeScript móvel e exportações Android Business e Customer.
 
 ### Pendente de integração/validação de domínio
-- **Migration QR 20261223120000:** código, RPCs, endpoint e interface existem na branch; migration não aplicada ao remoto, pelo que emissão/revogação/verificação não estão validadas contra a base real.
-- **Migration de upload Customer 20261224100000:** endpoint token-scoped e validação de ficheiro implementados; colunas/RPCs necessárias ainda não existem no remoto.
-- **Migration de estado de ocorrências 20261224120000:** RPC e endpoint implementados; função ainda não existe no remoto. A validação também passou a rejeitar estado SQL NULL.
-- **Contrato SQL M3:** asserções foram ampliadas para verificar QR, upload Customer, RPCs e grants; ainda não foram executadas porque os objectos das três migrations acima estão ausentes.
+- **Migration QR 20261223120000:** aplicada ao remoto; tabela e RPCs existem e grants foram confirmados. Falta rate limiting distribuído e validação funcional real da jornada.
+- **Migration de upload Customer 20261224100000:** aplicada ao remoto. Wrappers públicos SECURITY DEFINER têm execução exclusiva por service_role; endpoint usa o cliente privado e mantém o token limitado ao contrato/inspecção.
+- **Migration de estado de ocorrências 20261224120000:** aplicada ao remoto; RPC presente e validação rejeita estado SQL NULL.
+- **Contrato SQL M3:** executado com sucesso após as migrations; confirmou tabelas, RLS/FORCE RLS, wrappers e grants, bucket privado, cron de expiração e janela de 48 horas.
 - **QR rate limiting:** limitação distribuída por IP/token ainda não implementada. Não afirmar protecção contra abuso.
 - **Reprodutibilidade local:** oito migrations Core antigas constam do histórico remoto sem ficheiros-fonte na branch. Não criar migrations históricas artificiais nem aplicar reset local até existir baseline autêntico e aprovado.
 - **Revisão jurídica:** pesquisa e matriz preliminar concluídas; parecer formal por profissional habilitado em Moçambique permanece pendente. Até lá, não apresentar modelos como legalmente aprovados nem movimentar cauções.
@@ -52,11 +52,11 @@
 - Garantias/cauções são apenas registadas; o módulo não recebe, retém, movimenta nem devolve fundos.
 - QR verifica apenas registo RentFlow, nunca propriedade, licenciamento, seguro ou regularidade oficial.
 - Sessões reais e aceitação E2E transversal permanecem M7.
-- Nenhuma migration remota, merge, deploy, preview ou build Vercel foi executada nesta intervenção.
+- As três migrations incrementais foram aplicadas; não houve merge, deploy, preview ou build Vercel.
 ## Evidência e limites
 
-- CI no commit b33fcc7: Engineering Checks SUCCESS; M2 Domain Validation SUCCESS; M3 Contract Domain Validation SUCCESS, incluindo exportações Android Business e Customer.
-- Consulta Supabase read-only em 25-12-2026: migrations remotas terminam em 20261222100000; rental_contract_certificates, rental_inspection_evidence.customer_access_link_id, public.update_rental_incident_status e RPCs de upload Customer/QR estão ausentes.
+- CI do código anterior b33fcc7: Engineering Checks, M2 e M3 SUCCESS. Correcções SQL de upload e contrato de grants foram gravadas após esse CI; a revalidação do HEAD actual permanece necessária.
+- Supabase postflight em 25-12-2026: migrations adicionais registadas; rental_contract_certificates, customer_access_link_id e RPCs QR, upload Customer e estado de ocorrências presentes; grants verificados.
 - Os workflows verdes validam testes de código, TypeScript, ESLint, build Web e exports Android; não substituem a aplicação/validação das três migrations pendentes nem a aceitação M7.
 - O projecto Supabase continua ACTIVE_HEALTHY. A única issue de segurança devolvida pelo advisor foi a protecção nativa contra passwords comprometidas desactivada, já aceite/documentada e fora do âmbito a alterar.
 - PR #5 permanece Draft e aberta; PR #6 GPS independente.
