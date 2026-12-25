@@ -83,10 +83,14 @@ begin
     raise exception 'Customer outstanding balance is missing';
   end if;
   if position('''business_id'',v_link.business_id' in
-      pg_get_functiondef('private.get_rental_customer_payments(text)'::regprocedure))>0
+      pg_get_functiondef('private.get_rental_customer_payments(text)'::regprocedure))=0
     or position('''contract_id'',v_link.contract_id' in
-      pg_get_functiondef('private.get_rental_customer_payments(text)'::regprocedure))>0 then
-    raise exception 'Customer payment response exposes internal business or contract identifiers';
+      pg_get_functiondef('private.get_rental_customer_payments(text)'::regprocedure))=0 then
+    raise exception 'Trusted server-side payment context is missing tenant or contract identifiers';
+  end if;
+  if not has_function_privilege('anon','public.get_rental_customer_payments(text)','execute')=false
+    or not has_function_privilege('authenticated','public.get_rental_customer_payments(text)','execute')=false then
+    raise exception 'Customer payment context RPC must remain service-role only';
   end if;
 end $$;
 
