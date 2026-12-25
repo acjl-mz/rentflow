@@ -3,7 +3,7 @@
 **Data de reconciliação:** 25-12-2026  
 **Branch:** feat/m3-business-app-core-api  
 **PR:** #5 — Draft, aberta, sem merge  
-**HEAD verificado em 25-12-2026:** a3e9eae562f72dbbc2c968cb6157a22223b7f197
+**HEAD verificado em 25-12-2026:** e408d95a24149c8eb7907a5a086c32254282d06e
 
 ## Percentual do milestone
 
@@ -41,9 +41,9 @@ Project ref dgkegqtthjvnlnfmkamu, estado ACTIVE_HEALTHY.
 
 | Workflow | Run | Resultado |
 |---|---:|---|
-| Engineering Checks | 51740495565 (dbecade) | SUCCESS |
-| M2 Domain Validation | 51740495588 (dbecade) | SUCCESS |
-| M3 Contract Domain Validation | 51740495577 (dbecade) | SUCCESS |
+| Engineering Checks | 51743428441 (e408d95) | SUCCESS |
+| M2 Domain Validation | 51743428440 (e408d95) | SUCCESS |
+| M3 Contract Domain Validation | 51743428452 (e408d95) | SUCCESS |
 
 O workflow M3 incluiu testes M3, TypeScript, ESLint, build Web, TypeScript móvel e exports Android Business e Customer. Estes resultados não provam a aplicação das migrations remotas nem aceitação funcional em dispositivos reais.
 
