@@ -24,10 +24,10 @@ test("M5 accounting workspace renders its financial sections, role actions and r
  await page.screenshot({path:"test-results/m5-accounting-desktop.png",fullPage:true});
  await page.getByRole("button",{name:/Lançar no ledger/}).click();
  await expect.poll(()=>calls).toContain("ledger");
- await page.getByRole("button",{name:/Liquidações/}).click();
+ await page.getByRole("tab",{name:/Liquidações/}).click();
  await expect(page.getByText("600,00 MT")).toBeVisible();
  await expect(page.getByRole("button",{name:"Simular sucesso"})).toBeVisible();
- await page.getByRole("button",{name:/Livro de movimentos/}).click();
+ await page.getByRole("tab",{name:/Livro de movimentos/}).click();
  await expect(page.getByRole("heading",{name:"Livro contabilístico"})).toBeVisible();
  await page.getByPlaceholder("Conta, movimento ou origem…").fill("direct_receipt_control");
  await expect(page.getByText("direct_receipt_control")).toBeVisible();
