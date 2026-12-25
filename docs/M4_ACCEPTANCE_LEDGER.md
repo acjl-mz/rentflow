@@ -96,3 +96,13 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [x] Added responsive balance summary cards to both finance and customer experiences.
 
 - [x] Business finance API now returns per-charge confirmed, pending and outstanding amounts; the workspace shows consolidated portfolio totals.
+
+## Cross-milestone interface alignment — M1 and M3 (2026-12-25)
+
+- [x] M1 onboarding: validate business membership records before rendering, and safely handle empty display names.
+- [x] M3 Customer Portal: replace raw checklist JSON with readable checklist rows and translated inspection states.
+- [x] M3 Customer Portal: stop presenting raw contract snapshot JSON as a substitute for an issued document; show a clear customer-facing message instead.
+- [x] M3 Contract archive: display human reservation context (vehicle, customer and date) where available instead of truncated reservation UUID.
+- [x] Added shared responsive styles for onboarding/workspace and customer contract/inspection presentation.
+- [x] Added cross-milestone regression assertions.
+- [ ] Visual and authenticated role validation remains pending; no prior milestone is being re-accepted by these UI-only changes.
