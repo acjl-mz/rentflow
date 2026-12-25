@@ -33,14 +33,22 @@ export async function GET(request: Request) {
     return { ...proof, signed_url: data?.signedUrl ?? null };
   }));
   return NextResponse.json({
-    charges: (charges ?? []).map((charge) => ({
-      ...charge,
-      payments: paymentRows.filter((payment) => payment.charge_id === charge.id).map((payment) => ({
-        ...payment,
-        distributions: (distributions.data ?? []).filter((line) => line.payment_transaction_id === payment.id),
-        proofs: proofRows.filter((proof) => proof.payment_transaction_id === payment.id).map(({ storage_path: _path, ...proof }) => proof),
-      })),
-    })),
+    charges: (charges ?? []).map((charge) => {
+      const chargePayments = paymentRows.filter((payment) => payment.charge_id === charge.id);
+      const paidAmount = chargePayments.filter((payment) => payment.status === "confirmed").reduce((sum, payment) => sum + Number(payment.amount), 0);
+      const pendingAmount = chargePayments.filter((payment) => ["proof_submitted", "under_review"].includes(payment.status)).reduce((sum, payment) => sum + Number(payment.amount), 0);
+      return {
+        ...charge,
+        paid_amount: Number(paidAmount.toFixed(2)),
+        pending_amount: Number(pendingAmount.toFixed(2)),
+        outstanding_amount: Number(Math.max(0, Number(charge.amount) - paidAmount - pendingAmount).toFixed(2)),
+        payments: chargePayments.map((payment) => ({
+          ...payment,
+          distributions: (distributions.data ?? []).filter((line) => line.payment_transaction_id === payment.id),
+          proofs: proofRows.filter((proof) => proof.payment_transaction_id === payment.id).map(({ storage_path: _path, ...proof }) => proof),
+        })),
+      };
+    }),
     rules: rules.data ?? [],
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
