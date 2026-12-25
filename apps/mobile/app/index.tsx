@@ -485,6 +485,7 @@ const styles = StyleSheet.create({
   heading: { color: "#142B45", fontSize: 23, fontWeight: "700" }, body: { color: "#5C6876", fontSize: 14, lineHeight: 21 },
   input: { borderWidth: 1, borderColor: "#DCE3EA", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 13, color: "#142B45", backgroundColor: "#FFFFFF" },
   button: { backgroundColor: "#142B45", padding: 15, borderRadius: 10, alignItems: "center" }, buttonText: { color: "#FFFFFF", fontWeight: "700" },
+  action: { borderWidth: 1, borderColor: "#C5A46D", borderRadius: 9, paddingHorizontal: 13, paddingVertical: 11, alignItems: "center" }, actionText: { color: "#142B45", fontSize: 12, fontWeight: "700" },
   pressed: { opacity: 0.85 }, disabled: { opacity: 0.45 }, note: { color: "#788594", fontSize: 12, lineHeight: 18 }, small: { color: "#718093", fontSize: 12 },
   error: { color: "#B42318", fontSize: 13 }, link: { color: "#8B6A3E", fontWeight: "700", fontSize: 12 },
   checkRow: { paddingVertical: 4 },
