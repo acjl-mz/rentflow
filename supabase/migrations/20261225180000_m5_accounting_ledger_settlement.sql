@@ -354,3 +354,44 @@ returns uuid language sql security invoker set search_path=''
 as $$ select private.verify_rental_financial_beneficiary($1,$2,$3); $$;
 revoke all on function public.verify_rental_financial_beneficiary(uuid,text,text) from public,anon;
 grant execute on function public.verify_rental_financial_beneficiary(uuid,text,text) to authenticated;
+
+
+create or replace function private.get_rental_accounting_workspace(p_business_id uuid)
+returns jsonb language plpgsql security definer set search_path='pg_catalog'
+as $$
+declare v_user uuid:=(select auth.uid());v_result jsonb;
+begin
+ if v_user is null then raise exception 'Authentication required' using errcode='28000'; end if;
+ if not private.has_business_role(p_business_id,array['owner','admin','manager','finance']) then raise exception 'Business permission denied' using errcode='42501'; end if;
+ select jsonb_build_object(
+  'beneficiaries',coalesce((select jsonb_agg(to_jsonb(b) order by b.beneficiary_type) from public.rental_financial_beneficiaries b where b.business_id=p_business_id),'[]'::jsonb),
+  'settlements',coalesce((select jsonb_agg(to_jsonb(s)||jsonb_build_object(
+    'beneficiary_type',b.beneficiary_type,
+    'attempts',coalesce((select jsonb_agg(to_jsonb(a) order by a.attempt_number desc) from public.rental_settlement_attempts a where a.settlement_id=s.id),'[]'::jsonb),
+    'reconciliations',coalesce((select jsonb_agg(to_jsonb(r) order by r.reconciled_at desc) from public.rental_settlement_reconciliations r where r.settlement_id=s.id),'[]'::jsonb),
+    'reversals',coalesce((select jsonb_agg(to_jsonb(rv) order by rv.created_at desc) from public.rental_settlement_reversals rv where rv.settlement_id=s.id),'[]'::jsonb)
+  ) order by s.created_at desc) from public.rental_settlements s join public.rental_financial_beneficiaries b on b.id=s.beneficiary_id and b.business_id=s.business_id where s.business_id=p_business_id),'[]'::jsonb),
+  'ledger',coalesce((select jsonb_agg(to_jsonb(l) order by l.recorded_at desc) from public.rental_accounting_ledger_entries l where l.business_id=p_business_id),'[]'::jsonb),
+  'confirmed_unposted',coalesce((select jsonb_agg(jsonb_build_object('payment_id',p.id,'amount',p.amount,'currency_code',p.currency_code,'confirmed_at',p.confirmed_at,'charge_id',p.charge_id))
+    from public.rental_payment_transactions p
+    where p.business_id=p_business_id and p.status='confirmed'
+      and exists(select 1 from public.rental_payment_distributions d where d.payment_transaction_id=p.id and d.business_id=p_business_id)
+      and not exists(select 1 from public.rental_settlements s join public.rental_payment_distributions d on d.id=s.distribution_id where d.payment_transaction_id=p.id and s.business_id=p_business_id)
+  ),'[]'::jsonb),
+  'balances',jsonb_build_object(
+   'calculated',coalesce((select sum(amount) from public.rental_settlements where business_id=p_business_id and status='calculated'),0),
+   'processing',coalesce((select sum(amount) from public.rental_settlements where business_id=p_business_id and status='processing'),0),
+   'settled',coalesce((select sum(amount) from public.rental_settlements where business_id=p_business_id and status in ('settled','partially_reversed')),0),
+   'failed',coalesce((select sum(amount) from public.rental_settlements where business_id=p_business_id and status in ('failed','reconciliation_required')),0),
+   'reversed',coalesce((select sum(amount) from public.rental_settlement_reversals where business_id=p_business_id),0)
+  )
+ ) into v_result;
+ return v_result;
+end $$;
+revoke all on function private.get_rental_accounting_workspace(uuid) from public,anon,authenticated;
+grant execute on function private.get_rental_accounting_workspace(uuid) to authenticated;
+create or replace function public.get_rental_accounting_workspace(p_business_id uuid)
+returns jsonb language sql security invoker set search_path=''
+as $$ select private.get_rental_accounting_workspace($1); $$;
+revoke all on function public.get_rental_accounting_workspace(uuid) from public,anon;
+grant execute on function public.get_rental_accounting_workspace(uuid) to authenticated;
