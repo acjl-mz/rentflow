@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { businessApiRequest } from "../lib/business-api";
 import { BusinessOperations } from "./business-operations";
 import { BusinessFinance } from "./business-finance";
+import { CustomerPayments } from "./customer-payments";
 import { buildCustomerEvidenceEndpoint, buildCustomerEvidenceUploadEndpoint, buildCustomerPortalEndpoint, extractRentalAccessToken, getRentFlowWebOrigin } from "../lib/customer-portal";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -349,6 +350,7 @@ export default function HomeScreen() {
           </>}
         </View>)}
         {customerError ? <Text style={styles.error}>{customerError}</Text> : null}
+        {webUrl ? <CustomerPayments origin={webUrl} token={customerToken} /> : null}
       </>}
     </ScrollView></SafeAreaView>
   );
