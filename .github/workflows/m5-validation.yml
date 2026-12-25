@@ -36,7 +36,7 @@ jobs:
         run: supabase migration up --local
       - name: Execute M5 database security and accounting contract
         run: |
-          DB_URL="$(supabase status -o env | awk -F\x27"\x27 '/^DB_URL=/{print $2}')"
+          DB_URL="$(supabase status -o env | grep '^DB_URL=' | cut -d '"' -f2)"
           test -n "$DB_URL"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rentflow_m5_accounting_contract.sql
       - name: M5 accounting contract tests
