@@ -1,53 +1,70 @@
 # RentFlow — ledger de aceitação M3
 
-**Data de reconciliação:** 25-12-2026  
-**Branch:** feat/m3-business-app-core-api  
-**PR:** #5 — Draft, aberta, sem merge  
-**HEAD verificado antes desta actualização:** 07aa032d919096d3be352017310b6c31e9ee9136
+**Reconciliação:** 25-12-2026  
+**Branch:** `feat/m3-business-app-core-api`  
+**PR:** [#5 — Draft, aberta, sem merge](https://github.com/acjl-mz/rentflow/pull/5)  
+**HEAD verificado:** `3fb46286f82a2711e7a7f6aaa7dfeb9279c4b9ae`
 
-## Percentual do milestone
+## Estado consolidado
 
-**M3: 60%**. As três migrations incrementais base M3 foram aplicadas ao Supabase remoto e o contrato SQL de schema, RLS, RPCs e grants executou sem excepções. O incremento de 5 pontos corresponde à integração efectiva das tabelas e RPCs no ambiente remoto. Rate limiting QR, validação funcional real das jornadas e parecer jurídico continuam pendentes.
+**M3: 60% (não recalculado nesta reconciliação).** Código, migração QR rate-limit e controlo de grants foram consolidados no ambiente remoto. O contrato SQL M3 voltou a executar sem excepções após a correcção de privilégio. O percentual só será revisto quando a validação funcional própria das jornadas e restantes critérios de aceitação forem concluídos.
 
-## Matriz de aceitação M3
+| Critério | Estado | Evidência / pendência |
+|---|---|---|
+| Contratos, modelos, versões e emissão | Implementado; CI verde | Core API e testes de domínio |
+| Core API SSR/Bearer, membership e permissões | Implementado; CI verde | Contexto de negócio validado no servidor |
+| Business App | Integrada; CI/export Android verde | Frota, clientes, reservas, extensões, contratos e operações |
+| Customer App/portal | Integrada; CI/export Android verde | Link temporário, contrato, evidências e revisão |
+| Entrega/devolução e revisão 48h | Implementado; SQL contract verde | Locador regista; locatário pode pedir revisão; original e histórico preservados |
+| Protecção contratual e ocorrências | Implementado; SQL contract verde | RPCs e grants verificados |
+| QR: emissão, revogação e verificação | Implementado; rate limit aplicado | Migration `20261225070000_m3_qr_verification_rate_limit`; função limitada apenas executável por service_role |
+| Contrato SQL M3 | Aprovado na última execução | `supabase/tests/rentflow_m3_database_contract.sql`, resultado sem excepções |
+| Reprodutibilidade local das migrations Core históricas | Pendente documental/estrutural | Oito versões remotas sem ficheiros-fonte verificáveis; não fabricar histórico nem executar reset |
+| Parecer jurídico formal | Pendente externo | Profissional habilitado em Moçambique deve validar modelos e operação |
+| Sessões reais, dispositivos e E2E transversal | Reservado ao M7 | Não bloqueia a validação própria do domínio M3 |
 
-| Critério | Estado | Evidência / dependência | Impacto |
-|---|---|---|---|
-| Contratos, modelos, versões e emissão | Implementado e validado por CI | Core API, testes M3, PR #5; CI 51694321632 SUCCESS | Contribui para fecho |
-| Core API SSR/Bearer, membership e permissões | Implementado e validado por CI | lib/auth/api-context.ts; testes M3/Engineering SUCCESS | Contribui para fecho |
-| Business App operacional integrada | Implementado e validado por CI | clientes, frota, reservas, extensões, contratos e operações; export Android SUCCESS | Contribui para fecho |
-| Customer App/portal e links temporários | Implementado e validado por CI | token-scoped, evidências e revisões; export Android SUCCESS | Contribui para fecho |
-| Entrega/devolução e revisão de 48h | Implementado; validação DB parcial | migrations core e 20261224100000 aplicadas; contrato SQL passou | Parcial |
-| Protecção contratual e ocorrências | Implementado em código; DB incompleto | migration 20261224120000 aplicada; RPC presente e grants validados pelo contrato SQL | Parcial |
-| QR: emissão, revogação e verificação pública | Código base e DB implementados; rate limiting preparado em branch | migration 20261223120000 aplicada; nova migration 20261225070000 e rota protegida preparadas, aguarda CI do novo HEAD e aplicação remota autorizada | Parcial |
-| Verificação SQL M3 de schema, RLS, grants e RPCs | Executada com sucesso | supabase/tests/rentflow_m3_database_contract.sql; verificou tabelas, RLS/FORCE RLS, RPCs, grants, bucket, cron e regra de 48h | Concluída |
-| Reprodutibilidade de migrations local | Bloqueada por histórico divergente | oito migrations Core remote-only documentadas em docs/SUPABASE_HISTORICAL_RECONCILIATION.md | Pendente |
-| Parecer jurídico formal (contratos, caução, QR e dados) | Pendente externo | docs/M3_LEGAL_REVIEW_MOZAMBIQUE.md; profissional habilitado em Moçambique | Pendente |
-| Sessões reais, dispositivos e E2E transversal | Adiado para M7 | Directiva principal, secções 9 e 9.1 | Não bloqueia validação própria M3 |
+## Supabase — estado remoto confirmado
 
-## Reconciliação Supabase — estado remoto após aplicação em 25-12-2026
+Project ref: `dgkegqtthjvnlnfmkamu`.
 
-Project ref dgkegqtthjvnlnfmkamu, estado ACTIVE_HEALTHY.
+Migrations base M3 já existentes:
+- `20261225060201` — QR verification base (`20261223120000_m3_contract_qr_verification`).
+- `20261225060220` — Customer evidence upload (`20261224100000_m3_customer_evidence_upload`).
+- `20261225060241` — incident resolution workflow (`20261224120000_m3_incident_resolution_workflow`).
 
-- As três migrations adicionais foram aplicadas com sucesso via Supabase migration runner, em ordem: QR, upload Customer e ciclo de estado de ocorrências.
-- Versões geradas no histórico remoto: 20261225060201 / 20261223120000_m3_contract_qr_verification; 20261225060220 / 20261224100000_m3_customer_evidence_upload; 20261225060241 / 20261224120000_m3_incident_resolution_workflow.
-- Postflight read-only confirmou tabela QR, coluna customer_access_link_id, uploaded_by nullable e todas as RPCs públicas/privadas esperadas.
-- Grants confirmados: apenas service_role executa os wrappers de upload Customer; anon executa apenas verificação QR; anon não executa RPC de ocorrências.
-- O contrato SQL M3 completo executou sem excepções; bucket privado, RLS/FORCE RLS, privilégios e cron de expiração confirmados.
-- As oito migrations históricas sem ficheiros-fonte continuam intactas; não houve reset nem alteração do histórico anterior.
-- Não executar supabase db reset local: oito versões Core remotas não têm ficheiros-fonte verificáveis na branch. Não inventar migrations históricas nem alterar schema_migrations.
+Incremento aplicado nesta reconciliação:
+- `m3_qr_verification_rate_limit` — tabela privada de contadores e RPC `verify_rental_contract_certificate_rate_limited(text,text)`.
+- A primeira tentativa revelou incompatibilidade SQL na expressão `pg_catalog.extract`; a versão corrigida foi aplicada.
+- O postflight confirmou a tabela e a função.
+- A primeira execução do contrato SQL revelou que a função limitada ainda era executável por `anon`; o grant foi corrigido. Estado final: `anon` não executa a função limitada; `service_role` executa.
+- O contrato SQL M3 completo foi novamente executado e terminou sem excepções.
 
-## Evidência CI
+**Nota de segurança:** a verificação pública é mediada pela rota/API do servidor; a função SQL limitada é privada à camada `service_role`. Não conceder execução directa a `anon`.
+
+As oito migrations Core remotas sem fonte continuam intactas. Não executar `supabase db reset`, não inventar ficheiros históricos e não alterar `schema_migrations`.
+
+## CI — HEAD 3fb46286
 
 | Workflow | Run | Resultado |
 |---|---:|---|
-| Engineering Checks | 51744192376 (07aa032d) | SUCCESS |
-| M2 Domain Validation | 51744192403 (07aa032d) | SUCCESS |
-| M3 Contract Domain Validation | 51744192389 (07aa032d) | SUCCESS |
+| Engineering Checks | 51755414465 | SUCCESS |
+| M2 Domain Validation | 51755414460 | SUCCESS |
+| M3 Contract Domain Validation | 51755414470 | SUCCESS |
 
-O workflow M3 incluiu testes M3, TypeScript, ESLint, build Web, TypeScript móvel e exports Android Business e Customer. Estes resultados não provam a aplicação das migrations remotas nem aceitação funcional em dispositivos reais.
+A validação M3 inclui testes de domínio, TypeScript, ESLint, build Web e exports Android Business/Customer. CI não substitui sessões reais, testes físicos nem aceitação transversal M7.
 
-## Percentuais fixos do projecto
+## Regras de aceitação preservadas
+
+- O locador regista os relatórios de entrega/devolução e evidências; o locatário é notificado.
+- O locatário não tem de co-confirmar por defeito; pode pedir revisão/contestar.
+- O prazo operacional de 48 horas começa no timestamp do pedido de revisão. Não é prazo de caducidade legal nem bloqueia reclamações posteriores.
+- O relatório original e evidências não são sobrescritos; a decisão é uma revisão separada. Expiração nunca equivale a aceitação automática.
+- QR confirma apenas a existência/estado do registo RentFlow; não comprova propriedade, registo automóvel, seguro, licenciamento ou ausência de ónus.
+- O módulo regista cauções/garantias, mas não recebe, movimenta, retém ou devolve fundos.
+- Emissão, envio, visualização ou abertura de link não são, por si, assinatura ou aceitação juridicamente validada.
+- Parecer jurídico formal continua pendente.
+
+## Percentuais de referência do projecto
 
 | Milestone | Fecho |
 |---|---:|
@@ -60,12 +77,10 @@ O workflow M3 incluiu testes M3, TypeScript, ESLint, build Web, TypeScript móve
 | M7 | 15% |
 | **Global (média simples)** | **39,3%** |
 
-Cálculo global: (100 + 100 + 60 + 0 + 0 + 0 + 15) / 7 = 39,3%.
-
 ## Controlo de alterações
 
-- PR #5 continua Draft e aberta.
-- PR #6 GPS permanece independente.
-- Sem merge, deploy, preview, build Vercel ou publicação.
-- Três migrations incrementais aplicadas ao Supabase, sem reset e sem alterar as oito migrations históricas.
-- M7 mantém sessões reais, E2E transversal, segurança multi-tenant real, regressão global, testes físicos e aceitação final.
+- Trabalho exclusivamente na branch/PR; PR #5 permanece Draft e aberta.
+- PR #6 GPS continua independente.
+- Nenhum merge, deploy, preview, build de deploy Vercel ou promoção para produção foi iniciado.
+- Alterações Supabase limitadas às migrations incrementais explicitadas; sem reset ou reescrita de histórico.
+- M7 mantém integração transversal, sessões reais multi-tenant, regressão global, testes físicos e aceitação final.
