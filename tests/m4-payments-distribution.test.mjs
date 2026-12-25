@@ -109,6 +109,10 @@ test("SQL acceptance contract verifies RLS, grants and private storage", () => {
   assert.ok(dbContract.includes("public.review_rental_payment"));
   assert.ok(dbContract.includes("public.create_rental_distribution_rule"));
   assert.ok(dbContract.includes("public.calculate_rental_payment_distribution"));
+  assert.ok(dbContract.includes("Live Auth/RLS contract"));
+  assert.ok(dbContract.includes("set local role authenticated"));
+  assert.ok(dbContract.includes("Tenant isolation failed"));
+  assert.ok(dbContract.includes("Cross-tenant role membership leak detected"));
 });
 
 
