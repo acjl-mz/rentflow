@@ -91,3 +91,6 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [x] Guarantee/deposit charge creation is blocked in SQL pending a specific legal review; removed from the UI options.
 - [ ] CI, SQL execution and authenticated end-to-end validation: pending.
 - [ ] Validate commercial commission base, tax treatment, invoicing and settlement terms with business/legal decision before operational launch.
+
+- [x] Added database-contract assertions for pending reservation and outstanding balance projection.
+- [x] Added responsive balance summary cards to both finance and customer experiences.
