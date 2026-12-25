@@ -167,3 +167,11 @@ test("business finance API projects confirmed, pending and outstanding charge to
   assert.ok(chargesApi.includes("outstanding_amount: Number(Math.max(0"));
   assert.ok(manager.includes("Total cobrado") && manager.includes("Por receber"));
 });
+
+
+test("customer payment portal receives and displays the rejection reason for corrective resubmission", () => {
+  assert.ok(migration.includes("'rejection_reason',case when pt.status='rejected' then pt.rejection_reason else null end"));
+  assert.ok(customer.includes("rejection_reason: string | null"));
+  assert.ok(customer.includes("Motivo indicado pelo locador"));
+  assert.ok(customer.includes("submeter novo comprovativo"));
+});
