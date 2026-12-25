@@ -32,12 +32,9 @@ export async function POST(request:Request,{params}:{params:Promise<{token:strin
   if(ctxError||!ctx)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
   const charge=(ctx as {charges?:{id:string;currency_code:string;status:string}[]}).charges?.find(x=>x.id===chargeId);
   if(!charge||["paid","cancelled","expired"].includes(charge.status))return NextResponse.json({error:"Cobrança indisponível para pagamento."},{status:404,headers});
-  const {data:linkData,error:linkError}=await s.rpc("get_rental_customer_portal",{p_token:token});
-  if(linkError||!linkData)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
-  const businessId=(linkData as {business_id?:string}).business_id;
-  if(!businessId)return NextResponse.json({error:"Não foi possível identificar o negócio."},{status:422,headers});
-  const contractId=(linkData as {contract_id?:string}).contract_id;
-  if(!contractId)return NextResponse.json({error:"Não foi possível identificar o contrato."},{status:422,headers});
+  const businessId=(ctx as {business_id?:string}).business_id;
+  const contractId=(ctx as {contract_id?:string}).contract_id;
+  if(!businessId||!contractId)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
   const storagePath=businessId+"/contracts/"+contractId+"/payments/"+paymentId+"/"+fileId+"."+extension;
   const {error:uploadError}=await s.storage.from("rentflow-payment-proofs").upload(storagePath,bytes,{contentType:file.type,upsert:false});
   if(uploadError)return NextResponse.json({error:"Não foi possível guardar o comprovativo."},{status:422,headers});
