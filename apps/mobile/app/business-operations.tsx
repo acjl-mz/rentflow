@@ -7,12 +7,16 @@ type Reservation = { id: string; start_at: string; end_at: string; status: strin
 type ContractTemplate = { id: string; name: string; status: string; current_version: number; rental_contract_template_versions?: { id: string; version_number: number; title: string; published_at: string | null }[] };
 type Incident = { id: string; contract_id: string; inspection_id: string | null; category: string; severity: string; title: string; description: string; status: string; resolution: string | null; occurred_at: string };
 type BusinessContract = { id: string; contract_number: string; status: string };
+type Customer = { id: string; full_name: string; phone: string | null; email: string | null; document_type: string | null; document_number: string | null; notes: string | null };
 
 export function BusinessOperations({ businessId, accessToken, onError, onContractCreated }: { businessId: string; accessToken: string; onError: (message: string) => void; onContractCreated: () => Promise<void> }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [templates, setTemplates] = useState<ContractTemplate[]>([]);
   const [contracts, setContracts] = useState<BusinessContract[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customerForm, setCustomerForm] = useState({ full_name: "", phone: "", email: "", document_type: "", document_number: "", notes: "" });
+  const [editingCustomerId, setEditingCustomerId] = useState<string | null>(null);
   const [templateByReservation, setTemplateByReservation] = useState<Record<string,string>>({});
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [incidentForm, setIncidentForm] = useState({ contract_id: "", inspection_id: "", category: "damage", severity: "medium", title: "", description: "" });
@@ -20,21 +24,58 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
-      const [fleet, bookings, templatePayload, incidentPayload, contractPayload] = await Promise.all([
+      const [fleet, bookings, templatePayload, incidentPayload, contractPayload, customerPayload] = await Promise.all([
         businessApiRequest<{ vehicles: Vehicle[] }>("/api/core/vehicles", { accessToken, businessId }),
         businessApiRequest<{ reservations: Reservation[] }>("/api/core/reservations", { accessToken, businessId }),
         businessApiRequest<{ templates: ContractTemplate[] }>("/api/core/contract-templates", { accessToken, businessId }),
         businessApiRequest<{ incidents: Incident[] }>("/api/core/incidents", { accessToken, businessId }),
         businessApiRequest<{ contracts: BusinessContract[] }>("/api/core/contracts", { accessToken, businessId }),
+        businessApiRequest<{ customers: Customer[] }>("/api/core/customers", { accessToken, businessId }),
       ]);
       setVehicles(fleet.vehicles ?? []);
       setReservations(bookings.reservations ?? []);
       setTemplates(templatePayload.templates ?? []);
       setIncidents(incidentPayload.incidents ?? []);
       setContracts(contractPayload.contracts ?? []);
+      setCustomers(customerPayload.customers ?? []);
     } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível carregar frota e reservas."); }
   }, [accessToken, businessId, onError]);
   useEffect(() => { void load(); }, [load]);
+
+  function resetCustomerForm() {
+    setCustomerForm({ full_name: "", phone: "", email: "", document_type: "", document_number: "", notes: "" });
+    setEditingCustomerId(null);
+  }
+
+  async function saveCustomer() {
+    if (customerForm.full_name.trim().length < 2) {
+      onError("Indique o nome completo do cliente.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const body = Object.fromEntries(Object.entries(customerForm).map(([key, value]) => [key, value.trim() || null]));
+      if (editingCustomerId) {
+        await businessApiRequest("/api/core/customers", { accessToken, businessId, method: "PATCH", body: { id: editingCustomerId, ...body } });
+      } else {
+        await businessApiRequest("/api/core/customers", { accessToken, businessId, method: "POST", body });
+      }
+      resetCustomerForm();
+      await load();
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "Não foi possível guardar o cliente.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function editCustomer(customer: Customer) {
+    setEditingCustomerId(customer.id);
+    setCustomerForm({
+      full_name: customer.full_name ?? "", phone: customer.phone ?? "", email: customer.email ?? "",
+      document_type: customer.document_type ?? "", document_number: customer.document_number ?? "", notes: customer.notes ?? "",
+    });
+  }
 
   async function createVehicle() {
     const year = Number(form.manufacture_year), rate = Number(form.daily_rate);
@@ -114,6 +155,28 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
       <Text style={styles.name}>{v.registration_number} · {v.make} {v.model}</Text>
       <Text style={styles.muted}>{v.manufacture_year} · {v.status === "available" ? "Disponível" : v.status} · {v.daily_rate?.toLocaleString("pt-MZ") ?? "—"} MZN/dia</Text>
     </View>)}
+    <Text style={styles.section}>Clientes ({customers.length})</Text>
+    <Text style={styles.muted}>Registe e mantenha os dados dos clientes associados ao negócio.</Text>
+    <TextInput placeholder="Nome completo *" style={styles.input} value={customerForm.full_name} onChangeText={v=>setCustomerForm(s=>({...s,full_name:v}))}/>
+    <View style={styles.row}>
+      <TextInput placeholder="Telefone" keyboardType="phone-pad" style={[styles.input,{flex:1}]} value={customerForm.phone} onChangeText={v=>setCustomerForm(s=>({...s,phone:v}))}/>
+      <TextInput placeholder="E-mail" keyboardType="email-address" autoCapitalize="none" style={[styles.input,{flex:1}]} value={customerForm.email} onChangeText={v=>setCustomerForm(s=>({...s,email:v}))}/>
+    </View>
+    <View style={styles.row}>
+      <TextInput placeholder="Tipo de documento" style={[styles.input,{flex:1}]} value={customerForm.document_type} onChangeText={v=>setCustomerForm(s=>({...s,document_type:v}))}/>
+      <TextInput placeholder="N.º do documento" style={[styles.input,{flex:1}]} value={customerForm.document_number} onChangeText={v=>setCustomerForm(s=>({...s,document_number:v}))}/>
+    </View>
+    <TextInput placeholder="Notas (opcional)" multiline style={[styles.input,{minHeight:65,textAlignVertical:"top"}]} value={customerForm.notes} onChangeText={v=>setCustomerForm(s=>({...s,notes:v}))}/>
+    <View style={styles.row}>
+      <Pressable disabled={busy} onPress={()=>void saveCustomer()} style={[styles.button,{flex:1}]}><Text style={styles.buttonText}>{busy ? "A guardar…" : editingCustomerId ? "Actualizar cliente" : "Registar cliente"}</Text></Pressable>
+      {editingCustomerId ? <Pressable onPress={resetCustomerForm} style={styles.action}><Text style={styles.actionText}>Cancelar</Text></Pressable> : null}
+    </View>
+    {customers.map(customer=><Pressable key={customer.id} onPress={()=>editCustomer(customer)} style={styles.item}>
+      <Text style={styles.name}>{customer.full_name}</Text>
+      <Text style={styles.muted}>{customer.phone || "Sem telefone"} · {customer.email || "Sem e-mail"}</Text>
+      {customer.document_number ? <Text style={styles.muted}>{customer.document_type || "Documento"}: {customer.document_number}</Text> : null}
+      <Text style={styles.actionText}>Editar dados</Text>
+    </Pressable>)}
     <Text style={styles.section}>Adicionar viatura</Text>
     <TextInput placeholder="Matrícula" style={styles.input} value={form.registration_number} onChangeText={v=>setForm(s=>({...s,registration_number:v}))}/>
     <View style={styles.row}>
