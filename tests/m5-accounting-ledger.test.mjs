@@ -6,11 +6,19 @@ const migration=read("../supabase/migrations/20261225180000_m5_accounting_ledger
 const contract=read("../supabase/tests/rentflow_m5_accounting_contract.sql");
 
 test("M5 creates tenant-scoped accounting and settlement tables with forced RLS",()=>{
- for(const table of ["rental_financial_beneficiaries","rental_settlements","rental_settlement_attempts","rental_settlement_reconciliations","rental_settlement_reversals","rental_accounting_ledger_entries"]){
+ const policies={
+  rental_financial_beneficiaries:"rental_financial_beneficiaries_finance_select",
+  rental_settlements:"rental_settlements_finance_select",
+  rental_settlement_attempts:"rental_settlement_attempts_finance_select",
+  rental_settlement_reconciliations:"rental_settlement_reconciliations_finance_select",
+  rental_settlement_reversals:"rental_settlement_reversals_finance_select",
+  rental_accounting_ledger_entries:"rental_accounting_ledger_finance_select",
+ };
+ for(const [table,policy] of Object.entries(policies)){
   assert.ok(migration.includes("create table public."+table+" ("),table);
   assert.ok(migration.includes("alter table public."+table+" enable row level security"),table);
   assert.ok(migration.includes("alter table public."+table+" force row level security"),table);
-  assert.ok(migration.includes("create policy "+table.replace("rental_","rental_")),table);
+  assert.ok(migration.includes("create policy "+policy),policy);
  }
 });
 
