@@ -55,7 +55,7 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 - O token temporário permanece apenas em memória; links HTTPS só são aceites quando pertencem à origem HTTPS configurada. Não há conversão automática para sessão Auth.
 - CI M3 valida parsing/origens, TypeScript móvel e exportação Android das duas variantes. A execução no commit `1671904a85a11e97364bc53d09531b5f706916d5` passou integralmente (GitHub Actions run `51565101153`), incluindo testes M3, TypeScript, ESLint, build Web, TypeScript móvel e exportação Android Business/Customer.
 - Upload nativo de evidências do locatário: implementado por endpoint token-scoped, validação de assinatura JPEG/PNG, limite de 4 MB, hash SHA-256, Storage privado e associação auditável à ligação temporária. A migration correspondente permanece apenas na branch até autorização de aplicação remota.
-- Ainda pendentes: gestão móvel completa de clientes e extensões, edição avançada de frota, notificações push, builds instaláveis e testes físicos Android/iOS. Sessões reais e aceitação transversal permanecem no M7.
+- Ainda pendentes: edição e remoção de clientes, gestão avançada de frota (incluindo remoção segura e documentação da viatura), notificações push, builds instaláveis e testes físicos Android/iOS. Os fluxos de registo/edição de clientes, registo/edição de viaturas, reservas e extensões já estão implementados na Business App; sessões reais e aceitação transversal permanecem no M7.
 
 ## 6. Entrega técnica
 
@@ -110,3 +110,12 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 
 ### Gestão de clientes
 - O fluxo móvel de registo/edição consulta e actualiza a carteira do negócio através da Core API, mantendo validação e autorização centralizadas.
+
+
+## 11. Gestão de frota móvel — 25-12-2026
+
+- A lista de frota permite abrir uma viatura existente e editar os campos principais, mantendo a matrícula, marca, modelo, ano, tarifa e estado operacional.
+- O formulário passou a capturar também cor, transmissão, combustível, lugares e notas, usando os campos e validações já suportados por `POST/PATCH /api/core/vehicles`.
+- O estado operacional pode ser alterado entre disponível, manutenção e inactiva; a opção alugada continua a ser controlada pelo ciclo de reservas e não é atribuída manualmente na aplicação.
+- Depois de guardar, a aplicação volta a consultar a frota persistida. As permissões de gestão continuam centralizadas na Core API.
+- A funcionalidade foi integrada na branch `feat/m3-business-app-core-api`; não foi aplicada qualquer alteração remota de schema nem executada publicação.
