@@ -16,7 +16,7 @@ export function M4PaymentsE2EHarness() {
     </section>
     <section aria-label="Customer payments">
       <h2>Área do locatário</h2>
-      <CustomerPaymentsPortal token="rentflow-m4-e2e-token-00000000000000000000000000000000000000000000" />
+      <CustomerPaymentsPortal token="rentflow-m4-e2e-token-000000000000000000000000000000000000000000" />
     </section>
   </main>;
 }
