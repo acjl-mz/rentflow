@@ -25,7 +25,7 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: M4 domain and regression tests
-        run: node --experimental-strip-types --test tests/m4-*.test.mjs tests/business-permissions.test.mjs
+        run: node --experimental-strip-types --test tests/m4-payments-distribution.test.mjs tests/business-permissions.test.mjs
       - name: Full unit suite
         run: npm test
       - name: TypeScript
