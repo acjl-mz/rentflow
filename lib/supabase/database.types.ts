@@ -14,6 +14,222 @@ export type Database = {
   }
   public: {
     Tables: {
+      rental_charges: {
+        Row: {
+          id: string
+          business_id: string
+          contract_id: string
+          charge_type: string
+          description: string
+          amount: number
+          currency_code: string
+          due_at: string | null
+          status: string
+          created_by: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          contract_id: string
+          charge_type: string
+          description: string
+          amount: number
+          currency_code: string
+          due_at: string | null
+          status: string
+          created_by: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          business_id?: string
+          contract_id?: string
+          charge_type?: string
+          description?: string
+          amount?: number
+          currency_code?: string
+          due_at?: string | null
+          status?: string
+          created_by?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      rental_payment_transactions: {
+        Row: {
+          id: string
+          business_id: string
+          charge_id: string
+          method: string
+          status: string
+          amount: number
+          currency_code: string
+          provider_reference: string | null
+          idempotency_key: string
+          customer_access_link_id: string | null
+          created_by: string | null
+          confirmed_by: string | null
+          confirmed_at: string | null
+          rejection_reason: string | null
+          provider_payload: Json
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          charge_id: string
+          method: string
+          status: string
+          amount: number
+          currency_code: string
+          provider_reference: string | null
+          idempotency_key: string
+          customer_access_link_id: string | null
+          created_by: string | null
+          confirmed_by: string | null
+          confirmed_at: string | null
+          rejection_reason: string | null
+          provider_payload: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          business_id?: string
+          charge_id?: string
+          method?: string
+          status?: string
+          amount?: number
+          currency_code?: string
+          provider_reference?: string | null
+          idempotency_key?: string
+          customer_access_link_id?: string | null
+          created_by?: string | null
+          confirmed_by?: string | null
+          confirmed_at?: string | null
+          rejection_reason?: string | null
+          provider_payload?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      rental_payment_proofs: {
+        Row: {
+          id: string
+          business_id: string
+          payment_transaction_id: string
+          storage_bucket: string
+          storage_path: string
+          media_type: string
+          file_size_bytes: number
+          sha256: string
+          uploaded_by_access_link_id: string
+          uploaded_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          payment_transaction_id: string
+          storage_bucket?: string
+          storage_path: string
+          media_type: string
+          file_size_bytes: number
+          sha256: string
+          uploaded_by_access_link_id: string
+          uploaded_at?: string
+        }
+        Update: {
+          id?: string
+          business_id?: string
+          payment_transaction_id?: string
+          storage_bucket?: string
+          storage_path?: string
+          media_type?: string
+          file_size_bytes?: number
+          sha256?: string
+          uploaded_by_access_link_id?: string
+          uploaded_at?: string
+        }
+        Relationships: []
+      }
+      rental_distribution_rules: {
+        Row: {
+          id: string
+          business_id: string
+          currency_code: string
+          lessor_share_bps: number
+          platform_share_bps: number
+          valid_from: string
+          valid_until: string | null
+          created_by: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          currency_code: string
+          lessor_share_bps: number
+          platform_share_bps: number
+          valid_from: string
+          valid_until: string | null
+          created_by: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          business_id?: string
+          currency_code?: string
+          lessor_share_bps?: number
+          platform_share_bps?: number
+          valid_from?: string
+          valid_until?: string | null
+          created_by?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      rental_payment_distributions: {
+        Row: {
+          id: string
+          business_id: string
+          charge_id: string
+          payment_transaction_id: string
+          rule_id: string
+          beneficiary_type: string
+          amount: number
+          currency_code: string
+          calculated_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          charge_id: string
+          payment_transaction_id: string
+          rule_id: string
+          beneficiary_type: string
+          amount: number
+          currency_code: string
+          calculated_at?: string
+        }
+        Update: {
+          id?: string
+          business_id?: string
+          charge_id?: string
+          payment_transaction_id?: string
+          rule_id?: string
+          beneficiary_type?: string
+          amount?: number
+          currency_code?: string
+          calculated_at?: string
+        }
+        Relationships: []
+      }
       audit_events: {
         Row: {
           action: string
@@ -362,6 +578,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_rental_charge: { Args: { p_business_id: string; p_contract_id: string; p_charge_type: string; p_description: string; p_amount: number; p_due_at?: string | null }; Returns: string }
+      review_rental_payment: { Args: { p_payment_id: string; p_status: string; p_rejection_reason?: string | null }; Returns: string }
+      create_rental_distribution_rule: { Args: { p_business_id: string; p_currency_code: string; p_lessor_share_bps: number; p_platform_share_bps: number; p_valid_from: string; p_valid_until?: string | null }; Returns: string }
+      calculate_rental_payment_distribution: { Args: { p_payment_id: string }; Returns: Json }
+      get_rental_customer_payments: { Args: { p_token: string }; Returns: Json }
+      register_rental_customer_payment_proof: { Args: { p_token: string; p_charge_id: string; p_payment_id: string; p_amount: number; p_reference: string; p_storage_path: string; p_media_type: string; p_size: number; p_sha256: string }; Returns: string }
 
       record_rental_vehicle_inspection: { Args: { p_contract_id:string; p_type:string; p_odometer:number; p_fuel:number; p_checklist:Json; p_notes?:string|null }; Returns:string }
       create_rental_customer_access_link: { Args: { p_contract_id:string; p_token_hash:string; p_expires_at:string }; Returns:string }
