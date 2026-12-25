@@ -1,0 +1,53 @@
+import { NextResponse } from "next/server";
+import { createPrivateClient } from "@/lib/supabase/private";
+import { createHash, randomUUID } from "node:crypto";
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+const headers = { "Cache-Control": "no-store, private" };
+const MAX_BYTES = 8 * 1024 * 1024;
+const allowed = new Map([["application/pdf","pdf"],["image/jpeg","jpg"],["image/png","png"]]);
+export async function GET(_request: Request,{params}:{params:Promise<{token:string}>}) {
+ const {token}=await params;
+ if(!/^[A-Za-z0-9_-]{40,64}$/.test(token))return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
+ try{
+  const s=createPrivateClient();const {data,error}=await s.rpc("get_rental_customer_payments",{p_token:token});
+  if(error||!data)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
+  return NextResponse.json(data,{headers});
+ }catch{return NextResponse.json({error:"Não foi possível consultar cobranças."},{status:503,headers});}
+}
+export async function POST(request:Request,{params}:{params:Promise<{token:string}>}) {
+ const {token}=await params;
+ if(!/^[A-Za-z0-9_-]{40,64}$/.test(token))return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
+ let form:FormData;try{form=await request.formData()}catch{return NextResponse.json({error:"Comprovativo inválido."},{status:400,headers});}
+ const chargeId=form.get("charge_id"),amountRaw=form.get("amount"),reference=form.get("reference"),file=form.get("file");
+ if(typeof chargeId!=="string"||typeof amountRaw!=="string"||typeof reference!=="string"||!(file instanceof File)||!/^([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(chargeId))
+  return NextResponse.json({error:"Indique a cobrança, valor, referência e comprovativo."},{status:422,headers});
+ const amount=Number(amountRaw),extension=allowed.get(file.type);
+ if(!Number.isFinite(amount)||amount<=0||reference.trim().length<3||reference.trim().length>100||!extension||file.size<1||file.size>MAX_BYTES)
+  return NextResponse.json({error:"Valor, referência ou ficheiro inválido. Aceitamos PDF, JPEG ou PNG até 8 MB."},{status:422,headers});
+ try{
+  const s=createPrivateClient(),paymentId=randomUUID(),fileId=randomUUID(),bytes=Buffer.from(await file.arrayBuffer());
+  const sha256=createHash("sha256").update(bytes).digest("hex");
+  const {data:ctx,error:ctxError}=await s.rpc("get_rental_customer_payments",{p_token:token});
+  if(ctxError||!ctx)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
+  const charge=(ctx as {charges?:{id:string;currency_code:string;status:string}[]}).charges?.find(x=>x.id===chargeId);
+  if(!charge||["paid","cancelled","expired"].includes(charge.status))return NextResponse.json({error:"Cobrança indisponível para pagamento."},{status:404,headers});
+  const path=await s.rpc("get_rental_customer_payments",{p_token:token});
+  if(path.error)return NextResponse.json({error:"Não foi possível validar a cobrança."},{status:404,headers});
+  const {data:linkData,error:linkError}=await s.rpc("get_rental_customer_portal",{p_token:token});
+  if(linkError||!linkData)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
+  const businessId=(linkData as {business_id?:string}).business_id;
+  if(!businessId)return NextResponse.json({error:"Não foi possível identificar o negócio."},{status:422,headers});
+  const contractId=(linkData as {contract_id?:string}).contract_id;
+  if(!contractId)return NextResponse.json({error:"Não foi possível identificar o contrato."},{status:422,headers});
+  const storagePath=businessId+"/contracts/"+contractId+"/payments/"+paymentId+"/"+fileId+"."+extension;
+  const {error:uploadError}=await s.storage.from("rentflow-payment-proofs").upload(storagePath,bytes,{contentType:file.type,upsert:false});
+  if(uploadError)return NextResponse.json({error:"Não foi possível guardar o comprovativo."},{status:422,headers});
+  const {data,error}=await s.rpc("register_rental_customer_payment_proof",{
+   p_token:token,p_charge_id:chargeId,p_payment_id:paymentId,p_amount:amount,p_reference:reference.trim(),
+   p_storage_path:storagePath,p_media_type:file.type,p_size:file.size,p_sha256:sha256
+  });
+  if(error||!data){await s.storage.from("rentflow-payment-proofs").remove([storagePath]);return NextResponse.json({error:error?.message??"Não foi possível registar o comprovativo."},{status:422,headers});}
+  return NextResponse.json({payment_id:data,message:"Comprovativo submetido. O pagamento fica pendente de validação pelo locador."},{status:201,headers});
+ }catch{return NextResponse.json({error:"Serviço de pagamentos temporariamente indisponível."},{status:503,headers});}
+}
