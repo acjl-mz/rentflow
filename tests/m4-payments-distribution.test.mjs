@@ -276,3 +276,15 @@ test("native Customer App provides token-scoped M4 payment lookup and proof subm
   assert.ok(api.includes("register_rental_customer_payment_proof") && api.includes("status"), "proofs must use the server registration flow and remain pending manual review");
   assert.ok(!mobile.includes("business_id") && !mobile.includes("contract_id"), "native customer UI must not receive internal tenant or contract identifiers");
 });
+
+
+test("native customer proof flow uses JPEG compression and preserves pending manual-review semantics", () => {
+  const mobile = read("../apps/mobile/app/customer-payments.tsx");
+  const endpoint = read("../app/api/rental/[token]/payments/route.ts");
+  assert.ok(mobile.includes("ImageManipulator.SaveFormat.JPEG"), "customer photos must be compressed to JPEG before upload");
+  assert.ok(mobile.includes("ImagePicker.requestCameraPermissionsAsync"), "camera upload must request permission");
+  assert.ok(mobile.includes("MAX_BYTES") === false, "mobile must not claim server constants are enforced locally");
+  assert.ok(mobile.includes("Comprovativo submetido. O pagamento aguarda validação manual do locador."), "success must state that manual review is pending");
+  assert.ok(endpoint.includes("status:'confirmed'") === false, "customer upload must never auto-confirm payment");
+  assert.ok(endpoint.includes("rentflow-payment-proofs"), "server upload must continue using the private proof bucket");
+});
