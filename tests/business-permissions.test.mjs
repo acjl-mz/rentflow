@@ -9,13 +9,20 @@ test("finance role has payment access without operational or contract administra
 
 test("navigation exposes business modules according to the shared role permission matrix", () => {
   const layout = read("../app/app/layout.tsx");
-  assert.match(layout,/permissions\?\.canManageFleet && <Link href="\/app\/fleet"/);
-  assert.match(layout,/permissions\?\.canManageCustomers && <Link href="\/app\/customers"/);
-  assert.match(layout,/permissions\?\.canManageReservations && <Link href="\/app\/reservations"/);
-  assert.match(layout,/permissions\?\.canManageContracts && <Link href="\/app\/contracts"/);
-  assert.match(layout,/permissions\?\.canManagePayments && <Link href="\/app\/payments"/);
-  assert.match(layout,/isAdmin && <Link href="\/app\/admin"/);
-  assert.match(layout,/app-primary-nav/);
+  const component = read("../components/workspace/workspace-navigation.tsx");
+  const styles = read("../app/globals.css");
+  assert.match(layout,/getWorkspaceNavigationItems/);
+  assert.match(layout,/WorkspaceNavigation/);
+  assert.match(component,/aria-expanded=\{open\}/);
+  assert.match(component,/aria-controls="rentflow-primary-navigation"/);
+  assert.ok(styles.includes("@media(max-width:1020px)"));
+  const labels = (role, admin = false) => getWorkspaceNavigationItems(role, admin).map(item => item.href);
+  assert.deepEqual(labels("owner"), ["/app","/app/fleet","/app/customers","/app/reservations","/app/contracts","/app/payments","/app/account"]);
+  assert.deepEqual(labels("manager"), ["/app","/app/fleet","/app/customers","/app/reservations","/app/contracts","/app/payments","/app/account"]);
+  assert.deepEqual(labels("finance"), ["/app","/app/payments","/app/account"]);
+  assert.deepEqual(labels("operations"), ["/app","/app/fleet","/app/customers","/app/reservations","/app/account"]);
+  assert.deepEqual(labels("viewer"), ["/app","/app/account"]);
+  assert.deepEqual(labels(null, true), ["/app","/app/admin","/app/account"]);
 });
 
 
