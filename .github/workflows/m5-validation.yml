@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feat/m5-accounting-ledger-settlement
+      - feat/m5-accounting-ledger-integrated
   pull_request:
     branches:
       - feat/m5-accounting-ledger-settlement
