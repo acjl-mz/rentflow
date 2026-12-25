@@ -1,6 +1,6 @@
 # M3 — Arquitectura das aplicações móveis
 
-**Estado em 25-12-2026:** base Expo implementada com variantes Business e Customer; percursos operacionais móveis em expansão, com frota, reservas, modelos/contratos, ocorrências, inspecções, evidências e portal seguro do locatário integrados com a Core API. Ainda não existem builds instaláveis nem validação em dispositivos físicos.  
+**Estado em 25-12-2026:** variantes Expo Business e Customer integradas com a Core API e com os fluxos operacionais M3 implementados: frota e clientes (registo/edição), reservas e extensões, modelos e emissão de contratos, ocorrências, inspecções, revisões e evidências privadas. Permanecem fora do fecho funcional M3 as builds instaláveis, publicação e validação em dispositivos físicos, bem como notificações push.  
 **Produto:** RentFlow Business App (locador) e RentFlow Customer App (locatário).
 
 ## 1. Decisão arquitectural proposta
@@ -55,7 +55,7 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 - O token temporário permanece apenas em memória; links HTTPS só são aceites quando pertencem à origem HTTPS configurada. Não há conversão automática para sessão Auth.
 - CI M3 valida parsing/origens, TypeScript móvel e exportação Android das duas variantes. A execução no commit `1671904a85a11e97364bc53d09531b5f706916d5` passou integralmente (GitHub Actions run `51565101153`), incluindo testes M3, TypeScript, ESLint, build Web, TypeScript móvel e exportação Android Business/Customer.
 - Upload nativo de evidências do locatário: implementado por endpoint token-scoped, validação de assinatura JPEG/PNG, limite de 4 MB, hash SHA-256, Storage privado e associação auditável à ligação temporária. A migration correspondente permanece apenas na branch até autorização de aplicação remota.
-- Ainda pendentes: edição e remoção de clientes, gestão avançada de frota (incluindo remoção segura e documentação da viatura), notificações push, builds instaláveis e testes físicos Android/iOS. Os fluxos de registo/edição de clientes, registo/edição de viaturas, reservas e extensões já estão implementados na Business App; sessões reais e aceitação transversal permanecem no M7.
+- Fora do âmbito de fecho funcional M3: remoção de clientes, remoção avançada de viaturas/documentação da viatura, notificações push, builds instaláveis e testes físicos Android/iOS. O M3 inclui registo/edição de clientes e viaturas, reservas, extensões, emissão de contratos, ocorrências, inspecções e evidências. Sessões reais e aceitação transversal E2E permanecem centralizadas no M7.
 
 ## 6. Entrega técnica
 
