@@ -244,3 +244,33 @@
 .customer-search input{display:block;width:100%;margin-top:5px}
 .workspace-success{padding:9px 11px;border:1px solid #cfe5d8;border-radius:7px;background:#f3faf5;color:#27613d;font-size:11px}
 @media(max-width:760px){.reservation-status-summary{gap:6px}.reservation-status-summary span{font-size:9px;padding:5px 7px}}
+
+
+/* RentFlow responsive role-aware workspace navigation */
+.app-navigation{display:flex;align-items:center;min-width:0}
+.app-primary-nav{display:flex;align-items:center;gap:clamp(10px,1.5vw,20px)}
+.app-primary-nav a{display:inline-flex;align-items:center;min-height:38px;padding:0 2px;border-bottom:2px solid transparent;font-size:11px;font-weight:700;color:#74828d;text-decoration:none;white-space:nowrap}
+.app-primary-nav a:hover,.app-primary-nav a:focus-visible{color:var(--navy);border-bottom-color:var(--gold);outline:none}
+.app-nav-toggle{display:none;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--navy);font:700 12px 'DM Sans',sans-serif;cursor:pointer}
+.app-nav-toggle:focus-visible{outline:3px solid #c5a46d66;outline-offset:2px}
+.app-nav-toggle-icon{font-size:17px;line-height:1}
+@media(max-width:1020px){
+ .app-header{position:relative;z-index:20}
+ .app-navigation{position:relative;order:3}
+ .app-nav-toggle{display:inline-flex}
+ .app-primary-nav{display:none;position:absolute;top:calc(100% + 10px);left:0;min-width:230px;max-height:min(70vh,520px);overflow-y:auto;padding:9px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 40px #142b4522;align-items:stretch;gap:3px}
+ .app-primary-nav.is-open{display:flex;flex-direction:column}
+ .app-primary-nav a{min-height:42px;padding:0 12px;border:0;border-radius:6px;font-size:12px}
+ .app-primary-nav a:hover,.app-primary-nav a:focus-visible{background:#f7f4ee}
+ .app-user{margin-left:auto}
+}
+@media(max-width:560px){
+ .app-header{display:flex;flex-wrap:wrap;gap:10px;padding:12px 14px}
+ .app-header>.auth-brand{order:1}
+ .app-user{order:2;gap:6px;max-width:calc(100% - 120px);font-size:10px}
+ .app-user>span:not(.app-active-business){max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .app-user form button{padding:7px 9px}
+ .app-navigation{order:3;width:100%;border-top:1px solid var(--line);padding-top:9px}
+ .app-primary-nav{left:0;right:0;width:min(100%,360px)}
+}
+@media(min-width:1021px){.app-nav-toggle{display:none}.app-navigation .app-primary-nav{display:flex!important}}
