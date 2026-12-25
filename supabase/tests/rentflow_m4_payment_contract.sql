@@ -82,9 +82,9 @@ begin
     pg_get_functiondef('private.get_rental_customer_payments(text)'::regprocedure))=0 then
     raise exception 'Customer outstanding balance is missing';
   end if;
-  if position("'business_id',v_link.business_id" in
+  if position('''business_id'',v_link.business_id' in
       pg_get_functiondef('private.get_rental_customer_payments(text)'::regprocedure))>0
-    or position("'contract_id',v_link.contract_id" in
+    or position('''contract_id'',v_link.contract_id' in
       pg_get_functiondef('private.get_rental_customer_payments(text)'::regprocedure))>0 then
     raise exception 'Customer payment response exposes internal business or contract identifiers';
   end if;
