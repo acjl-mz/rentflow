@@ -164,3 +164,11 @@
 .payment-workspace button:disabled,.payment-customer-charge button:disabled{opacity:.55;cursor:not-allowed}
 @media(min-width:900px){.payment-workspace{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.payment-workspace>.workspace-card:nth-child(3),.payment-workspace>.workspace-card:nth-child(4){grid-column:1/-1}.payment-workspace>.workspace-card:nth-child(3){grid-row:2}}
 @media(max-width:760px){.payment-workspace>.workspace-card{padding:15px}.payment-actions{grid-template-columns:1fr}.payment-actions input{grid-column:auto}.payment-charge-heading{align-items:flex-start;flex-direction:column}}
+
+.payment-workspace .payment-actions .secondary-button{min-height:38px}
+.payment-workspace .payment-actions input{width:100%;min-width:0}
+.payment-workspace .payment-row .status{justify-self:start}
+.payment-customer-charge .business-form label{display:grid;gap:6px}
+.payment-customer-charge .business-form input[type="file"]{max-width:100%;font-size:10px}
+.payment-workspace .payment-charge-heading .status{max-width:100%}
+.payment-workspace .payment-rule-list p{margin:7px 0}
