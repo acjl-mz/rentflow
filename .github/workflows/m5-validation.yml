@@ -34,6 +34,24 @@ jobs:
         run: npm run typecheck
       - name: ESLint
         run: npm run lint
+      - name: Install Chromium for isolated M5 workspace E2E
+        run: npx playwright install --with-deps chromium
+      - name: M5 accounting workspace desktop and mobile E2E
+        run: npm run test:e2e -- e2e/m5-accounting.spec.ts
+        env:
+          CI: "true"
+          RENTFLOW_E2E: "1"
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      - name: Upload M5 visual review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m5-accounting-visual-review
+          path: test-results/m5-accounting-*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Production build
         run: npm run build
         env:
