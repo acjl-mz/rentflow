@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 
   const businesses = (data ?? []).flatMap((membership) => {
     const business = Array.isArray(membership.businesses) ? membership.businesses[0] : membership.businesses;
-    return business ? [{ business_id: membership.business_id, role: membership.role, businesses: { name: business.name } }] : [];
+    return business ? [{ id: business.id, name: business.name, business_type: business.business_type, currency_code: business.currency_code, timezone: business.timezone, role: membership.role }] : [];
   });
   return NextResponse.json({ businesses });
 }
