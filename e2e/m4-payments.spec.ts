@@ -114,6 +114,10 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   await page.getByRole("button", { name: "Guardar regra" }).click();
   await expect(page.getByText(/Locador 60% · Plataforma 40%/)).toBeVisible();
 
+  // The customer portal loads its charge snapshot on mount; reload after the
+  // lessor creates the charge so the customer session sees the issued charge.
+  await page.reload();
+  await expect(page.getByTestId("m4-payments-e2e")).toBeVisible();
   const customer = page.getByRole("region", { name: "Customer payments" });
   await customer.getByLabel("Valor transferido").fill("1000");
   await customer.getByLabel("Referência bancária").fill("E2E-TRANSFER-001");
