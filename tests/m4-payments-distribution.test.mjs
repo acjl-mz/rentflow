@@ -16,9 +16,9 @@ const permissions = read("../lib/core/business-permissions.ts");
 
 test("M4 tables enforce tenant RLS and prevent direct client writes", () => {
   for (const table of ["rental_charges","rental_payment_transactions","rental_payment_proofs","rental_distribution_rules","rental_payment_distributions"]) {
-    assert.match(migration, new RegExp("create table public\\\\."+table+"\\\\b", "i"));
-    assert.match(migration, new RegExp("alter table public\\\\."+table+" enable row level security", "i"));
-    assert.match(migration, new RegExp("alter table public\\\\."+table+" force row level security", "i"));
+    assert.ok(migration.toLowerCase().includes("create table public."+table+" ("), table+" table missing");
+    assert.ok(migration.toLowerCase().includes("alter table public."+table+" enable row level security"), table+" RLS not enabled");
+    assert.ok(migration.toLowerCase().includes("alter table public."+table+" force row level security"), table+" RLS not forced");
   }
   assert.ok(migration.includes("revoke all privileges on table public.rental_charges"));
   assert.ok(migration.includes("from public,anon,authenticated"));
