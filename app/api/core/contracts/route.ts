@@ -10,8 +10,11 @@ export async function GET(request: Request) {
   if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
   const { supabase, user, business } = context;
   if (!business) return NextResponse.json({ error: "Seleccione um negócio activo." }, { status: 409 });
+  const contractColumns = business.role === "finance"
+    ? "id,status,contract_number"
+    : "id,business_id,reservation_id,status,contract_number,snapshot,issued_at,current_version,created_at,template_version_id,document_title,document_body,document_hash";
   const { data, error: queryError } = await supabase.from("rental_contracts")
-    .select("id,business_id,reservation_id,status,contract_number,snapshot,issued_at,current_version,created_at,template_version_id,document_title,document_body,document_hash")
+    .select(contractColumns)
     .eq("business_id", business.id).order("created_at", { ascending: false });
   if (queryError) return NextResponse.json({ error: "Não foi possível consultar os contratos." }, { status: 500 });
   return NextResponse.json({ contracts: data ?? [] });

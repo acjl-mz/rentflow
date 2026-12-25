@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveBusiness } from "@/lib/auth/business-context";
+import { getWorkspaceNavigationItems } from "@/lib/core/workspace-navigation";
+import { WorkspaceNavigation } from "@/components/workspace/workspace-navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +16,10 @@ export default async function Layout({ children }: { children: React.ReactNode }
     getActiveBusiness(),
     supabase.rpc("is_global_admin"),
   ]);
+  const navigationItems = getWorkspaceNavigationItems(activeBusiness?.role ?? null, Boolean(isAdmin));
   return <div className="app-shell"><header className="app-header">
     <Link href="/app" className="auth-brand"><span className="auth-mark">R</span>rentflow<span>.</span></Link>
-    <nav><Link href="/app">Workspace</Link>{activeBusiness && <><Link href="/app/fleet">Frota</Link><Link href="/app/customers">Clientes</Link><Link href="/app/reservations">Reservas</Link><Link href="/app/contracts">Contratos</Link></>}{isAdmin && <Link href="/app/admin">Administração</Link>}<Link href="/app/account">Perfil</Link></nav>
+    <WorkspaceNavigation items={navigationItems} />
     <div className="app-user">{activeBusiness && <span className="app-active-business">{activeBusiness.name}</span>}<span>{profile?.full_name || user.email}</span><form action="/auth/signout" method="post"><button>Sair</button></form></div>
   </header>{children}</div>;
 }

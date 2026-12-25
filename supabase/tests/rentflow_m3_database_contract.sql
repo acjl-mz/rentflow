@@ -1,5 +1,5 @@
 -- RentFlow M3 remote database contract checks.
--- Read-only assertions: run after the seven M3 migrations have been reconciled.
+-- Read-only assertions: run only after all versioned M3 migrations have been applied and reconciled.
 do $$
 declare
   v_missing text;
@@ -13,12 +13,59 @@ begin
     'rental_contract_template_versions','rental_contract_protection',
     'rental_customer_access_links','rental_vehicle_inspections',
     'rental_inspection_evidence','rental_inspection_reviews',
-    'rental_inspection_revisions','rental_incidents'
+    'rental_inspection_revisions','rental_incidents','rental_contract_certificates'
   ]) as expected(table_name)
   left join pg_class c on c.oid=to_regclass('public.'||expected.table_name)
   where c.oid is null or not c.relrowsecurity or not c.relforcerowsecurity;
   if v_missing is not null then
     raise exception 'M3 tables missing RLS/FORCE RLS: %', v_missing;
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='rental_inspection_evidence'
+      and column_name='customer_access_link_id'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='rental_inspection_evidence'
+      and column_name='uploaded_by' and is_nullable='YES'
+  ) then
+    raise exception 'M3 customer evidence uploader columns are not reconciled';
+  end if;
+
+  if to_regprocedure('public.issue_rental_contract_certificate(uuid)') is null
+     or to_regprocedure('public.revoke_rental_contract_certificate(uuid)') is null
+     or to_regprocedure('public.verify_rental_contract_certificate(text)') is null
+     or to_regprocedure('public.verify_rental_contract_certificate_rate_limited(text,text)') is null
+     or to_regprocedure('public.update_rental_incident_status(uuid,text,text)') is null
+     or to_regprocedure('public.get_rental_customer_evidence_upload_context(text,uuid)') is null
+     or to_regprocedure('public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)') is null
+     or to_regprocedure('private.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)') is null then
+    raise exception 'M3 QR, customer evidence upload or incident lifecycle RPCs are missing';
+  end if;
+
+  if has_function_privilege('anon','public.issue_rental_contract_certificate(uuid)','EXECUTE')
+     or has_function_privilege('anon','public.revoke_rental_contract_certificate(uuid)','EXECUTE')
+     or has_function_privilege('anon','public.update_rental_incident_status(uuid,text,text)','EXECUTE')
+     or has_function_privilege('anon','public.verify_rental_contract_certificate(text)','EXECUTE')
+     or has_function_privilege('anon','public.verify_rental_contract_certificate_rate_limited(text,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.verify_rental_contract_certificate_rate_limited(text,text)','EXECUTE')
+     or has_function_privilege('anon','private.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE')
+     or has_function_privilege('authenticated','private.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.get_rental_customer_evidence_upload_context(text,uuid)','EXECUTE')
+     or not has_function_privilege('service_role','public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE')
+     or has_function_privilege('anon','public.get_rental_customer_evidence_upload_context(text,uuid)','EXECUTE')
+     or has_function_privilege('authenticated','public.get_rental_customer_evidence_upload_context(text,uuid)','EXECUTE')
+     or has_function_privilege('anon','public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE')
+     or has_function_privilege('authenticated','public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE') then
+    raise exception 'M3 QR/customer upload/incident RPC grants violate the intended access model';
+  end if;
+
+  if to_regclass('private.rental_qr_verification_rate_limits') is null
+     or has_table_privilege('anon','private.rental_qr_verification_rate_limits','SELECT')
+     or has_table_privilege('authenticated','private.rental_qr_verification_rate_limits','SELECT')
+     or not exists (select 1 from pg_indexes where schemaname='private' and indexname='rental_qr_verification_rate_limits_expiry_idx') then
+    raise exception 'M3 QR rate-limit storage or least-privilege boundary is missing';
   end if;
 
   if exists (

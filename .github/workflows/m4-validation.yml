@@ -1,0 +1,87 @@
+name: RentFlow M4 — Payments and Distribution
+on:
+  push:
+    branches:
+      - feat/m4-payments-distribution
+  pull_request:
+    branches:
+      - feat/m4-payments-distribution
+      - feat/m7-super-admin-and-business-web
+permissions:
+  contents: read
+concurrency:
+  group: rentflow-m4-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  m4-payments:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: M4 domain and regression tests
+        run: node --experimental-strip-types --test tests/m4-payments-distribution.test.mjs tests/business-permissions.test.mjs
+      - name: Full unit suite
+        run: npm test
+      - name: TypeScript
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+
+  mobile-business:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install mobile dependencies without changing tracked lockfiles
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: TypeScript — Business and Customer Apps
+        run: npm run typecheck
+
+  m4-browser-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium for isolated Playwright E2E
+        run: npx playwright install --with-deps chromium
+      - name: Run M4 finance and workspace navigation E2E
+        run: npm run test:e2e -- e2e/m4-payments.spec.ts e2e/workspace-navigation.spec.ts
+        env:
+          CI: "true"
+          RENTFLOW_E2E: "1"
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      - name: Upload M4 visual review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m4-visual-review
+          path: test-results/m4-navigation-*.png
+          if-no-files-found: warn
+          retention-days: 7

@@ -5,11 +5,16 @@ on:
     branches:
       - feat/m7-super-admin-and-business-web
       - feat/m3-shared-native-api-auth
+      - feat/m3-web-core-api-unification
+      - feat/m3-customer-web-evidence-upload
+      - feat/m3-business-app-core-api
   pull_request:
     branches:
       - main
       - feat/m7-super-admin-and-business-web
       - feat/m3-shared-native-api-auth
+      - feat/m3-business-app-core-api
+      - feat/m3-web-core-api-unification
 
 permissions:
   contents: read

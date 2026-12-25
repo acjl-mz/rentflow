@@ -1,6 +1,6 @@
 # M3 — Especificação de verificação QR do RentFlow
 
-**Estado:** implementação técnica do QR adicionada à branch: migration, RPCs, endpoints, página pública, controlos de emissão/revogação, gerador local SVG e licença MIT. Os workflows M3 e M2 passaram no commit `db9ce164`; Engineering permanece pendente. A migration QR ainda não foi aplicada ao Supabase. Rate limiting distribuído e teste de dispositivo/ambiente continuam pendentes.  
+**Estado em 25-12-2026:** migration QR aplicada com sucesso no Supabase remoto. Tabela e RPCs de emissão/revogação/verificação existem; grants confirmados, incluindo acesso público apenas à verificação. O contrato SQL M3 passou. A implementação do rate limiting distribuído está preparada nesta branch; depende da aplicação da migration incremental 20261225070000 no ambiente remoto e da validação pós-aplicação. Jornada funcional real e revisão jurídica formal continuam pendentes.
 **Finalidade:** permitir a terceiros verificar se um registo/certificado foi emitido pelo RentFlow e se continua activo.  
 **Não é:** certificado de propriedade, registo automóvel, alvará, seguro, atestado policial, prova de inexistência de ónus ou assinatura electrónica do contrato.
 
@@ -39,7 +39,7 @@ Nunca devolver:
 3. Backend guarda o hash do token, relação contrato/negócio, data, autor e estado.
 4. Backend constrói URL público de verificação.
 5. Interface gera localmente um SVG QR com biblioteca vendorizada e licença MIT; o ficheiro pode ser descarregado e impresso.
-6. Consulta pública valida o token através de RPC exclusivamente de leitura. Métricas não identificáveis ainda não estão implementadas.
+6. Consulta pública valida o token através de RPC de leitura protegida por limites distribuídos por IP e token; o armazenamento conserva apenas buckets hash e contagens.
 7. Utilizador autorizado pode revogar; não se apaga o histórico.
 8. Reemissão gera novo token e revoga o anterior, mantendo a trilha.
 
@@ -48,7 +48,7 @@ Nunca devolver:
 - Token com 256 bits de entropia, codificado como 64 caracteres hexadecimais minúsculos (32 bytes aleatórios).
 - Hash SHA-256 em repouso; token original não é persistido.
 - Comparação por hash no servidor; respostas indistinguíveis para token inválido/inexistente.
-- Rate limiting por IP e token ainda pendente de infraestrutura partilhada; não alegar protecção contra abuso até estar activo.
+- Rate limiting distribuído por IP (60 pedidos/minuto) e token (10 pedidos/minuto), com contadores atómicos no Postgres e buckets hash. A protecção só fica activa depois da migration incremental 20261225070000 ser aplicada no ambiente.
 - Respostas com `Cache-Control: no-store`, `Referrer-Policy: no-referrer` e sem indexação.
 - Sem endpoints públicos de pesquisa por matrícula, nome, número de contrato ou UUID.
 - RPC pública sem privilégios de escrita; tabela com RLS/FORCE RLS e escrita por RPC autenticada.
@@ -79,7 +79,7 @@ Nunca devolver:
 - Aprovação do texto público e nome do emissor.
 - Definição do domínio canónico RentFlow para URLs definitivos.
 - Gerador QR local implementado no frontend, sem enviar tokens a serviços QR de terceiros.
-- Migration e RPCs próprias, sem alterar as sete migrations M3 já aplicadas. A migration QR adicional permanece pendente de aplicação e autorização. A emissão valida a origem canónica antes de criar o certificado, evitando registos activos sem URL devolvido.
+- Migration e RPCs próprias aplicadas incrementalmente, sem alterar as migrations M3 anteriores. A emissão valida a origem canónica antes de criar o certificado, evitando registos activos sem URL devolvido.
 - Revisão jurídica do texto e do âmbito de divulgação.
 
 **Decisão de segurança:** QR confirma apenas a autenticidade e o estado de um registo RentFlow. Não afirma nem sugere propriedade ou regularidade oficial da viatura.
