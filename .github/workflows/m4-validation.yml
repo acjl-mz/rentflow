@@ -77,3 +77,11 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      - name: Upload M4 visual review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m4-visual-review
+          path: test-results/m4-navigation-*.png
+          if-no-files-found: warn
+          retention-days: 7
