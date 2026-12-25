@@ -587,7 +587,7 @@ export type Database = {
 
       post_rental_payment_to_ledger: { Args: { p_payment_id: string }; Returns: Json }
       simulate_rental_settlement_attempt: { Args: { p_settlement_id: string; p_outcome: string; p_failure_code?: string | null }; Returns: Json }
-      reconcile_rental_settlement: { Args: { p_settlement_id: string; p_observed_amount: number; p_external_reference: string | null; p_notes: string | null; p_idempotency_key: string }; Returns: Json }
+      reconcile_rental_settlement: { Args: { p_settlement_id: string; p_observed_amount: number; p_external_reference?: string | null; p_notes?: string | null; p_idempotency_key: string }; Returns: Json }
       record_rental_settlement_reversal: { Args: { p_settlement_id: string; p_amount: number; p_reason: string; p_idempotency_key: string }; Returns: Json }
       verify_rental_financial_beneficiary: { Args: { p_beneficiary_id: string; p_status: string; p_note?: string | null }; Returns: string }
       get_rental_accounting_workspace: { Args: { p_business_id: string }; Returns: Json }
