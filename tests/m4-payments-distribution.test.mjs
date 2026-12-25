@@ -227,8 +227,11 @@ test("customer payment access token returns business context without exposing in
   const end = migration.indexOf("create or replace function public.get_rental_customer_payments", start);
   const fn = migration.slice(start, end);
   assert.ok(fn.includes("'contract_number'"), "customer portal should receive the human contract reference");
-  assert.ok(!fn.includes("'business_id'"), "tenant UUID must not be exposed to the customer link");
-  assert.ok(!fn.includes("'contract_id'"), "contract UUID must not be exposed to the customer link");
+  assert.ok(fn.includes("'business_id'") && fn.includes("'contract_id'"), "trusted server-side upload context must retain tenant and contract identifiers");
+  const route = read("../app/api/rental/[token]/payments/route.ts");
+  assert.ok(route.includes("business_id: _businessId, contract_id: _contractId"), "customer GET response must strip internal identifiers");
+  assert.ok(route.includes("NextResponse.json(customerData"), "only the sanitized projection may be returned to the customer");
+  assert.ok(route.includes("const businessId=(ctx as {business_id?:string}).business_id"), "proof upload must derive storage scope from the trusted server-side context");
 });
 
 
