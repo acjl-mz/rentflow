@@ -96,3 +96,18 @@ test("M3.2 published template content hash is valid SHA-256 and migration SQL is
   assert.equal((templateMigration.match(/create table public\.rental_contract_templates/g) ?? []).length,1);
   assert.equal((templateMigration.match(/create or replace function private\.publish_rental_contract_template/g) ?? []).length,1);
 });
+
+
+test("M1 onboarding and M3 customer-facing interfaces avoid unsafe or technical raw data presentation", () => {
+  const onboarding = read("../components/workspace/business-workspace.tsx");
+  const customerPortal = read("../components/rental/customer-portal.tsx");
+  const contractManager = read("../components/workspace/contract-manager.tsx");
+  const styles = read("../app/globals.css");
+  assert.ok(onboarding.includes("Array.isArray(businessPayload.businesses)"), "M1 onboarding validates business list shape");
+  assert.ok(onboarding.includes("(business.name.trim()[0] || \"N\")"), "M1 business avatar tolerates blank names");
+  assert.ok(customerPortal.includes("inspection-checklist"), "M3 customer portal presents human-readable inspection checklist");
+  assert.ok(customerPortal.includes("Documento detalhado indisponível"), "M3 customer portal does not expose raw contract snapshot as document fallback");
+  assert.ok(!customerPortal.includes("JSON.stringify(i.checklist)"), "M3 customer portal does not print raw checklist JSON");
+  assert.ok(contractManager.includes("reservationById.get(item.reservation_id)"), "M3 contract archive uses reservation context when available");
+  assert.ok(styles.includes(".inspection-checklist") && styles.includes("@media(max-width:760px)"), "cross-milestone surfaces use responsive shared styles");
+});
