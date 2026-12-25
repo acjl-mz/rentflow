@@ -128,3 +128,14 @@ test("distribution rule creation matches the finance permission contract", () =>
   assert.ok(ruleFunction.includes("array['owner','admin','manager','finance']"), "manager API permission must be accepted by the database RPC");
   assert.ok(rulesApi.includes("canManagePayments"), "distribution rule API must enforce the shared finance permission");
 });
+
+
+test("finance interfaces use platform design tokens and responsive M4 layouts", () => {
+  const finance = read("../components/workspace/payment-manager.tsx");
+  const customer = read("../components/rental/customer-payments.tsx");
+  const styles = read("../app/globals.css");
+  assert.ok(finance.includes("Intl.NumberFormat(\"pt-MZ\""), "finance amounts must use Mozambican locale");
+  assert.ok(finance.includes("contractNumbers.get(charge.contract_id)"), "finance list must show human contract number");
+  assert.ok(customer.includes("paymentStatus"), "customer portal must show localized payment status labels");
+  assert.ok(styles.includes(".payment-workspace") && styles.includes("@media(max-width:760px)"), "M4 surfaces need shared responsive styles");
+});
