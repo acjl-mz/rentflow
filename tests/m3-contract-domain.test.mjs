@@ -10,6 +10,8 @@ const templateApi = read("../app/api/core/contract-templates/route.ts");
 const templatePublishApi = read("../app/api/core/contract-templates/[id]/publish/route.ts");
 const apiContext = read("../lib/auth/api-context.ts");
 const profileApi = read("../app/api/core/profile/route.ts");
+const businessesApi = read("../app/api/core/businesses/route.ts");
+const businessWorkspace = read("../components/workspace/business-workspace.tsx");
 const mobileCoreApiFiles = [
   "../app/api/core/dashboard/route.ts",
   "../app/api/core/vehicles/route.ts",
@@ -95,4 +97,17 @@ test("M3.2 published template content hash is valid SHA-256 and migration SQL is
   assert.doesNotMatch(templateMigration,/\bmd5\s*\(/i);
   assert.equal((templateMigration.match(/create table public\.rental_contract_templates/g) ?? []).length,1);
   assert.equal((templateMigration.match(/create or replace function private\.publish_rental_contract_template/g) ?? []).length,1);
+});
+
+
+test("M3 workspace business-list API matches the client rendering contract", () => {
+  assert.match(businessesApi,/id: business\.id/);
+  assert.match(businessesApi,/name: business\.name/);
+  assert.match(businessesApi,/business_type: business\.business_type/);
+  assert.match(businessesApi,/currency_code: business\.currency_code/);
+  assert.match(businessesApi,/timezone: business\.timezone/);
+  assert.match(businessesApi,/role: membership\.role/);
+  assert.doesNotMatch(businessesApi,/business_id: membership\.business_id, role: membership\.role, businesses:/);
+  assert.match(businessWorkspace,/Array\.isArray\(businessPayload\.businesses\)/);
+  assert.match(businessWorkspace,/typeof item\.name === "string"/);
 });
