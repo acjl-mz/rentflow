@@ -249,3 +249,13 @@ test("M4 validation workflow includes native mobile TypeScript validation", () =
   assert.ok(workflow.includes("npm install --no-package-lock"), "CI must not rewrite or require a missing mobile lockfile");
   assert.ok(workflow.includes("npm run typecheck"), "mobile TypeScript must be checked");
 });
+
+
+test("native finance distribution-rule dates use clear Mozambique local date input and reject invalid calendar values", () => {
+  const mobile = read("../apps/mobile/app/business-finance.tsx");
+  assert.ok(mobile.includes("DD/MM/AAAA HH:mm"), "mobile finance must not ask users to type ISO timestamps");
+  assert.ok(mobile.includes("formatLocalDateTime(new Date())"), "new rules should default to the current local date and time");
+  assert.ok(mobile.includes("parseLocalDateTime(validFrom)"), "start date must be parsed as local business time");
+  assert.ok(mobile.includes("valid_from:from.toISOString()"), "API must receive a timezone-aware ISO timestamp");
+  assert.ok(mobile.includes("parsed.getDate()===Number(day)"), "invalid calendar dates must not roll over silently");
+});
