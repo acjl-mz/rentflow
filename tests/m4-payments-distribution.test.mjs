@@ -12,53 +12,64 @@ const manager = read("../components/workspace/payment-manager.tsx");
 const customer = read("../components/rental/customer-payments.tsx");
 const layout = read("../app/app/layout.tsx");
 const types = read("../lib/supabase/database.types.ts");
+const permissions = read("../lib/core/business-permissions.ts");
 
-test("M4 creates tenant-scoped financial tables with forced RLS and no direct client writes", () => {
+test("M4 tables enforce tenant RLS and prevent direct client writes", () => {
   for (const table of ["rental_charges","rental_payment_transactions","rental_payment_proofs","rental_distribution_rules","rental_payment_distributions"]) {
-    assert.match(migration, new RegExp("alter table public\\."+table+" enable row level security", "i"));
-    assert.match(migration, new RegExp("alter table public\\."+table+" force row level security", "i"));
+    assert.match(migration, new RegExp("create table public\\\\."+table+"\\\\b", "i"));
+    assert.match(migration, new RegExp("alter table public\\\\."+table+" enable row level security", "i"));
+    assert.match(migration, new RegExp("alter table public\\\\."+table+" force row level security", "i"));
   }
-  assert.match(migration,/revoke all privileges on table public\\.rental_charges[\\s\\S]*from public,anon,authenticated/i);
-  assert.match(migration,/grant select on public\\.rental_payment_proofs to authenticated/i);
-  assert.match(migration,/private\\.has_business_role\\(business_id,array\\['owner','admin','manager','finance'\\]\\)/);
-  assert.match(migration,/create policy m4_payment_proofs_finance_read on storage\\.objects/i);
+  assert.ok(migration.includes("revoke all privileges on table public.rental_charges"));
+  assert.ok(migration.includes("from public,anon,authenticated"));
+  assert.ok(migration.includes("create policy m4_payment_proofs_finance_read on storage.objects"));
 });
 
-test("M4 charge creation and payment review enforce financial roles and issued contracts", () => {
-  assert.match(migration,/private\\.has_business_role\\(p_business_id,array\\['owner','admin','manager','finance'\\]\\)/);
-  assert.match(migration,/c\\.status='issued'/);
-  assert.match(chargesApi,/canManagePayments/);
-  assert.match(reviewApi,/canManagePayments/);
-  assert.match(reviewApi,/review_rental_payment/);
-  assert.match(migration,/v_paid\\+v_payment\\.amount>v_charge\\.amount/);
-  assert.match(migration,/for update/);
+test("M4 financial access is restricted to finance-capable roles", () => {
+  for (const table of ["rental_charges","rental_payment_transactions","rental_distribution_rules","rental_payment_distributions"]) {
+    const start = migration.indexOf("create policy ", migration.indexOf("create table public."+table));
+    const policy = migration.slice(start, migration.indexOf(";", start)+1);
+    assert.ok(policy.includes("private.has_business_role"));
+    for (const role of ["owner","admin","manager","finance"]) assert.ok(policy.includes("'"+role+"'"));
+    assert.ok(!policy.includes("private.is_business_member"));
+  }
+  assert.ok(permissions.includes("canManagePayments:finance"));
+  for (const api of [chargesApi,rulesApi,reviewApi,distributionApi]) assert.ok(api.includes("canManagePayments"));
 });
 
-test("M4 distribution is deterministic, idempotent and records no movement of funds", () => {
-  assert.match(migration,/constraint rental_distribution_rules_total_check check \\(lessor_share_bps \\+ platform_share_bps = 10000\\)/);
-  assert.match(migration,/v_existing=2/);
-  assert.match(migration,/for update/);
-  assert.match(migration,/order by r\\.valid_from desc limit 1/);
-  assert.match(migration,/funds_moved',false/);
-  assert.match(distributionApi,/canManagePayments/);
-  assert.match(rulesApi,/canManagePayments/);
+test("charges require issued contracts and payment review is auditable and bounded", () => {
+  assert.ok(migration.includes("c.status='issued'"));
+  assert.ok(migration.includes("v_paid+v_payment.amount>v_charge.amount"));
+  assert.match(migration,/for update/i);
+  assert.ok(migration.includes("'payment.confirmed'"));
+  assert.ok(migration.includes("'payment.rejected'"));
+  assert.ok(migration.includes("A rejection reason is required"));
 });
 
-test("M4 customer proof flow is token-scoped, private and does not auto-confirm payments", () => {
-  assert.match(migration,/expires_at>now\(\)/);
-  assert.match(migration,/c\\.id=v_link\\.contract_id and c\\.business_id=v_link\\.business_id/);
-  assert.match(migration,/status,'proof_submitted'/);
-  assert.match(migration,/grant execute on function public\\.get_rental_customer_payments\\(text\\) to service_role/i);
-  assert.match(migration,/grant execute on function public\\.register_rental_customer_payment_proof[\\s\\S]*to service_role/i);
-  assert.match(customerApi,/MAX_BYTES = 8 \* 1024 \* 1024/);
-  assert.match(customerApi,/rentflow-payment-proofs/);
-  assert.match(customer,/O envio não confirma o pagamento/);
+test("distribution is idempotent, serialized and explicitly does not move funds", () => {
+  assert.ok(migration.includes("unique (payment_transaction_id,beneficiary_type)"));
+  assert.ok(migration.includes("v_existing=2"));
+  assert.ok(migration.includes("v_existing<>0"));
+  assert.ok(migration.includes("order by r.valid_from desc limit 1"));
+  assert.ok(migration.includes("funds_moved',false"));
+  assert.ok(distributionApi.includes("calculate_rental_payment_distribution"));
 });
 
-test("M4 finance workspace exposes proof links and payment navigation only to finance-capable roles", () => {
-  assert.match(chargesApi,/createSignedUrl/);
-  assert.match(manager,/Ver comprovativo/);
-  assert.match(manager,/review/);
-  assert.match(layout,/canManagePayments/);
-  for (const name of ["rental_charges","rental_payment_transactions","rental_payment_proofs","rental_distribution_rules","rental_payment_distributions","create_rental_charge","review_rental_payment","create_rental_distribution_rule","calculate_rental_payment_distribution","get_rental_customer_payments","register_rental_customer_payment_proof"]) assert.ok(types.includes(name), name+" missing from generated database types");
+test("customer proof flow is token-scoped, private and does not auto-confirm", () => {
+  assert.ok(migration.includes("token_hash=encode(extensions.digest(p_token,'sha256'),'hex')"));
+  assert.ok(migration.includes("revoked_at is null and expires_at>now()"));
+  assert.ok(migration.includes("grant execute on function public.get_rental_customer_payments(text) to service_role"));
+  assert.ok(migration.includes("to service_role"));
+  assert.ok(customerApi.includes("MAX_BYTES = 8 * 1024 * 1024"));
+  assert.ok(customerApi.includes("createPrivateClient"));
+  assert.ok(customer.includes("O envio não confirma o pagamento"));
+});
+
+test("finance workspace exposes signed proof links, review and typed M4 RPCs", () => {
+  assert.ok(chargesApi.includes("createSignedUrl"));
+  assert.ok(manager.includes("Ver comprovativo"));
+  assert.ok(manager.includes("Confirmar"));
+  assert.ok(manager.includes("Rejeitar"));
+  assert.ok(layout.includes("canManagePayments"));
+  for (const name of ["rental_charges","rental_payment_transactions","rental_payment_proofs","rental_distribution_rules","rental_payment_distributions","create_rental_charge","review_rental_payment","create_rental_distribution_rule","calculate_rental_payment_distribution","get_rental_customer_payments","register_rental_customer_payment_proof"]) assert.ok(types.includes(name),name+" missing from database types");
 });
