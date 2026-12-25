@@ -199,3 +199,12 @@ test("distribution rule UI supports bounded effective periods and uses local dat
   assert.ok(manager.includes("valid_until: validUntil ? new Date(validUntil).toISOString() : null"), "rule expiry must be sent to the API");
   assert.ok(manager.includes("new Date(validUntil) <= new Date(validFrom)"), "invalid effective periods must be blocked in the UI");
 });
+
+
+test("finance and customer payment interfaces never expose unknown enum codes as raw technical text", () => {
+  assert.ok(manager.includes('statusLabels[charge.status] ?? "Estado em actualização"'));
+  assert.ok(manager.includes('statusLabels[payment.status] ?? "Estado em actualização"'));
+  assert.ok(manager.includes('"Outro meio"'));
+  assert.ok(customer.includes('"Outro meio"'));
+  assert.ok(customer.includes("Quando o locador emitir uma cobrança"));
+});
