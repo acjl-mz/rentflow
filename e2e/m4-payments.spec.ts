@@ -147,7 +147,7 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
 
   await page.reload();
   await business.getByRole("button", { name: "Confirmar" }).click();
-  await expect(business.getByText("Confirmado")).toBeVisible();
+  await expect(business.getByText("Confirmado").last()).toBeVisible();
   await business.getByRole("button", { name: "Calcular distribuição" }).click();
   await expect(business.getByText(/Distribuição registada:/)).toBeVisible();
   expect(distribution).toEqual([
