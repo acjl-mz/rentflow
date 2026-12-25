@@ -159,3 +159,11 @@ test("database acceptance contract asserts pending proofs reserve the charge bal
   assert.ok(dbContract.includes("outstanding_amount") || migration.includes("'outstanding_amount'"), "outstanding amount must be visible in customer payment summary");
   assert.ok(migration.includes("Payment exceeds outstanding charge amount, including pending proofs"), "SQL must reject pending over-submission");
 });
+
+
+test("business finance API projects confirmed, pending and outstanding charge totals", () => {
+  assert.ok(chargesApi.includes("paid_amount: Number(paidAmount.toFixed(2))"));
+  assert.ok(chargesApi.includes("pending_amount: Number(pendingAmount.toFixed(2))"));
+  assert.ok(chargesApi.includes("outstanding_amount: Number(Math.max(0"));
+  assert.ok(manager.includes("Total cobrado") && manager.includes("Por receber"));
+});
