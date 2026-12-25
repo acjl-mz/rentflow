@@ -236,3 +236,20 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - A correcção não reescreveu a migration inicial nem alterou histórico remoto anterior.
 - CI do commit `dc640cd732c61dc61ca988fce60932e8bcd6b34a`: Engineering Checks concluído com sucesso; M2, M3 e M4 ainda em execução na última consulta; Business Mobile concluído com sucesso.
 - Não declarar ainda M4 fechado: falta resultado final do CI M4 e teste funcional autenticado de duas organizações/roles. Nenhum deployment ou merge realizado.
+
+
+## Validação SQL e isolamento M4 após aplicação principal (2026-12-25)
+
+- [x] Executado novamente `supabase/tests/rentflow_m4_payment_contract.sql` contra a base principal depois das migrations M4; execução sem excepções.
+- [x] Adicionado ao contrato SQL um bloco RLS reversível que percorre as associações owner activas existentes, assume o papel `authenticated`, aplica JWT claims por utilizador e confirma isolamento de leitura em `businesses` e `business_memberships`, correspondência do papel owner e negação de associação cross-tenant. A transacção termina em rollback; não cria nem altera dados persistentes.
+- [x] Resultado no projecto actual: três associações owner activas em três empresas, uma por utilizador; o bloco percorreu as três sem falhas. Não existem associações finance/manager/operations/viewer activas nem contratos emitidos ou links de cliente activos nesta base; esses perfis e jornadas reais não são declarados testados.
+- [x] Node M4 regression suite passou no CI do commit `b1c89a0485064338bf82d46f7989be282d409425`; M4 workflow `51818729010` verde nos jobs `m4-payments` e `mobile-business`; Engineering Checks `51818729050` verde; M2 `51818728987` verde.
+- [ ] M3 workflow `51818728995` ainda pendente na última consulta.
+- [ ] Auth real com sessões de owner/admin/manager/finance, acesso aos menus por perfil, jornadas com contratos/links reais e validação visual browser/dispositivos continuam pendentes.
+- Não houve deployment, preview, merge nem alteração da branch main do GitHub.
+
+### Reavaliação quantitativa M4
+
+- M4 passa provisoriamente de 70% para 80%: oito das dez frentes técnicas consideradas estão entregues e validadas, incluindo migration SQL, contrato SQL na base principal e teste RLS reversível com as associações owner disponíveis.
+- Os 20% restantes correspondem à autenticação real/perfis operacionais e aceitação visual/browser/dispositivos. O teste actual simula JWT claims sob role `authenticated`; não equivale a login real nem comprova menus disponíveis na interface publicada.
+- Com os pesos iguais por milestone, o global passa de 55,0% para 56,4%: (100 + 100 + 100 + 80 + 0 + 0 + 15) / 7.
