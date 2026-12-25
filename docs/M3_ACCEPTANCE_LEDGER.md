@@ -3,7 +3,7 @@
 **Data de reconciliação:** 25-12-2026  
 **Branch:** feat/m3-business-app-core-api  
 **PR:** #5 — Draft, aberta, sem merge  
-**HEAD verificado em 25-12-2026:** 2b2fbff4d2501f485551ac58637e4993a5300daf
+**HEAD verificado em 25-12-2026:** a3e9eae562f72dbbc2c968cb6157a22223b7f197
 
 ## Percentual do milestone
 
