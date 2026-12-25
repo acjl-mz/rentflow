@@ -94,8 +94,8 @@ test("finance workspace exposes proof links, manual review and typed database co
   assert.ok(manager.includes("Ver comprovativo"));
   assert.ok(manager.includes("Confirmar"));
   assert.ok(manager.includes("Rejeitar"));
-  const navigation = read("lib/core/workspace-navigation.ts");
-  const component = read("components/workspace/workspace-navigation.tsx");
+  const navigation = read("../lib/core/workspace-navigation.ts");
+  const component = read("../components/workspace/workspace-navigation.tsx");
   assert.ok(layout.includes("WorkspaceNavigation"));
   assert.ok(navigation.includes("canManagePayments"));
   assert.ok(component.includes("aria-expanded"));
