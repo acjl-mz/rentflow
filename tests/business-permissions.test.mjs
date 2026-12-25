@@ -15,3 +15,13 @@ test("navigation exposes business modules according to the shared role permissio
   assert.match(layout,/isAdmin && <Link href="\/app\/admin"/);
   assert.match(layout,/app-primary-nav/);
 });
+
+
+test("M2 fleet interface uses business-readable vehicle states and portfolio summary",()=>{
+ const vehicle=read("../components/workspace/vehicle-manager.tsx");
+ const styles=read("../app/globals.css");
+ assert.ok(vehicle.includes("vehicleStatusLabels"),"fleet status codes must be translated");
+ assert.ok(vehicle.includes("vehicle-summary-grid"),"fleet should show operational status totals");
+ assert.ok(vehicle.includes("Adicione a primeira viatura"),"empty fleet state should guide onboarding");
+ assert.ok(styles.includes(".vehicle-summary-grid"),"fleet summary should use shared responsive styling");
+});
