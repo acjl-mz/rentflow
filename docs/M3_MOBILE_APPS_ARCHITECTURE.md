@@ -50,7 +50,7 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 ## 5. Estado da implementação móvel (24-12-2026)
 
 - Monorepo Expo com variantes de build Business e Customer, identificadores de pacote e esquemas próprios.
-- Business App: autenticação Supabase, memberships activas, selecção de negócio, resumo operacional, registo de viaturas, consulta e transição de reservas, selecção de modelos publicados e emissão de contratos, registo/gestão de ocorrências com associação a contratos emitidos, consulta de inspecções, registo de entrega/devolução, revisão final, upload nativo de evidências pelo locador e gestão de ligações seguras do locatário.
+- Business App: autenticação Supabase, memberships activas, selecção de negócio, resumo operacional, registo de viaturas, consulta e transição de reservas, gestão de clientes (registo, consulta e edição), selecção de modelos publicados e emissão de contratos, registo/gestão de ocorrências com associação a contratos emitidos, consulta de inspecções, registo de entrega/devolução, revisão final, upload nativo de evidências pelo locador e gestão de ligações seguras do locatário.
 - Customer App: entrada por token/link seguro, abertura por deep link `rentflow-customer://rental/<token>`, consulta do contrato, inspecções, histórico de revisões, abertura de evidências privadas, pedido de revisão e submissão de fotografias adicionais (câmara/galeria) através da API existente.
 - O token temporário permanece apenas em memória; links HTTPS só são aceites quando pertencem à origem HTTPS configurada. Não há conversão automática para sessão Auth.
 - CI M3 valida parsing/origens, TypeScript móvel e exportação Android das duas variantes. A execução no commit `1671904a85a11e97364bc53d09531b5f706916d5` passou integralmente (GitHub Actions run `51565101153`), incluindo testes M3, TypeScript, ESLint, build Web, TypeScript móvel e exportação Android Business/Customer.
@@ -89,3 +89,11 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 - O formulário de ocorrência passou a carregar os contratos do negócio e permite seleccionar um contrato emitido, eliminando a introdução manual do UUID do contrato. A API continua a validar o contexto do negócio e as permissões.
 - A gestão de ligações do locatário passou a usar estado de carregamento independente, permite partilhar novamente ou abrir a ligação criada e apresenta o resultado da revogação devolvido pela API.
 - As alterações foram feitas na branch `feat/m3-business-app-core-api`; não houve deploy, build de publicação, merge ou alteração remota de schema.
+
+
+## 9. Gestão de clientes na Business App — 25-12-2026
+
+- A aplicação móvel carrega a carteira de clientes do negócio através de `GET /api/core/customers`.
+- Permite registar clientes com nome, telefone, e-mail, tipo/número de documento e notas.
+- Permite seleccionar um cliente existente, editar os seus dados e guardar através de `PATCH /api/core/customers`.
+- O formulário utiliza as validações e permissões já existentes na Core API; os dados são sempre consultados/alterados no contexto do negócio activo. Não foi criada uma segunda regra de negócio no cliente móvel.
