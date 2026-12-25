@@ -168,3 +168,51 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [ ] Do not design or implement M5/M6 business journeys from assumptions; recover the approved milestone definitions/acceptance criteria before changing those surfaces.
 - [ ] M7 governance modules require explicit API/RPC contracts, scoped permissions, audit events and tests before actionable controls are added.
 - [ ] M7 real Auth, cross-tenant isolation and database/RLS validation remain pending as recorded in `docs/M7_E2E_PLATFORM.md` on the M7 base.
+
+
+## Reporte de progresso consolidado e estado visual (2026-12-25)
+
+### Percentagem por milestone — progresso técnico
+
+| Milestone | Progresso | Critério |
+|---|---:|---|
+| M1 — Fundação e Core | 100% | Fechado no âmbito revisto; 40% de fluxos reais transferidos para M7, sem os declarar concluídos. |
+| M2 — Operações Web | 100% | Fecho técnico registado; sessões humanas e ficheiros reais permanecem no aceite M7. |
+| M3 — Contratos e protecção | 100% | Fecho técnico registado; E2E real multi-tenant, dispositivos físicos e parecer jurídico permanecem fora do fecho técnico. |
+| M4 — Pagamentos e distribuição | 70% | Sete de dez frentes de entrega técnica concluídas: domínio/API, regras e permissões em código, Web Business, Web Customer, Business App, Customer App e CI/typecheck/build. |
+| M5 — Carteira contabilística/liquidação | 0% | Sem implementação contabilizada; requisitos oficiais não foram localizados na documentação inspeccionada. |
+| M6 — Microgestão/BI/comercialização | 0% | Sem implementação contabilizada; requisitos oficiais não foram localizados na documentação inspeccionada. |
+| M7 — Consolidação e lançamento | 15% | Infraestrutura E2E e base de governação iniciadas; Auth real, multi-tenant real e aceitação transversal pendentes. |
+| **RentFlow global** | **55,0%** | Média simples dos sete milestones: (100 + 100 + 100 + 70 + 0 + 0 + 15) / 7. |
+
+**Nota de ponderação:** média simples por milestone, conforme regra acordada na ausência de pesos aprovados. M4 70% é progresso de engenharia por dez frentes de entrega; não é aceitação de produção nem autorização de fecho.
+
+### Estado específico das alterações visuais e navegação
+
+| Componente | Implementação no código | CI / validação técnica | Visível em produção | Revisto pelo responsável |
+|---|---|---|---|---|
+| M1 onboarding/workspace | Alterações em branch | Incluído em verificações de engenharia | Não confirmado | Não |
+| M2 frota, clientes e reservas | Alterações em branch | CI técnico existente; responsividade e sessões reais pendentes | Não confirmado | Não |
+| M3 contratos, checklist e portal Customer | Alterações em branch | CI M3 verde; dispositivo e sessão real pendentes | Não confirmado | Não |
+| M4 Business Web / Customer Web | Implementado na branch M4 | CI consolidado verde; browser visual autenticado pendente | Não | Não |
+| M4 Business App / Customer App | Implementado na branch M4 | TypeScript das duas apps passou no CI; validação física pendente | Não | Não |
+| M7 navegação/administração global | Base de identidade e shell existente; módulos de governação incompletos | Sem aceite visual de ponta a ponta | Não confirmado | Não |
+
+**Regra de comunicação:** nenhuma alteração visual será descrita como vista, publicada ou aprovada em produção até existir deployment autorizado, acesso verificável aos menus/rotas correspondentes e revisão visual pelo responsável. O CI verde prova integridade técnica/build, não prova que o utilizador consegue entrar nos menus nem que a experiência final foi aceite.
+
+**Acessos:** neste ciclo não foi feita validação com sessões reais por papel (owner/admin/manager/finance/operations/viewer), nem foi confirmado o acesso efectivo aos menus de cada perfil. Não presumir que o responsável já consegue navegar para as novas páginas.
+
+### CI do último commit M4
+
+- Commit: `d00a47083974181a2fa878e112621227bb3e7bf0`.
+- Workflow: `51812006126` — concluído com sucesso nos jobs `m4-payments` e `mobile-business`.
+- O resultado valida testes M4/regressão, TypeScript, ESLint, build Web e TypeScript Business/Customer Mobile.
+- Não valida execução da migration M4, contrato SQL em Supabase local, sessões Auth reais, acesso a menus por perfil, visualização em produção ou aprovação visual do responsável.
+
+### Condições para elevar o progresso M4 e validar o desenho
+
+1. Executar migration e contrato SQL em Supabase local isolado, sem branch paga e sem tocar no Supabase remoto.
+2. Testar jornadas autenticadas com papéis reais e duas organizações independentes.
+3. Validar menus, permissões, navegação e estados de ecrã em browser e dispositivos.
+4. Obter autorização explícita antes de qualquer preview/deploy Vercel; só depois solicitar revisão visual do responsável.
+5. Manter PR #14 Draft/aberta até os critérios de aceitação estarem demonstrados.
