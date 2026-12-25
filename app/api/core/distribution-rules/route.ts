@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createApiContext } from "@/lib/auth/api-context";
+import { getBusinessPermissions } from "@/lib/core/business-permissions";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
  const context=await createApiContext(request);if(!context.ok)return NextResponse.json({error:context.error},{status:context.status});
  if(!context.business)return NextResponse.json({error:"Seleccione um negócio activo."},{status:409});
+ if(!getBusinessPermissions(context.business.role).canManagePayments)return NextResponse.json({error:"Sem permissão para consultar regras financeiras."},{status:403});
  const {data,error}=await context.supabase.from("rental_distribution_rules").select("*").eq("business_id",context.business.id).order("valid_from",{ascending:false});
  if(error)return NextResponse.json({error:"Não foi possível consultar regras."},{status:500});
  return NextResponse.json({rules:data??[]},{headers:{"Cache-Control":"private, no-store"}});
@@ -11,6 +13,7 @@ export async function GET(request: Request) {
 export async function POST(request:NextRequest) {
  const context=await createApiContext(request);if(!context.ok)return NextResponse.json({error:context.error},{status:context.status});
  const b=context.business;if(!b)return NextResponse.json({error:"Seleccione um negócio activo."},{status:409});
+ if(!getBusinessPermissions(b.role).canManagePayments)return NextResponse.json({error:"Sem permissão para gerir regras financeiras."},{status:403});
  let body:unknown;try{body=await request.json()}catch{return NextResponse.json({error:"Pedido inválido."},{status:400})}
  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Dados inválidos."},{status:422});
  const v=body as Record<string,unknown>;
