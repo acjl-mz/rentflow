@@ -4,6 +4,8 @@ import { businessApiRequest } from "../lib/business-api";
 
 type Vehicle = { id: string; registration_number: string; make: string; model: string; manufacture_year: number; status: string; daily_rate: number };
 type Reservation = { id: string; start_at: string; end_at: string; status: string; total_amount: number | null; currency_code: string; vehicles?: { registration_number: string; make: string; model: string } | null; customers?: { full_name: string } | null };
+type ReservationExtension = { id: string; reservation_id: string; requested_end_at: string; reason: string | null; status: "pending" | "approved" | "rejected"; decision_note: string | null; additional_days: number | null; additional_amount: number | null; created_at: string };
+type ExtensionState = { items: ReservationExtension[]; can_request: boolean; can_decide: boolean };
 type ContractTemplate = { id: string; name: string; status: string; current_version: number; rental_contract_template_versions?: { id: string; version_number: number; title: string; published_at: string | null }[] };
 type Incident = { id: string; contract_id: string; inspection_id: string | null; category: string; severity: string; title: string; description: string; status: string; resolution: string | null; occurred_at: string };
 type BusinessContract = { id: string; contract_number: string; status: string };
@@ -17,6 +19,9 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerForm, setCustomerForm] = useState({ full_name: "", phone: "", email: "", document_type: "", document_number: "", notes: "" });
   const [editingCustomerId, setEditingCustomerId] = useState<string | null>(null);
+  const [extensions, setExtensions] = useState<Record<string, ExtensionState>>({});
+  const [extensionEnd, setExtensionEnd] = useState<Record<string, string>>({});
+  const [extensionReason, setExtensionReason] = useState<Record<string, string>>({});
   const [templateByReservation, setTemplateByReservation] = useState<Record<string,string>>({});
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [incidentForm, setIncidentForm] = useState({ contract_id: "", inspection_id: "", category: "damage", severity: "medium", title: "", description: "" });
@@ -34,6 +39,13 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
       ]);
       setVehicles(fleet.vehicles ?? []);
       setReservations(bookings.reservations ?? []);
+      const extensionEntries = await Promise.all((bookings.reservations ?? []).map(async reservation => {
+        const result = await businessApiRequest<{ extensions: ReservationExtension[]; can_request: boolean; can_decide: boolean }>(
+          `/api/core/reservation-extensions?reservation_id=${encodeURIComponent(reservation.id)}`, { accessToken, businessId }
+        );
+        return [reservation.id, { items: result.extensions ?? [], can_request: result.can_request, can_decide: result.can_decide }] as const;
+      }));
+      setExtensions(Object.fromEntries(extensionEntries));
       setTemplates(templatePayload.templates ?? []);
       setIncidents(incidentPayload.incidents ?? []);
       setContracts(contractPayload.contracts ?? []);
@@ -101,6 +113,38 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
       await load();
     } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível actualizar a reserva."); }
     finally { setBusy(false); }
+  }
+
+  async function requestReservationExtension(reservationId: string) {
+    const requestedEnd = (extensionEnd[reservationId] ?? "").trim();
+    if (!requestedEnd || !/(Z|[+-][0-9]{2}:[0-9]{2})$/.test(requestedEnd) || !Number.isFinite(Date.parse(requestedEnd))) {
+      onError("Indique a nova data/hora com fuso horário, por exemplo 2027-01-15T18:00:00+02:00.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await businessApiRequest("/api/core/reservation-extensions", {
+        accessToken, businessId, method: "POST",
+        body: { reservation_id: reservationId, requested_end_at: requestedEnd, reason: (extensionReason[reservationId] ?? "").trim() || undefined },
+      });
+      setExtensionEnd(current => ({ ...current, [reservationId]: "" }));
+      setExtensionReason(current => ({ ...current, [reservationId]: "" }));
+      await load();
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "Não foi possível registar o pedido de extensão.");
+    } finally { setBusy(false); }
+  }
+
+  async function decideReservationExtension(extensionId: string, decision: "approve" | "reject") {
+    setBusy(true);
+    try {
+      await businessApiRequest("/api/core/reservation-extensions/" + extensionId, {
+        accessToken, businessId, method: "PATCH", body: { decision },
+      });
+      await load();
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "Não foi possível decidir o pedido de extensão.");
+    } finally { setBusy(false); }
   }
 
   async function createIncident() {
@@ -222,6 +266,25 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
         </> : null}
         {r.status === "confirmed" ? <Pressable disabled={busy} onPress={()=>void transition(r.id,"completed")} style={styles.action}><Text style={styles.actionText}>Concluir</Text></Pressable> : null}
       </View>
+      <Text style={styles.muted}>Extensões de reserva ({extensions[r.id]?.items.length ?? 0})</Text>
+      {(extensions[r.id]?.items ?? []).map(extension => <View key={extension.id} style={styles.item}>
+        <Text style={styles.name}>Nova data de devolução: {new Date(extension.requested_end_at).toLocaleString("pt-MZ")}</Text>
+        <Text style={styles.muted}>Estado: {({ pending: "Pendente", approved: "Aprovado", rejected: "Rejeitado" } as Record<string,string>)[extension.status] ?? extension.status}</Text>
+        {extension.reason ? <Text style={styles.muted}>Motivo: {extension.reason}</Text> : null}
+        {extension.decision_note ? <Text style={styles.muted}>Decisão: {extension.decision_note}</Text> : null}
+        {extension.additional_amount !== null && extension.additional_amount !== undefined ? <Text style={styles.muted}>Valor adicional: {extension.additional_amount.toLocaleString("pt-MZ")}</Text> : null}
+        {extension.status === "pending" && extensions[r.id]?.can_decide ? <View style={styles.row}>
+          <Pressable disabled={busy} onPress={() => void decideReservationExtension(extension.id, "approve")} style={styles.action}><Text style={styles.actionText}>Aprovar</Text></Pressable>
+          <Pressable disabled={busy} onPress={() => void decideReservationExtension(extension.id, "reject")} style={styles.action}><Text style={styles.actionText}>Rejeitar</Text></Pressable>
+        </View> : null}
+      </View>)}
+      {r.status === "confirmed" && extensions[r.id]?.can_request ? <>
+        <TextInput placeholder="Nova data/hora ISO com fuso (+02:00)" autoCapitalize="none" style={styles.input} value={extensionEnd[r.id] ?? ""} onChangeText={value => setExtensionEnd(current => ({ ...current, [r.id]: value }))}/>
+        <TextInput placeholder="Motivo do pedido (opcional)" style={styles.input} value={extensionReason[r.id] ?? ""} onChangeText={value => setExtensionReason(current => ({ ...current, [r.id]: value }))}/>
+        <Pressable disabled={busy || (extensions[r.id]?.items.some(item => item.status === "pending") ?? false)} onPress={() => void requestReservationExtension(r.id)} style={styles.action}>
+          <Text style={styles.actionText}>{extensions[r.id]?.items.some(item => item.status === "pending") ? "Já existe um pedido pendente" : "Pedir extensão de reserva"}</Text>
+        </Pressable>
+      </> : null}
       {r.status === "confirmed" ? <>
         {templates.some(t => (t.rental_contract_template_versions ?? []).some(v => Boolean(v.published_at))) ? <>
           <Text style={styles.muted}>Modelo de contrato (opcional)</Text>
