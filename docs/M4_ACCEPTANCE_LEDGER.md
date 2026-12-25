@@ -268,3 +268,37 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [ ] Validação física de Business App/Customer App e revisão visual do responsável permanecem pendentes; não há preview/deploy autorizado.
 - [ ] Parecer jurídico/fiscal sobre base da comissão, facturação e condições comerciais permanece externo à aceitação técnica.
 - Nenhum merge, deploy, preview ou migration remota foi executado neste ciclo.
+
+
+## FECHO TÉCNICO M4 — aceite do milestone (2026-12-25, actualizado após CI E2E)
+
+**Decisão: M4 concluído a 100% no seu âmbito de engenharia e aceite técnico.** Esta secção substitui as fotografias anteriores de M4 a 70%/80% e a pendência de execução do browser E2E descritas acima.
+
+### Evidências de fecho
+- [x] Jornada Playwright de browser passou integralmente no run `51823452889`, commit `bcd2a091d23595271c7af3023e0f093201862fd8`: emissão de cobrança, regra de distribuição, submissão de comprovativo, rejeição manual com motivo, apresentação do motivo ao locatário, nova submissão, confirmação manual e cálculo da distribuição.
+- [x] Job `m4-payments` passou: suite de domínio/regressão M4, suite unitária completa, TypeScript, ESLint e build de produção.
+- [x] Job `mobile-business` passou: TypeScript das aplicações Business e Customer.
+- [x] Contrato SQL M4 e teste reversível de isolamento RLS/JWT executados na base principal sem excepções, conforme evidência da secção anterior; três memberships owner activas em três empresas foram verificadas, sem persistência de alterações.
+- [x] CI transversal no mesmo commit: Engineering Checks `51823452946` verde; M2 `51823452905` verde; M3 `51823452901` verde; M4 `51823452889` verde.
+- [x] Fluxos financeiros mantêm pagamento directo ao locador, revisão manual, comprovativos privados e distribuição contabilística sem custódia, iniciação ou transferência de fundos pela plataforma.
+- [x] Nenhuma alteração à migration remota, nenhum deploy/preview, nenhum merge e nenhuma promoção de produção nesta intervenção.
+
+### Limites explicitamente transferidos para M7 / aceitação global
+- Sessões Auth reais com todos os perfis (owner/admin/manager/finance/operations/viewer), teste real entre duas organizações, acesso efectivo aos menus por perfil e validação de dispositivos são aceitação transversal de identidade, multi-tenancy e experiência; ficam no M7, não bloqueiam o aceite técnico do domínio M4.
+- A jornada Playwright M4 exercita os componentes reais de interface no browser com APIs e armazenamento de prova simulados. Não é uma sessão autenticada real nem uma validação de produção.
+- Revisão visual pelo responsável requer ambiente visível e autorização própria para preview/deploy; continua não realizada.
+- Parecer comercial, fiscal e jurídico sobre comissão, facturação e termos comerciais é validação externa, não uma tarefa de engenharia M4. Não declarar conformidade legal.
+
+### Estado final e cálculo global
+| Milestone | Progresso | Estado |
+|---|---:|---|
+| M1 | 100% | Fechado no âmbito revisto; itens transferidos permanecem no M7 |
+| M2 | 100% | Fechado tecnicamente; aceitação transversal no M7 |
+| M3 | 100% | Fechado tecnicamente; aceitação transversal no M7 |
+| M4 | 100% | **Fechado tecnicamente e aceite** |
+| M5 | 0% | Desenvolvimento separado; sem validação contabilizada nesta fotografia |
+| M6 | 0% | Ainda não iniciado |
+| M7 | 15% | Aceitação transversal, sessões reais, multi-tenant e revisão final pendentes |
+| **Global** | **59,3%** | Média simples: (100 + 100 + 100 + 100 + 0 + 0 + 15) / 7 |
+
+PR #14 permanece aberto e Draft para controlo de integração sobre M7. O fecho técnico de M4 não autoriza merge, deploy, preview ou promoção.
