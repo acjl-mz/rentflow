@@ -26,7 +26,7 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
   const [templateByReservation, setTemplateByReservation] = useState<Record<string,string>>({});
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [incidentForm, setIncidentForm] = useState({ contract_id: "", inspection_id: "", category: "damage", severity: "medium", title: "", description: "" });
-  const [form, setForm] = useState({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "", status: "available" });
+  const [form, setForm] = useState({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "", status: "available", color: "", transmission: "unknown", fuel_type: "unknown", seats: "", notes: "" });
   const [editingVehicleId, setEditingVehicleId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
@@ -93,12 +93,12 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
 
   function editVehicle(vehicle: Vehicle) {
     setEditingVehicleId(vehicle.id);
-    setForm({ registration_number: vehicle.registration_number, make: vehicle.make, model: vehicle.model, manufacture_year: String(vehicle.manufacture_year), daily_rate: String(vehicle.daily_rate), status: vehicle.status });
+    setForm({ registration_number: vehicle.registration_number, make: vehicle.make, model: vehicle.model, manufacture_year: String(vehicle.manufacture_year ?? ""), daily_rate: String(vehicle.daily_rate ?? ""), status: vehicle.status, color: vehicle.color ?? "", transmission: vehicle.transmission ?? "unknown", fuel_type: vehicle.fuel_type ?? "unknown", seats: vehicle.seats == null ? "" : String(vehicle.seats), notes: vehicle.notes ?? "" });
   }
 
   function resetVehicleForm() {
     setEditingVehicleId(null);
-    setForm({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "", status: "available" });
+    setForm({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "", status: "available", color: "", transmission: "unknown", fuel_type: "unknown", seats: "", notes: "" });
   }
 
   async function saveVehicle() {
@@ -108,7 +108,9 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
     }
     setBusy(true);
     try {
-      const body = { registration_number: form.registration_number.trim().toUpperCase(), make: form.make.trim(), model: form.model.trim(), manufacture_year: year, daily_rate: rate, status: form.status };
+      const seats = form.seats.trim() ? Number(form.seats) : null;
+      if (form.seats.trim() && (!Number.isInteger(seats) || (seats ?? 0) < 1 || (seats ?? 0) > 100)) { onError("Indique um número de lugares entre 1 e 100."); return; }
+      const body = { registration_number: form.registration_number.trim().toUpperCase(), make: form.make.trim(), model: form.model.trim(), manufacture_year: year, daily_rate: rate, status: form.status, color: form.color.trim() || null, transmission: form.transmission, fuel_type: form.fuel_type, seats, notes: form.notes.trim() || null };
       if (editingVehicleId) await businessApiRequest("/api/core/vehicles", { accessToken, businessId, method: "PATCH", body: { id: editingVehicleId, ...body } });
       else await businessApiRequest("/api/core/vehicles", { accessToken, businessId, method: "POST", body });
       resetVehicleForm();
@@ -263,6 +265,10 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
       <TextInput keyboardType="number-pad" placeholder="Ano" style={[styles.input,{flex:1}]} value={form.manufacture_year} onChangeText={v=>setForm(s=>({...s,manufacture_year:v}))}/>
       <TextInput keyboardType="decimal-pad" placeholder="Tarifa diária MZN" style={[styles.input,{flex:1}]} value={form.daily_rate} onChangeText={v=>setForm(s=>({...s,daily_rate:v.replace(",","." )}))}/>
     </View>
+    <View style={styles.row}><TextInput placeholder="Cor" style={[styles.input,{flex:1}]} value={form.color} onChangeText={v=>setForm(s=>({...s,color:v}))}/><TextInput placeholder="Lugares" keyboardType="number-pad" style={[styles.input,{flex:1}]} value={form.seats} onChangeText={v=>setForm(s=>({...s,seats:v}))}/></View>
+    <Text style={styles.muted}>Transmissão</Text><View style={styles.row}>{[["manual","Manual"],["automatic","Automática"],["unknown","Não indicada"]].map(([value,label])=><Pressable key={value} onPress={()=>setForm(s=>({...s,transmission:value}))} style={[styles.action,form.transmission===value&&styles.selectedAction]}><Text style={styles.actionText}>{label}</Text></Pressable>)}</View>
+    <Text style={styles.muted}>Combustível</Text><View style={styles.row}>{[["petrol","Gasolina"],["diesel","Diesel"],["hybrid","Híbrido"],["electric","Eléctrico"],["unknown","Não indicado"]].map(([value,label])=><Pressable key={value} onPress={()=>setForm(s=>({...s,fuel_type:value}))} style={[styles.action,form.fuel_type===value&&styles.selectedAction]}><Text style={styles.actionText}>{label}</Text></Pressable>)}</View>
+    <TextInput placeholder="Notas da viatura" multiline style={[styles.input,{minHeight:65,textAlignVertical:"top"}]} value={form.notes} onChangeText={v=>setForm(s=>({...s,notes:v}))}/>
     <Text style={styles.muted}>Estado operacional</Text>
     <View style={styles.row}>{[["available","Disponível"],["maintenance","Manutenção"],["inactive","Inactiva"]].map(([value,label])=><Pressable key={value} onPress={()=>setForm(s=>({...s,status:value}))} style={[styles.action,form.status===value&&styles.selectedAction]}><Text style={styles.actionText}>{label}</Text></Pressable>)}</View>
     <View style={styles.row}><Pressable disabled={busy} onPress={()=>void saveVehicle()} style={[styles.button,{flex:1}]}><Text style={styles.buttonText}>{busy ? "A guardar…" : editingVehicleId ? "Actualizar viatura" : "Registar viatura"}</Text></Pressable>{editingVehicleId ? <Pressable onPress={resetVehicleForm} style={styles.action}><Text style={styles.actionText}>Cancelar</Text></Pressable> : null}</View>
