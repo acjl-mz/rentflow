@@ -104,3 +104,52 @@ begin
     raise exception 'Distribution does not preserve the rule effective at receipt confirmation';
   end if;
 end $$;
+
+-- Live Auth/RLS contract: iterate only over existing active owner memberships.
+-- The transaction is rolled back; no business/member/payment data is created or changed.
+begin;
+create temporary table rentflow_m4_role_test_members on commit drop as
+select user_id,business_id,role
+from public.business_memberships
+where status='active' and role='owner';
+grant select on rentflow_m4_role_test_members to authenticated;
+set local role authenticated;
+do $$
+declare
+  v_member record;
+  v_visible_businesses integer;
+  v_visible_memberships integer;
+  v_other_business uuid;
+begin
+  for v_member in select user_id,business_id from pg_temp.rentflow_m4_role_test_members loop
+    perform set_config('request.jwt.claim.sub',v_member.user_id::text,true);
+    perform set_config('request.jwt.claims',jsonb_build_object(
+      'sub',v_member.user_id::text,'role','authenticated'
+    )::text,true);
+
+    if not private.has_business_role(v_member.business_id,array['owner']) then
+      raise exception 'Active owner membership was not recognized';
+    end if;
+    if private.has_business_role(v_member.business_id,array['finance','manager','operations','viewer']) then
+      raise exception 'Owner was incorrectly matched to a non-owner role';
+    end if;
+
+    select count(*) into v_visible_businesses from public.businesses;
+    select count(*) into v_visible_memberships from public.business_memberships;
+    if v_visible_businesses<>1 or v_visible_memberships<>1 then
+      raise exception 'Tenant isolation failed for active owner session: businesses %, memberships %',
+        v_visible_businesses,v_visible_memberships;
+    end if;
+
+    select id into v_other_business
+    from public.businesses
+    where id<>v_member.business_id
+    order by id limit 1;
+    if v_other_business is not null and private.has_business_role(
+      v_other_business,array['owner','admin','manager','finance']
+    ) then
+      raise exception 'Cross-tenant role membership leak detected';
+    end if;
+  end loop;
+end $$;
+rollback;
