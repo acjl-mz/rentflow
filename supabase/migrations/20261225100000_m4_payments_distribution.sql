@@ -299,7 +299,7 @@ begin
   select * into v_link from public.rental_customer_access_links
     where token_hash=encode(extensions.digest(p_token,'sha256'),'hex') and revoked_at is null and expires_at>now();
   if not found then raise exception 'Invalid or expired access link' using errcode='42501';end if;
-  select jsonb_build_object('contract_number',c.contract_number,'charges',coalesce(jsonb_agg(jsonb_build_object(
+  select jsonb_build_object('business_id',v_link.business_id,'contract_id',v_link.contract_id,'contract_number',c.contract_number,'charges',coalesce(jsonb_agg(jsonb_build_object(
     'id',ch.id,'charge_type',ch.charge_type,'description',ch.description,'amount',ch.amount,'currency_code',ch.currency_code,
     'due_at',ch.due_at,'status',ch.status,
     'paid_amount',coalesce((select sum(pt.amount) from public.rental_payment_transactions pt
