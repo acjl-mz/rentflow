@@ -220,3 +220,13 @@ test("M4 native Business App exposes finance only to finance-capable tenant role
   assert.ok(mobile.includes("Calcular distribuição"), "mobile finance must support distribution calculation");
   assert.ok(mobile.includes("não recebe nem transfere fundos"), "mobile finance must explain direct payment model");
 });
+
+
+test("customer payment access token returns business context without exposing internal tenant or contract UUIDs", () => {
+  const start = migration.indexOf("create or replace function private.get_rental_customer_payments");
+  const end = migration.indexOf("create or replace function public.get_rental_customer_payments", start);
+  const fn = migration.slice(start, end);
+  assert.ok(fn.includes("'contract_number'"), "customer portal should receive the human contract reference");
+  assert.ok(!fn.includes("'business_id'"), "tenant UUID must not be exposed to the customer link");
+  assert.ok(!fn.includes("'contract_id'"), "contract UUID must not be exposed to the customer link");
+});
