@@ -214,6 +214,7 @@ begin
     or p_lessor_share_bps+p_platform_share_bps<>10000 or p_valid_from is null or (p_valid_until is not null and p_valid_until<=p_valid_from) then
     raise exception 'Invalid distribution rule' using errcode='22023';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_business_id::text||':'||p_currency_code,0));
   if exists(select 1 from public.rental_distribution_rules r where r.business_id=p_business_id and r.currency_code=p_currency_code
     and tstzrange(r.valid_from,coalesce(r.valid_until,'infinity'::timestamptz),'[)') &&
         tstzrange(p_valid_from,coalesce(p_valid_until,'infinity'::timestamptz),'[)')) then
@@ -253,7 +254,7 @@ begin
   end if;
   if v_existing<>0 then raise exception 'Distribution ledger is inconsistent' using errcode='23514';end if;
   select * into v_rule from public.rental_distribution_rules r where r.business_id=v_payment.business_id
-    and r.currency_code=v_payment.currency_code and r.valid_from<=now() and (r.valid_until is null or r.valid_until>now());
+    and r.currency_code=v_payment.currency_code and r.valid_from<=v_payment.confirmed_at and (r.valid_until is null or r.valid_until>v_payment.confirmed_at);
   if not found then raise exception 'No active distribution rule is configured for this business and currency' using errcode='22023';end if;
   v_lessor:=round(v_payment.amount*v_rule.lessor_share_bps/10000.0,2);
   v_platform:=v_payment.amount-v_lessor;
@@ -284,7 +285,7 @@ begin
   select * into v_link from public.rental_customer_access_links
     where token_hash=encode(extensions.digest(p_token,'sha256'),'hex') and revoked_at is null and expires_at>now();
   if not found then raise exception 'Invalid or expired access link' using errcode='42501';end if;
-  select jsonb_build_object('contract_number',c.contract_number,'charges',coalesce(jsonb_agg(jsonb_build_object(
+  select jsonb_build_object('business_id',v_link.business_id,'contract_id',v_link.contract_id,'contract_number',c.contract_number,'charges',coalesce(jsonb_agg(jsonb_build_object(
     'id',ch.id,'charge_type',ch.charge_type,'description',ch.description,'amount',ch.amount,'currency_code',ch.currency_code,
     'due_at',ch.due_at,'status',ch.status,'payments',coalesce((select jsonb_agg(jsonb_build_object(
       'id',pt.id,'method',pt.method,'status',pt.status,'amount',pt.amount,'currency_code',pt.currency_code,'created_at',pt.created_at,

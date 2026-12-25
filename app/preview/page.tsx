@@ -1,1 +1,0 @@
-import Home from "../page-preview";export default function Preview(){return <Home/>}
