@@ -123,6 +123,30 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
 
   await page.reload();
   const business = page.getByRole("region", { name: "Business finance" });
+  await business.getByLabel("Motivo de rejeição").fill("Comprovativo ilegível; envie uma cópia nítida.");
   await business.getByRole("button", { name: "Rejeitar" }).click();
-  await expect(business.getByRole("alert")).toHaveText("Motivo de rejeição inválido.");
+  await expect(business.getByText("Rejeitado")).toBeVisible();
+
+  await page.reload();
+  await expect(customer.getByText("Motivo indicado pelo locador:")).toBeVisible();
+  await expect(customer.getByText(/Comprovativo ilegível/)).toBeVisible();
+  await customer.getByLabel("Valor transferido").fill("1000");
+  await customer.getByLabel("Referência bancária").fill("E2E-TRANSFER-002");
+  await customer.getByLabel("Comprovativo (PDF, JPEG ou PNG)").setInputFiles({
+    name: "comprovativo-corrigido.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\\nRentFlow E2E corrected proof"),
+  });
+  await customer.getByRole("button", { name: "Submeter comprovativo" }).click();
+  await expect(customer.getByText("Comprovativo submetido. Aguarde a validação do locador.")).toBeVisible();
+  expect(customerSubmissionCount).toBe(2);
+
+  await page.reload();
+  await business.getByRole("button", { name: "Confirmar" }).click();
+  await expect(business.getByText("Confirmado")).toBeVisible();
+  await business.getByRole("button", { name: "Calcular distribuição" }).click();
+  await expect(business.getByText(/Distribuição registada:/)).toBeVisible();
+  expect(distribution).toEqual([
+    { beneficiary_type: "lessor", amount: 600, currency_code: "MZN" },
+    { beneficiary_type: "platform", amount: 400, currency_code: "MZN" },
+  ]);
+  await expect(business.getByText(/não recebe, guarda nem transfere fundos/)).toBeVisible();
 });
