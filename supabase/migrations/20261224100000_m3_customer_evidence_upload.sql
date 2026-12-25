@@ -56,7 +56,7 @@ revoke all on function private.get_rental_customer_evidence_upload_context(text,
 -- and publish narrow SECURITY DEFINER wrappers executable only by service_role.
 create or replace function public.get_rental_customer_evidence_upload_context(p_token text,p_inspection_id uuid)
 returns jsonb language sql security definer set search_path=''
-as $ select private.get_rental_customer_evidence_upload_context(p_token,p_inspection_id); $;
+as $$ select private.get_rental_customer_evidence_upload_context(p_token,p_inspection_id); $$;
 revoke all on function public.get_rental_customer_evidence_upload_context(text,uuid) from public,anon,authenticated;
 grant execute on function public.get_rental_customer_evidence_upload_context(text,uuid) to service_role;
 
@@ -152,6 +152,6 @@ create or replace function public.register_rental_customer_inspection_evidence(
   p_size bigint,p_sha256 text,p_caption text default null
 )
 returns uuid language sql security definer set search_path=''
-as $ select private.register_rental_customer_inspection_evidence($1,$2,$3,$4,$5,$6,$7); $;
+as $$ select private.register_rental_customer_inspection_evidence($1,$2,$3,$4,$5,$6,$7); $$;
 revoke all on function public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text) from public,anon,authenticated;
 grant execute on function public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text) to service_role;
