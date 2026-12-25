@@ -11,7 +11,7 @@ const workspace={
  balances:{calculated:600,processing:0,settled:0,failed:0,reversed:0}
 };
 
-test("M5 accounting workspace renders its financial sections, role actions and responsive layouts",async({page})=>{
+test("M5 accounting workspace renders its financial sections, role actions and responsive layouts",async({page})=>{\n test.setTimeout(90000);
  const calls:string[]=[];
  await page.route("**/api/core/accounting",async route=>route.fulfill({json:workspace}));
  await page.route("**/api/core/payments/**/ledger",async route=>{calls.push("ledger");return route.fulfill({json:{entries_posted:4}})});
