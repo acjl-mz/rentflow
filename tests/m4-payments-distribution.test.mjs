@@ -119,3 +119,12 @@ test("customer proof upload compensates storage when registration fails or throw
   assert.ok(uploadApi.includes("if(cleanupUploadedProof){try{await cleanupUploadedProof();}"), "thrown RPC/network error must remove uploaded object");
   assert.ok(uploadApi.includes("cleanupUploadedProof=null;"), "successful registration must preserve the proof object");
 });
+
+
+test("distribution rule creation matches the finance permission contract", () => {
+  const ruleFunctionStart = migration.indexOf("create or replace function private.create_rental_distribution_rule");
+  const ruleFunctionEnd = migration.indexOf("create or replace function public.create_rental_distribution_rule", ruleFunctionStart);
+  const ruleFunction = migration.slice(ruleFunctionStart, ruleFunctionEnd);
+  assert.ok(ruleFunction.includes("array['owner','admin','manager','finance']"), "manager API permission must be accepted by the database RPC");
+  assert.ok(rulesApi.includes("canManagePayments"), "distribution rule API must enforce the shared finance permission");
+});
