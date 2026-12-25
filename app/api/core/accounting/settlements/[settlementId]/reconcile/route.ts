@@ -11,7 +11,7 @@ export async function POST(request:Request,{params}:{params:Promise<{settlementI
  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Dados inválidos."},{status:422});
  const v=body as Record<string,unknown>;
  if(Object.keys(v).some(k=>!["observed_amount","external_reference","notes","idempotency_key"].includes(k))||typeof v.observed_amount!=="number"||!Number.isFinite(v.observed_amount)||v.observed_amount<0||typeof v.idempotency_key!=="string"||v.idempotency_key.trim().length<8||v.idempotency_key.length>160||(v.external_reference!==undefined&&typeof v.external_reference!=="string")||(v.notes!==undefined&&typeof v.notes!=="string"))return NextResponse.json({error:"Dados de reconciliação inválidos."},{status:422});
- const {data,error}=await supabase.rpc("reconcile_rental_settlement",{p_settlement_id:settlementId,p_observed_amount:v.observed_amount,p_external_reference:(v.external_reference as string|null|undefined)??null,p_notes:(v.notes as string|null|undefined)??null,p_idempotency_key:v.idempotency_key});
+ const {data,error}=await supabase.rpc("reconcile_rental_settlement",{p_settlement_id:settlementId,p_observed_amount:v.observed_amount,p_external_reference:(v.external_reference as string|undefined)??'',p_notes:(v.notes as string|undefined)??'',p_idempotency_key:v.idempotency_key});
  if(error||!data)return NextResponse.json({error:error?.message??"Não foi possível reconciliar a liquidação."},{status:error?.code==="42501"?403:422});
  return NextResponse.json(data,{headers:{"Cache-Control":"private, no-store"}});
 }
