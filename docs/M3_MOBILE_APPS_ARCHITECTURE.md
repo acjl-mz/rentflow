@@ -97,3 +97,16 @@ A aplicação não deve exigir instalação para o fluxo básico; o portal web e
 - Permite registar clientes com nome, telefone, e-mail, tipo/número de documento e notas.
 - Permite seleccionar um cliente existente, editar os seus dados e guardar através de `PATCH /api/core/customers`.
 - O formulário utiliza as validações e permissões já existentes na Core API; os dados são sempre consultados/alterados no contexto do negócio activo. Não foi criada uma segunda regra de negócio no cliente móvel.
+
+
+## 10. Fluxos E2E operacionais na Business App — 25-12-2026
+
+### Reserva e extensão
+- O utilizador consulta viaturas disponíveis e clientes do negócio activo, selecciona os registos e cria uma reserva com recolha/devolução em ISO 8601 com fuso horário.
+- A aplicação envia a operação para `POST /api/core/reservations`; preço, dias facturáveis, disponibilidade e conflitos permanecem sob responsabilidade da Core API e da função transaccional `create_reservation`.
+- Após criação, a lista é recarregada a partir do servidor. A reserva confirmada expõe o histórico de pedidos de extensão, criação de novo pedido e decisão aprovar/rejeitar segundo permissões devolvidas pela API.
+- A decisão usa `PATCH /api/core/reservation-extensions/[extensionId]`, que invoca a função transaccional do domínio; a interface não altera directamente datas, preços ou estado de reserva.
+- Erros de validação, conflitos e permissões são apresentados sem simular sucesso local.
+
+### Gestão de clientes
+- O fluxo móvel de registo/edição consulta e actualiza a carteira do negócio através da Core API, mantendo validação e autorização centralizadas.
