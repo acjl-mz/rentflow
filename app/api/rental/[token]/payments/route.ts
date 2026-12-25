@@ -12,7 +12,8 @@ export async function GET(_request: Request,{params}:{params:Promise<{token:stri
  try{
   const s=createPrivateClient();const {data,error}=await s.rpc("get_rental_customer_payments",{p_token:token});
   if(error||!data)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
-  return NextResponse.json(data,{headers});
+  const { business_id: _businessId, contract_id: _contractId, ...customerData } = data as Record<string, unknown>;
+  return NextResponse.json(customerData,{headers});
  }catch{return NextResponse.json({error:"Não foi possível consultar cobranças."},{status:503,headers});}
 }
 export async function POST(request:Request,{params}:{params:Promise<{token:string}>}) {
