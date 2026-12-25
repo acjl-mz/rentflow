@@ -125,3 +125,6 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [x] M4 distribution uses the rule effective at payment confirmation time, preventing delayed calculation from retroactively changing the commercial commission.
 - [x] Business finance forms preserve entered values after server-side rejection and only clear fields after a successful save.
 - [ ] CI and SQL contract validation for this correction pending.
+
+- [x] M4 distribution-rule interface now supports optional end-of-validity dates, validates period order, and converts datetime-local values using the user's local timezone.
+- [ ] CI and responsive browser validation for this interface correction pending.
