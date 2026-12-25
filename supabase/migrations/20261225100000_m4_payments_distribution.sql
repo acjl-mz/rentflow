@@ -132,8 +132,14 @@ values('rentflow-payment-proofs','rentflow-payment-proofs',false,8388608,array['
 on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 
 create policy m4_payment_proofs_finance_read on storage.objects for select to authenticated
-using (bucket_id='rentflow-payment-proofs' and case
-  when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+using (
+  bucket_id='rentflow-payment-proofs'
+  and case
+    when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+    then private.has_business_role(((storage.foldername(name))[1])::uuid,array['owner','admin','manager','finance'])
+    else false
+  end
+);
 
 create or replace function private.create_rental_charge(
   p_business_id uuid,p_contract_id uuid,p_charge_type text,p_description text,p_amount numeric,p_due_at timestamptz default null
@@ -218,6 +224,7 @@ begin
     or p_lessor_share_bps+p_platform_share_bps<>10000 or p_valid_from is null or (p_valid_until is not null and p_valid_until<=p_valid_from) then
     raise exception 'Invalid distribution rule' using errcode='22023';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_business_id::text||':'||p_currency_code,0));
   if exists(select 1 from public.rental_distribution_rules r where r.business_id=p_business_id and r.currency_code=p_currency_code
     and tstzrange(r.valid_from,coalesce(r.valid_until,'infinity'::timestamptz),'[)') &&
         tstzrange(p_valid_from,coalesce(p_valid_until,'infinity'::timestamptz),'[)')) then
