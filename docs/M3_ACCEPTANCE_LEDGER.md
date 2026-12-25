@@ -7,7 +7,7 @@
 
 ## Percentual do milestone
 
-**M3: 60%** (anteriormente 55%). O acréscimo de 5 pontos reflecte a implementação integrada dos percursos operacionais Business App sobre a Core API — clientes, frota, reservas, extensões, contratos, ocorrências, inspecções, evidências e ligações do locatário — e a aprovação dos três workflows, incluindo exports Android Business/Customer. Não se contabilizam como concluídas as três migrations ainda não aplicadas, o teste SQL remoto, rate limiting QR ou parecer jurídico.
+**M3: 55%** (mantido). A intervenção actual consolidou a implementação e os testes de domínio, mas não aumenta o percentual do milestone: as três migrations ainda não aplicadas, a validação SQL remota, rate limiting QR e parecer jurídico continuam a impedir o avanço verificável dos critérios de integração e protecção.
 
 ## Matriz de aceitação M3
 
@@ -51,14 +51,14 @@ O workflow M3 incluiu testes M3, TypeScript, ESLint, build Web, TypeScript móve
 |---|---:|
 | M1 | 100% |
 | M2 | 100% |
-| M3 | 60% |
+| M3 | 55% |
 | M4 | 0% |
 | M5 | 0% |
 | M6 | 0% |
 | M7 | 15% |
-| **Global (média simples)** | **39,3%** |
+| **Global (média simples)** | **38,6%** |
 
-Cálculo global: (100 + 100 + 60 + 0 + 0 + 0 + 15) / 7 = 39,3%.
+Cálculo global: (100 + 100 + 55 + 0 + 0 + 0 + 15) / 7 = 38,6%.
 
 ## Controlo de alterações
 
