@@ -45,3 +45,15 @@
 ## Change control
 
 No remote migration, deployment, preview, merge, or production promotion is part of this work. M4 remains open until CI, database contract tests, access-boundary tests, and end-to-end journeys pass.
+
+## E2E block — customer payment proof submission (2026-12-25)
+
+- [x] Revalidated token-scoped customer payment lookup and submission route.
+- [x] Revalidated private bucket, MIME allowlist, 8 MB cap, file-signature checks, SHA-256 metadata, token/contract/charge scoping, and database-side amount guard.
+- [x] Added compensating storage cleanup after an RPC error or thrown network/runtime exception following a successful upload.
+- [x] Added a regression contract test for both cleanup paths and the successful-registration preservation path.
+- [ ] CI on the consolidated head commit: pending; the preceding run was cancelled during dependency installation when a newer branch commit superseded it.
+- [ ] Executed route-level integration test with mocked storage/RPC failures: pending.
+- [ ] Local Supabase migration + SQL contract execution: pending; no paid branch and no remote migration.
+
+Current implementation commits: `55df36b` (compensation) and `4fae012` (regression assertion).
