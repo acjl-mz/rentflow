@@ -140,3 +140,6 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [ ] CI, mobile typecheck and SQL contract validation pending.
 
 - [x] Native finance resolves each charge's contract ID against the tenant's contract list and displays the human contract number; no UUID fragments are exposed.
+
+- [x] M4 CI expanded to typecheck both native Business and Customer Apps in the mobile package without writing an untracked package lock.
+- [ ] Mobile typecheck result pending.
