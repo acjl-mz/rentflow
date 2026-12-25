@@ -228,3 +228,11 @@
  .app-user{font-size:10px}
  .app-user button{padding:7px 9px;font-size:10px}
 }
+
+.vehicle-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 16px}
+.vehicle-summary-grid>div{display:grid;gap:4px;padding:10px;border:1px solid var(--line);border-radius:7px;background:#fafbfb}
+.vehicle-summary-grid small{font-size:9px;color:#84919a}
+.vehicle-summary-grid b{font:800 17px Manrope,sans-serif;color:var(--navy)}
+.workspace-card td .status{display:inline-block;white-space:normal}
+.workspace-card td small{display:block;margin-top:4px;font-size:9px;color:#84919a}
+@media(max-width:560px){.vehicle-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
