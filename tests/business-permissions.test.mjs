@@ -26,3 +26,17 @@ test("M2 fleet interface uses business-readable vehicle states and portfolio sum
  assert.ok(vehicle.includes("Adicione a primeira viatura"),"empty fleet state should guide onboarding");
  assert.ok(styles.includes(".vehicle-summary-grid"),"fleet summary should use shared responsive styling");
 });
+
+
+test("M2 reservation and customer interfaces expose actionable empty, search and localized status states",()=>{
+ const reservations=read("../components/workspace/reservation-manager.tsx");
+ const customers=read("../components/workspace/customer-manager.tsx");
+ const styles=read("../app/globals.css");
+ assert.ok(reservations.includes("Estado em actualização"),"unknown reservation states must not leak raw codes");
+ assert.ok(reservations.includes("reservation-status-summary"),"reservation list should summarize operational workload");
+ assert.ok(reservations.includes("Altere o estado, a viatura ou a pesquisa"),"empty filtered result should guide the operator");
+ assert.ok(customers.includes("Pesquisar cliente"),"customer list should support search");
+ assert.ok(customers.includes("A carregar carteira de clientes"),"customer list should distinguish loading from empty");
+ assert.ok(customers.includes("Registe clientes para os associar"),"customer empty state should guide the business workflow");
+ assert.ok(styles.includes(".customer-search") && styles.includes(".reservation-status-summary"),"responsive business styling should cover M2 list improvements");
+});
