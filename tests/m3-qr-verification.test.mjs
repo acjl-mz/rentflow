@@ -4,7 +4,6 @@ import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../supabase/migrations/20261223120000_m3_contract_qr_verification.sql", import.meta.url), "utf8");
 const rateLimitMigration = await readFile(new URL("../supabase/migrations/20261225070000_m3_qr_verification_rate_limit.sql", import.meta.url), "utf8");
-const rateLimitMigration = await readFile(new URL("../supabase/migrations/20261225070000_m3_qr_verification_rate_limit.sql", import.meta.url), "utf8");
 const issueRoute = await readFile(new URL("../app/api/core/contracts/[id]/verification/route.ts", import.meta.url), "utf8");
 const verifyRoute = await readFile(new URL("../app/api/verify/[token]/route.ts", import.meta.url), "utf8");
 const publicPage = await readFile(new URL("../components/rental/verification-result.tsx", import.meta.url), "utf8");
