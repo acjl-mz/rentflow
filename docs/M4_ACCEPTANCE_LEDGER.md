@@ -77,3 +77,6 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 - [ ] Visual browser validation at desktop/tablet/mobile breakpoints: pending.
 - [ ] CI and TypeScript/build on consolidated UI commit: pending.
 - [ ] Authenticated tenant and finance-role E2E: pending.
+
+- [x] Added regression checks for localized currency/date labels, human contract references, and responsive shared styling.
+- [ ] Confirm latest interface commit CI result before acceptance.
