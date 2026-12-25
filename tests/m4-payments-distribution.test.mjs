@@ -30,8 +30,16 @@ test("M4 tables enforce forced RLS, tenant FKs and no direct client writes", () 
 
 test("financial and storage reads are limited to authorized finance roles", () => {
   for (const table of ["rental_charges","rental_payment_transactions","rental_payment_proofs","rental_distribution_rules","rental_payment_distributions"]) {
-    const start = migration.indexOf("create policy ", migration.indexOf("create table public."+table));
+    const policyNames = {
+      rental_charges: "rental_charges_finance_select",
+      rental_payment_transactions: "rental_payment_transactions_finance_select",
+      rental_payment_proofs: "rental_payment_proofs_finance_select",
+      rental_distribution_rules: "rental_distribution_rules_finance_select",
+      rental_payment_distributions: "rental_payment_distributions_finance_select",
+    };
+    const start = migration.indexOf("create policy "+policyNames[table]);
     const end = migration.indexOf(";", start);
+    assert.ok(start >= 0, table+" policy missing");
     const policy = migration.slice(start, end+1);
     assert.ok(policy.includes("private.has_business_role"), table+" policy missing role check");
     for (const role of ["owner","admin","manager","finance"]) assert.ok(policy.includes("'"+role+"'"));
