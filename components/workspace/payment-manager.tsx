@@ -17,6 +17,7 @@ const statusLabels: Record<string, string> = {
 const chargeTypes: Record<string, string> = { rental: "Aluguer", extension: "Extensão", additional: "Encargo adicional" };
 const money = (value: number, code: string) => new Intl.NumberFormat("pt-MZ", { style: "currency", currency: code || "MZN", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 const date = (value: string) => new Intl.DateTimeFormat("pt-MZ", { dateStyle: "medium" }).format(new Date(value));
+const localDateTimeInput = (value: Date) => new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const statusClass = (value: string) => ["paid", "confirmed"].includes(value) ? "confirmed" : ["proof_submitted", "under_review"].includes(value) ? "review" : ["rejected", "cancelled", "expired", "unpaid", "partially_paid"].includes(value) ? "pending" : "";
 
 export function PaymentManager({ currency }: { currency: string }) {
@@ -30,7 +31,8 @@ export function PaymentManager({ currency }: { currency: string }) {
   const [due, setDue] = useState("");
   const [lessor, setLessor] = useState("");
   const [platform, setPlatform] = useState("");
-  const [validFrom, setValidFrom] = useState(new Date().toISOString().slice(0, 16));
+  const [validFrom, setValidFrom] = useState(() => localDateTimeInput(new Date()));
+  const [validUntil, setValidUntil] = useState("");
   const [rejection, setRejection] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -79,8 +81,8 @@ export function PaymentManager({ currency }: { currency: string }) {
 
   async function createRule(event: React.FormEvent) {
     event.preventDefault();
-    const saved = await action("/api/core/distribution-rules", { lessor_share_bps: Math.round(Number(lessor) * 100), platform_share_bps: Math.round(Number(platform) * 100), valid_from: new Date(validFrom).toISOString(), valid_until: null });
-    if (saved) { setLessor(""); setPlatform(""); }
+    const saved = await action("/api/core/distribution-rules", { lessor_share_bps: Math.round(Number(lessor) * 100), platform_share_bps: Math.round(Number(platform) * 100), valid_from: new Date(validFrom).toISOString(), valid_until: validUntil ? new Date(validUntil).toISOString() : null });
+    if (saved) { setLessor(""); setPlatform(""); setValidUntil(""); setValidFrom(localDateTimeInput(new Date())); }
   }
 
   return <section className="payment-workspace" aria-busy={loading || busy}>
@@ -109,7 +111,8 @@ export function PaymentManager({ currency }: { currency: string }) {
         <label>Parcela do locador (%)<input type="number" min="0" max="100" step="0.01" required value={lessor} onChange={(event) => setLessor(event.target.value)} /></label>
         <label>Parcela da plataforma (%)<input type="number" min="0" max="100" step="0.01" required value={platform} onChange={(event) => setPlatform(event.target.value)} /></label>
         <label>Válida desde<input type="datetime-local" required value={validFrom} onChange={(event) => setValidFrom(event.target.value)} /></label>
-        <button className="auth-submit" disabled={busy || loading || !lessor || !platform || Math.round(Number(lessor) * 100) + Math.round(Number(platform) * 100) !== 10000}>{busy ? "A guardar…" : "Guardar regra"}</button>
+        <label>Válida até (opcional)<input type="datetime-local" min={validFrom} value={validUntil} onChange={(event) => setValidUntil(event.target.value)} /></label>
+        <button className="auth-submit" disabled={busy || loading || !lessor || !platform || !validFrom || (validUntil !== "" && new Date(validUntil) <= new Date(validFrom)) || Math.round(Number(lessor) * 100) + Math.round(Number(platform) * 100) !== 10000}>{busy ? "A guardar…" : "Guardar regra"}</button>
       </form>
       <div className="payment-rule-list">{rules.length === 0 ? <p>Ainda não existem regras configuradas.</p> : rules.map((rule) => <p key={rule.id}><b>{rule.currency_code}</b> · Locador {rule.lessor_share_bps / 100}% · Plataforma {rule.platform_share_bps / 100}% · desde {date(rule.valid_from)}{rule.valid_until ? " · até " + date(rule.valid_until) : " · vigente"}</p>)}</div>
     </article>
