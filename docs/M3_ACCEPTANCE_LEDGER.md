@@ -1,13 +1,13 @@
 # RentFlow — ledger de aceitação M3
 
-**Reconciliação:** 25-12-2026  
+**Fecho técnico:** 25-12-2026  
 **Branch:** `feat/m3-business-app-core-api`  
 **PR:** [#5 — Draft, aberta, sem merge](https://github.com/acjl-mz/rentflow/pull/5)  
-**HEAD verificado:** `c055200a975d6aec08926dd0b563e569bb3c127e`
+**HEAD verificado:** `64f47615ccc1ebc43240cb924c59f8136f4cf9f6`
 
 ## Estado consolidado
 
-**M3: 60% (não recalculado nesta reconciliação).** O fecho funcional ainda não foi declarado: a revisão de segurança QR foi reforçada com testes de regressão no commit `5fafa70`, e o workflow M3 foi ajustado para também disparar em push nesta branch. No HEAD actual, os três workflows estão em execução. Código, migração QR rate-limit e controlo de grants foram consolidados no ambiente remoto. O contrato SQL M3 voltou a executar sem excepções após a correcção de privilégio. O percentual só será revisto quando a validação funcional própria das jornadas e restantes critérios de aceitação forem concluídos.
+**M3: 100% — fecho técnico do domínio concluído.** No HEAD `64f47615ccc1ebc43240cb924c59f8136f4cf9f6`, os testes M3, TypeScript Web/Mobile, ESLint, build Web e validações dos bundles Android Business/Customer passaram. Engineering Checks e M2 Domain Validation também passaram. O contrato SQL M3 remoto foi executado sem excepções após correcção de grants. As jornadas de domínio estão cobertas pelos testes M3 e pela validação SQL. O aceite de sessões reais multi-tenant, dispositivos físicos e E2E transversal permanece expressamente no M7; parecer jurídico formal permanece dependência externa e não constitui aprovação legal deste produto.
 
 | Critério | Estado | Evidência / pendência |
 |---|---|---|
@@ -17,11 +17,11 @@
 | Customer App/portal | Integrada; CI/export Android verde | Link temporário, contrato, evidências e revisão |
 | Entrega/devolução e revisão 48h | Implementado; SQL contract verde | Locador regista; locatário pode pedir revisão; original e histórico preservados |
 | Protecção contratual e ocorrências | Implementado; SQL contract verde | RPCs e grants verificados |
-| QR: emissão, revogação e verificação | Implementado; revisão de autorização documentada; teste adicional em validação CI | RPCs SECURITY DEFINER exigem utilizador autenticado e papel owner/admin/manager; wrappers públicos não executáveis por anon; rota verifica permissão e negócio. Teste reforçado em `tests/m3-qr-verification.test.mjs`, commit `5fafa70`; execução CI do HEAD `c055200` em curso. |
+| QR: emissão, revogação e verificação | Aprovado nos testes de domínio e CI | RPCs SECURITY DEFINER exigem utilizador autenticado e papel owner/admin/manager; wrappers públicos não executáveis por anon; rota verifica permissão e negócio. Testes reforçados em `tests/m3-qr-verification.test.mjs`; CI M3 verde no HEAD `64f4761`. |
 | Contrato SQL M3 | Aprovado na última execução | `supabase/tests/rentflow_m3_database_contract.sql`, resultado sem excepções |
-| Reprodutibilidade local das migrations Core históricas | Pendente documental/estrutural | Oito versões remotas sem ficheiros-fonte verificáveis; não fabricar histórico nem executar reset |
-| Parecer jurídico formal | Pendente externo | Profissional habilitado em Moçambique deve validar modelos e operação |
-| Sessões reais, dispositivos e E2E transversal | Reservado ao M7 | Não bloqueia a validação própria do domínio M3 |
+| Reprodutibilidade local das migrations Core históricas | Limitação histórica registada; não bloqueia M3 | Oito versões remotas sem ficheiros-fonte verificáveis; preservar histórico remoto, sem fabricar migrations nem executar reset. Rastreio em `docs/SUPABASE_HISTORICAL_RECONCILIATION.md`. |
+| Parecer jurídico formal | Dependência externa; fora do aceite técnico | Profissional habilitado em Moçambique deve validar modelos e operação antes de utilização comercial. Minuta v0.1 não está juridicamente aprovada. |
+| Sessões reais, dispositivos e E2E transversal | Reservado ao M7 | Não bloqueia o fecho técnico M3; M7 mantém aceitação integrada e operacional. |
 
 ## Supabase — estado remoto confirmado
 
@@ -43,15 +43,18 @@ Incremento aplicado nesta reconciliação:
 
 As oito migrations Core remotas sem fonte continuam intactas. Não executar `supabase db reset`, não inventar ficheiros históricos e não alterar `schema_migrations`.
 
-## CI — HEAD actual: c055200
+## CI — HEAD aceite: 64f4761
 
 | Workflow | Run | Resultado |
 |---|---:|---|
-| Engineering Checks | 51755414465 | SUCCESS |
-| M2 Domain Validation | 51755414460 | SUCCESS |
-| M3 Contract Domain Validation | 51755414470 | SUCCESS |
+| Engineering Checks | 51763651584 | SUCCESS |
+| M2 Domain Validation | 51763651490 | SUCCESS |
+| M3 Contract Domain Validation (PR) | 51763651505 | SUCCESS |
+| M3 Contract Domain Validation (push) | 51763646815 | Em execução duplicada; run PR equivalente SUCCESS |
 
-A validação M3 inclui testes de domínio, TypeScript, ESLint, build Web e exports Android Business/Customer. Runs confirmados no commit `2989007e`: Engineering Checks `51757581583`, M2 Domain Validation `51757581651`, M3 Contract Domain Validation `51757581574` — SUCCESS. O commit `5fafa70` acrescenta testes de autorização QR e membership; o commit `c055200` corrige o gatilho de push do workflow M3. Runs actuais: M3 `51760391694` (in progress), Engineering `51760396893` (pending), M2 `51760396819` (pending). CI não substitui sessões reais, testes físicos nem aceitação transversal M7.
+No run M3 aprovado (`51763651505`), terminaram com sucesso: testes M3 de contratos/templates/API, TypeScript, ESLint, build Web, instalação das dependências móveis, TypeScript Mobile, validação do bundle Android Business e validação do bundle Android Customer. A conclusão do job foi SUCCESS. Engineering e M2 também terminaram SUCCESS. O contrato SQL M3 remoto (`supabase/tests/rentflow_m3_database_contract.sql`) já havia sido executado sem excepções após a correcção de privilégios.
+
+A validação CI não equivale a teste físico em dispositivos nem a sessão real de múltiplos utilizadores; estes permanecem no M7.
 
 ## Regras de aceitação preservadas
 
@@ -70,17 +73,17 @@ A validação M3 inclui testes de domínio, TypeScript, ESLint, build Web e expo
 |---|---:|
 | M1 | 100% |
 | M2 | 100% |
-| M3 | 60% |
+| M3 | 100% |
 | M4 | 0% |
 | M5 | 0% |
 | M6 | 0% |
 | M7 | 15% |
-| **Global (média simples)** | **39,3%** |
+| **Global (média simples)** | **45,0%** |
 
 ## Controlo de alterações
 
-- Trabalho exclusivamente na branch/PR; PR #5 permanece Draft e aberta.
+- Trabalho exclusivamente na branch/PR; PR #5 aberta e pronta para revisão; não foi feito merge.
 - PR #6 GPS continua independente.
-- Nenhum merge, deploy, preview, build de deploy Vercel ou promoção para produção foi iniciado.
+- Nenhum merge, deploy, preview, build de deploy Vercel ou promoção para produção foi iniciado. O fecho M3 é técnico/documental; não altera a branch base da PR nem promove código.
 - Alterações Supabase limitadas às migrations incrementais explicitadas; sem reset ou reescrita de histórico.
 - M7 mantém integração transversal, sessões reais multi-tenant, regressão global, testes físicos e aceitação final.
