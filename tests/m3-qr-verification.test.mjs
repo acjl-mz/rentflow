@@ -58,7 +58,7 @@ test("M3 API context revalidates active membership and QR endpoints apply contra
   const apiContext = await readFile(new URL("../lib/auth/api-context.ts", import.meta.url), "utf8");
   assert.match(apiContext, /supabase\.auth\.getUser\(bearer\)/);
   assert.match(apiContext, /eq\("business_id", businessId\)\.eq\("user_id", user\.id\)\.eq\("status", "active"\)/);
-  assert.match(apiContext, /if \(error \|\| !data\) return \{ ok: false, status: 401/);
+  assert.match(apiContext, /if \(membershipError \|\| !data\) return \{ ok: false, status: 401/);
   assert.match(issueRoute, /getBusinessPermissions\(business\.role\)\.canManageContracts/);
   assert.match(issueRoute, /eq\("business_id",business\.id\)/);
 });
