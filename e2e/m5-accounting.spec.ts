@@ -17,7 +17,15 @@ test("M5 accounting workspace renders its financial sections, role actions and r
  await page.route("**/api/core/accounting",async route=>route.fulfill({json:workspace}));
  await page.route("**/api/core/payments/**/ledger",async route=>{calls.push("ledger");return route.fulfill({json:{entries_posted:4}})});
  await page.route("**/api/core/accounting/beneficiaries/**",async route=>{calls.push("beneficiary");return route.fulfill({json:{beneficiary_id:beneficiaryId}})});
- await page.route("**/api/core/accounting/settlements/**",async route=>{calls.push(new URL(route.request().url()).pathname);return route.fulfill({json:{status:"ok"}})});
+ await page.route("**/api/core/accounting/settlements/**",async route=>{
+  const path=new URL(route.request().url()).pathname;calls.push(path);
+  if(path.endsWith("/simulate")){
+   workspace.settlements[0].status="settled";
+   workspace.settlements[0].attempt_count=1;
+   workspace.settlements[0].attempts=[{id:"66666666-6666-4666-8666-666666666666",attempt_number:1,status:"succeeded",failure_code:null,started_at:"2026-12-25T10:01:00.000Z"}];
+  }
+  return route.fulfill({json:{status:"ok"}});
+ });
  await page.goto("/e2e-m5-accounting");
  await expect(page.getByRole("heading",{name:"Contabilidade e liquidações"})).toBeVisible();
  await expect(page.getByText("Recebimentos confirmados")).toBeVisible();
@@ -26,7 +34,7 @@ test("M5 accounting workspace renders its financial sections, role actions and r
  await page.getByRole("button",{name:/Lançar no ledger/}).click();
  await expect.poll(()=>calls).toContain("ledger");
  await page.getByRole("tab",{name:/Liquidações/}).click();
- await expect(page.locator(".accounting-settlement-list")).toContainText(/600,00\\s*MTn?/);
+ await expect(page.locator(".accounting-settlement")).toContainText(/600,00\\s*MTn?/);
  await expect(page.getByRole("button",{name:"Simular sucesso"})).toBeVisible();
  await page.getByRole("button",{name:"Simular sucesso"}).click();
  await expect(page.getByText("Sucesso simulado")).toBeVisible();
@@ -39,7 +47,7 @@ test("M5 accounting workspace renders its financial sections, role actions and r
  await expect(page.getByRole("heading",{name:"Contabilidade e liquidações"})).toBeVisible();
  await expect(page.locator(".accounting-metrics")).toHaveCSS("grid-template-columns",/\d+px\s+\d+px/);
  await page.screenshot({path:"test-results/m5-accounting-mobile.png",fullPage:true});
- await page.getByRole("button",{name:/Liquidações/}).click();
+ await page.getByRole("tab",{name:/Liquidações/}).click();
  await expect(page.locator(".accounting-settlement-actions")).toBeVisible();
  expect(calls).toContain("ledger");
 });
