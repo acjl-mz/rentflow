@@ -83,3 +83,14 @@ begin
     raise exception 'Customer outstanding balance is missing';
   end if;
 end $$;
+
+-- The commercial rule is evaluated at receipt confirmation, not at a later manual calculation time.
+do $$
+declare v_definition text;
+begin
+  v_definition:=pg_get_functiondef('private.calculate_rental_payment_distribution(uuid)'::regprocedure);
+  if position('r.valid_from<=v_payment.confirmed_at' in v_definition)=0
+    or position('r.valid_until>v_payment.confirmed_at' in v_definition)=0 then
+    raise exception 'Distribution does not preserve the rule effective at receipt confirmation';
+  end if;
+end $$;
