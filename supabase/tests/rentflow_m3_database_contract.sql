@@ -37,6 +37,8 @@ begin
      or to_regprocedure('public.revoke_rental_contract_certificate(uuid)') is null
      or to_regprocedure('public.verify_rental_contract_certificate(text)') is null
      or to_regprocedure('public.update_rental_incident_status(uuid,text,text)') is null
+     or to_regprocedure('public.get_rental_customer_evidence_upload_context(text,uuid)') is null
+     or to_regprocedure('public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)') is null
      or to_regprocedure('private.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)') is null then
     raise exception 'M3 QR, customer evidence upload or incident lifecycle RPCs are missing';
   end if;
@@ -46,7 +48,13 @@ begin
      or has_function_privilege('anon','public.update_rental_incident_status(uuid,text,text)','EXECUTE')
      or not has_function_privilege('anon','public.verify_rental_contract_certificate(text)','EXECUTE')
      or has_function_privilege('anon','private.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE')
-     or has_function_privilege('authenticated','private.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE') then
+     or has_function_privilege('authenticated','private.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.get_rental_customer_evidence_upload_context(text,uuid)','EXECUTE')
+     or not has_function_privilege('service_role','public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE')
+     or has_function_privilege('anon','public.get_rental_customer_evidence_upload_context(text,uuid)','EXECUTE')
+     or has_function_privilege('authenticated','public.get_rental_customer_evidence_upload_context(text,uuid)','EXECUTE')
+     or has_function_privilege('anon','public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE')
+     or has_function_privilege('authenticated','public.register_rental_customer_inspection_evidence(text,uuid,text,text,bigint,text,text)','EXECUTE') then
     raise exception 'M3 QR/customer upload/incident RPC grants violate the intended access model';
   end if;
 
