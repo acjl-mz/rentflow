@@ -265,6 +265,17 @@ begin
  if not found then raise exception 'Settlement not found' using errcode='P0002'; end if;
  if not private.has_business_role(v_settlement.business_id,array['owner','admin','finance']) then raise exception 'Business permission denied' using errcode='42501'; end if;
  if v_settlement.status not in ('settled','reconciliation_required') then raise exception 'Only simulated settlements can be reconciled' using errcode='22023'; end if;
+ select id,status into v_id,v_status from public.rental_settlement_reconciliations
+ where business_id=v_settlement.business_id and idempotency_key=p_idempotency_key;
+ if found then
+   if exists(select 1 from public.rental_settlement_reconciliations where id=v_id
+      and (settlement_id<>p_settlement_id or observed_amount<>p_observed_amount
+        or coalesce(external_reference,'')<>coalesce(nullif(btrim(p_external_reference),'') ,'')
+        or coalesce(notes,'')<>coalesce(nullif(btrim(p_notes),'') ,''))) then
+     raise exception 'Idempotency key already used with different reconciliation data' using errcode='23505';
+   end if;
+   return jsonb_build_object('reconciliation_id',v_id,'status',v_status,'funds_moved',false,'idempotent_replay',true);
+ end if;
  v_status:=case when round(p_observed_amount,2)=round(v_settlement.amount,2) then 'matched' else 'mismatch' end;
  insert into public.rental_settlement_reconciliations(business_id,settlement_id,expected_amount,observed_amount,currency_code,status,external_reference,notes,idempotency_key,reconciled_by)
  values(v_settlement.business_id,p_settlement_id,v_settlement.amount,p_observed_amount,v_settlement.currency_code,v_status,
@@ -297,6 +308,15 @@ begin
  if not found then raise exception 'Settlement not found' using errcode='P0002'; end if;
  if not private.has_business_role(v_settlement.business_id,array['owner','admin','finance']) then raise exception 'Business permission denied' using errcode='42501'; end if;
  if v_settlement.status not in ('settled','partially_reversed') then raise exception 'Only settled sandbox entries can be reversed' using errcode='22023'; end if;
+ select id into v_id from public.rental_settlement_reversals
+ where business_id=v_settlement.business_id and idempotency_key=p_idempotency_key;
+ if found then
+   if exists(select 1 from public.rental_settlement_reversals where id=v_id
+      and (settlement_id<>p_settlement_id or amount<>p_amount or reason<>btrim(p_reason))) then
+     raise exception 'Idempotency key already used with different reversal data' using errcode='23505';
+   end if;
+   return jsonb_build_object('reversal_id',v_id,'settlement_status',v_settlement.status,'funds_moved',false,'idempotent_replay',true);
+ end if;
  select coalesce(sum(amount),0) into v_reversed from public.rental_settlement_reversals where settlement_id=p_settlement_id;
  if v_reversed+p_amount>v_settlement.amount then raise exception 'Reversal exceeds unreversed settlement amount' using errcode='22023'; end if;
  insert into public.rental_settlement_reversals(business_id,settlement_id,amount,reason,idempotency_key,created_by)
