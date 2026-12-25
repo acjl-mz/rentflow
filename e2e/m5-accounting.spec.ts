@@ -5,7 +5,7 @@ const settlementId="22222222-2222-4222-8222-222222222222";
 const paymentId="33333333-3333-4333-8333-333333333333";
 const workspace={
  beneficiaries:[{id:beneficiaryId,beneficiary_type:"lessor",verification_status:"pending",verification_note:"Confirmar dados bancários"}],
- settlements:[{id:settlementId,amount:600,currency_code:"MZN",status:"calculated",execution_mode:"sandbox",beneficiary_type:"lessor",attempt_count:0,created_at:"2026-12-25T10:00:00.000Z",attempts:[],reconciliations:[],reversals:[]}],
+ settlements:[{id:settlementId,amount:600,currency_code:"MZN",status:"calculated",execution_mode:"sandbox",beneficiary_type:"lessor",attempt_count:0,created_at:"2026-12-25T10:00:00.000Z",attempts:[] as Array<{id:string;attempt_number:number;status:string;failure_code:string|null;started_at:string}>,reconciliations:[],reversals:[]}],
  ledger:[{id:"44444444-4444-4444-8444-444444444444",recorded_at:"2026-12-25T10:00:00.000Z",account_code:"direct_receipt_control",entry_side:"debit",amount:600,currency_code:"MZN",source_type:"payment_distribution"}],
  confirmed_unposted:[{payment_id:paymentId,amount:1000,currency_code:"MZN",confirmed_at:"2026-12-25T10:00:00.000Z",charge_id:"55555555-5555-4555-8555-555555555555"}],
  balances:{calculated:600,processing:0,settled:0,failed:0,reversed:0}
@@ -16,7 +16,7 @@ test("M5 accounting workspace renders its financial sections, role actions and r
  const calls:string[]=[];
  await page.route("**/api/core/accounting",async route=>route.fulfill({json:workspace}));
  await page.route("**/api/core/payments/**/ledger",async route=>{calls.push("ledger");return route.fulfill({json:{entries_posted:4}})});
- await page.route("**/api/core/accounting/beneficiaries/**",async route=>{calls.push("beneficiary");return route.fulfill({json:{beneficiary_id:beneficiaryId}})});
+ await page.route("**/api/core/accounting/beneficiaries/**",async route=>{calls.push("beneficiary:"+route.request().method());return route.fulfill({json:{beneficiary_id:beneficiaryId}})});
  await page.route("**/api/core/accounting/settlements/**",async route=>{
   const path=new URL(route.request().url()).pathname;calls.push(path);
   if(path.endsWith("/simulate")){
@@ -29,7 +29,7 @@ test("M5 accounting workspace renders its financial sections, role actions and r
  await page.goto("/e2e-m5-accounting");
  await expect(page.getByRole("heading",{name:"Contabilidade e liquidações"})).toBeVisible();
  await expect(page.getByText("Recebimentos confirmados")).toBeVisible();
- await expect(page.getByText("Confirmar dados bancários")).toBeVisible();
+ await expect(page.getByText("Confirmar dados bancários")).toBeVisible();\n await page.getByRole("button",{name:"Verificar"}).click();\n await expect.poll(()=>calls).toContain("beneficiary:PATCH");
  await page.screenshot({path:"test-results/m5-accounting-desktop.png",fullPage:true});
  await page.getByRole("button",{name:/Lançar no ledger/}).click();
  await expect.poll(()=>calls).toContain("ledger");
