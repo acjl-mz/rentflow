@@ -128,3 +128,6 @@ Current implementation commits: `55df36b` (compensation) and `4fae012` (regressi
 
 - [x] M4 distribution-rule interface now supports optional end-of-validity dates, validates period order, and converts datetime-local values using the user's local timezone.
 - [ ] CI and responsive browser validation for this interface correction pending.
+
+- [x] M4 finance/customer interfaces now use safe human-readable fallbacks for unknown payment/charge statuses and payment methods; customer empty state explains when charges become available.
+- [ ] CI and responsive visual checks pending.
