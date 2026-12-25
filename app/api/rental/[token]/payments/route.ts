@@ -25,6 +25,7 @@ export async function POST(request:Request,{params}:{params:Promise<{token:strin
  const amount=Number(amountRaw),extension=allowed.get(file.type);
  if(!Number.isFinite(amount)||amount<=0||reference.trim().length<3||reference.trim().length>100||!extension||file.size<1||file.size>MAX_BYTES)
   return NextResponse.json({error:"Valor, referência ou ficheiro inválido. Aceitamos PDF, JPEG ou PNG até 8 MB."},{status:422,headers});
+ let cleanupUploadedProof: (() => Promise<void>) | null = null;
  try{
   const s=createPrivateClient(),paymentId=randomUUID(),fileId=randomUUID(),bytes=Buffer.from(await file.arrayBuffer());
   const signatureValid =
@@ -43,11 +44,16 @@ export async function POST(request:Request,{params}:{params:Promise<{token:strin
   const storagePath=businessId+"/contracts/"+contractId+"/payments/"+paymentId+"/"+fileId+"."+extension;
   const {error:uploadError}=await s.storage.from("rentflow-payment-proofs").upload(storagePath,bytes,{contentType:file.type,upsert:false});
   if(uploadError)return NextResponse.json({error:"Não foi possível guardar o comprovativo."},{status:422,headers});
+  cleanupUploadedProof = async () => { await s.storage.from("rentflow-payment-proofs").remove([storagePath]); };
   const {data,error}=await s.rpc("register_rental_customer_payment_proof",{
    p_token:token,p_charge_id:chargeId,p_payment_id:paymentId,p_amount:amount,p_reference:reference.trim(),
    p_storage_path:storagePath,p_media_type:file.type,p_size:file.size,p_sha256:sha256
   });
-  if(error||!data){await s.storage.from("rentflow-payment-proofs").remove([storagePath]);return NextResponse.json({error:error?.message??"Não foi possível registar o comprovativo."},{status:422,headers});}
+  if(error||!data){await cleanupUploadedProof();cleanupUploadedProof=null;return NextResponse.json({error:error?.message??"Não foi possível registar o comprovativo."},{status:422,headers});}
+  cleanupUploadedProof=null;
   return NextResponse.json({payment_id:data,message:"Comprovativo submetido. O pagamento fica pendente de validação pelo locador."},{status:201,headers});
- }catch{return NextResponse.json({error:"Serviço de pagamentos temporariamente indisponível."},{status:503,headers});}
+ }catch{
+  if(cleanupUploadedProof){try{await cleanupUploadedProof();}catch{/* Preserve the original service error; orphan cleanup can be retried operationally. */}}
+  return NextResponse.json({error:"Serviço de pagamentos temporariamente indisponível."},{status:503,headers});
+ }
 }
