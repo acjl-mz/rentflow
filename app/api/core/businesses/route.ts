@@ -16,7 +16,19 @@ export async function GET(request: Request) {
 
   const businesses = (data ?? []).flatMap((membership) => {
     const business = Array.isArray(membership.businesses) ? membership.businesses[0] : membership.businesses;
-    return business ? [{ business_id: membership.business_id, role: membership.role, businesses: { name: business.name } }] : [];
+    if (!business) return [];
+    // Keep the web workspace contract and the native app's nested display
+    // shape in one tenant-scoped projection. Do not expose legal or audit data.
+    return [{
+      id: business.id,
+      business_id: membership.business_id,
+      name: business.name,
+      business_type: business.business_type,
+      currency_code: business.currency_code,
+      timezone: business.timezone,
+      role: membership.role,
+      businesses: { name: business.name },
+    }];
   });
   return NextResponse.json({ businesses });
 }
