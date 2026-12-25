@@ -27,6 +27,11 @@ export async function POST(request:Request,{params}:{params:Promise<{token:strin
   return NextResponse.json({error:"Valor, referência ou ficheiro inválido. Aceitamos PDF, JPEG ou PNG até 8 MB."},{status:422,headers});
  try{
   const s=createPrivateClient(),paymentId=randomUUID(),fileId=randomUUID(),bytes=Buffer.from(await file.arrayBuffer());
+  const signatureValid =
+   (file.type==="application/pdf" && bytes.subarray(0,5).toString("ascii")==="%PDF-") ||
+   (file.type==="image/jpeg" && bytes.length>=3 && bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff) ||
+   (file.type==="image/png" && bytes.length>=8 && bytes.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])));
+  if(!signatureValid)return NextResponse.json({error:"O conteúdo do ficheiro não corresponde ao formato declarado."},{status:422,headers});
   const sha256=createHash("sha256").update(bytes).digest("hex");
   const {data:ctx,error:ctxError}=await s.rpc("get_rental_customer_payments",{p_token:token});
   if(ctxError||!ctx)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
