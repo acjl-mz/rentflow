@@ -373,12 +373,14 @@ export type Database = {
       request_rental_inspection_review: { Args: { p_inspection_id:string; p_token:string; p_reason:string }; Returns:string }
       finalize_rental_inspection_review: { Args: { p_inspection_id:string; p_odometer:number; p_fuel:number; p_checklist:Json; p_notes?:string|null; p_resolution:string }; Returns:string|null }
       create_rental_incident: { Args: { p_contract_id:string; p_inspection_id:string|null; p_category:string; p_severity:string; p_title:string; p_description:string; p_occurred_at:string }; Returns:string }
+      update_rental_incident_status: { Args: { p_incident_id:string; p_status:string; p_resolution?:string|null }; Returns:string }
       save_rental_contract_protection: { Args: { p_contract_id:string; p_required:boolean; p_amount:number|null; p_terms:string|null }; Returns:string }
       register_rental_inspection_evidence: { Args: { p_inspection_id:string; p_storage_path:string; p_media_type:string; p_size:number; p_sha256:string|null; p_caption:string|null }; Returns:string }
       issue_rental_contract_from_template: { Args: { p_contract_id:string; p_template_version_id:string }; Returns:string }
       issue_rental_contract_certificate: { Args: { p_contract_id:string }; Returns:string }
       revoke_rental_contract_certificate: { Args: { p_contract_id:string }; Returns:boolean }
       verify_rental_contract_certificate: { Args: { p_token:string }; Returns:Json }
+      verify_rental_contract_certificate_rate_limited: { Args: { p_token:string; p_ip_hash:string }; Returns:Json }
 
       create_rental_contract_template: { Args: { p_business_id: string; p_name: string; p_description?: string | null }; Returns: string }
       publish_rental_contract_template: { Args: { p_template_id: string; p_title: string; p_body: string }; Returns: string }

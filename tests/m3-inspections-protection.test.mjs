@@ -65,7 +65,7 @@ test("M3 customer can open only evidence bound to an active contract token",()=>
  assert.match(customerEvidenceRoute,/createSignedUrl/);
  assert.match(customerEvidenceRoute,/Cache-Control.*no-store/);
  assert.match(privateClient,/NEXT_PRIVATE_SUPABASE_KEY/);
- assert.match(customerPortalComponent,/api\/rental\/\$\{token\}\/evidence\/\$\{e\.id\}/);
+ assert.ok(customerPortalComponent.includes('const url="/api/rental/"+token+"/evidence/"+e.id'), "customer portal must open evidence through its token-scoped evidence endpoint");
  assert.match(migration,/storage_path text not null/);
 });
 
@@ -116,6 +116,13 @@ test("M3 customer evidence upload is token-scoped, private, append-only and audi
  assert.match(customerUploadMigration,/customer_access_link_id/);
  assert.match(customerUploadMigration,/private\.get_rental_customer_evidence_upload_context/);
  assert.match(customerUploadMigration,/private\.register_rental_customer_inspection_evidence/);
+ assert.match(customerUploadMigration,/create or replace function public\.get_rental_customer_evidence_upload_context/);
+ assert.match(customerUploadMigration,/create or replace function public\.register_rental_customer_inspection_evidence/);
+ assert.match(customerUploadMigration,/security definer set search_path=/);
+ assert.match(customerUploadMigration,/grant execute on function public\.get_rental_customer_evidence_upload_context/);
+ assert.match(customerUploadMigration,/grant execute on function public\.register_rental_customer_inspection_evidence/);
+ assert.match(customerUploadRoute,/rpc\("get_rental_customer_evidence_upload_context"/);
+ assert.match(customerUploadRoute,/rpc\("register_rental_customer_inspection_evidence"/);
  assert.match(customerUploadMigration,/storage\.objects/);
  assert.match(customerUploadMigration,/customer_access_link_id uuid references public\.rental_customer_access_links\(id\)/);
  assert.match(customerUploadMigration,/null,v_link\.id/);
@@ -123,4 +130,66 @@ test("M3 customer evidence upload is token-scoped, private, append-only and audi
  assert.match(customerUploadRoute,/createPrivateClient/);
  assert.match(customerUploadRoute,/createHash\("sha256"\)/);
  assert.match(customerUploadRoute,/remove\(\[storagePath\]\)/);
+});
+
+
+const protectionApi=read("../app/api/core/contracts/[id]/protection/route.ts");
+const incidentsApi=read("../app/api/core/incidents/route.ts");
+const operationsUi=read("../components/workspace/contract-operations-manager.tsx");
+test("M3 Business Web restores saved protection terms and reads the current contract protection state",()=>{
+ assert.match(protectionApi,/export async function GET/);
+ assert.match(protectionApi,/eq\("contract_id",id\)\.eq\("business_id",business\.id\)/);
+ assert.match(protectionApi,/customer_acknowledged_at,disposition,disposition_amount,disposition_note/);
+ assert.match(operationsUi,/request\("\/api\/core\/contracts\/"\+active\+"\/protection"\)/);
+ assert.match(operationsUi,/setProtectionRequired\(savedProtection\?\.required\?\?false\)/);
+ assert.match(operationsUi,/setProtectionAmount\(/);
+ assert.match(operationsUi,/setProtectionTerms\(/);
+ assert.match(operationsUi,/protection\.customer_acknowledged_at/);
+ assert.match(operationsUi,/protection\.disposition/);
+});
+test("M3 Business Web displays contract-specific incident history with tenant-scoped API filtering",()=>{
+ assert.match(incidentsApi,/searchParams\.get\("contract_id"\)/);
+ assert.match(incidentsApi,/query = query\.eq\("contract_id",\s*contractId\)/);
+ assert.match(operationsUi,/request\("\/api\/core\/incidents\?contract_id="\+encodeURIComponent\(active\)\)/);
+ assert.match(operationsUi,/Histórico de ocorrências/);
+ assert.match(operationsUi,/item\.resolution/);
+});
+
+test("M3 inspection and protection APIs bound input and prevent caching of tenant records",()=>{
+ assert.match(inspections,/Number\.isSafeInteger\(v\.odometer_km\)/);
+ assert.match(inspections,/v\.notes\.length>5000/);
+ assert.match(inspections,/"Cache-Control": "private, no-store"/);
+ assert.match(protectionApi,/Cache-Control.*private, no-store/);
+ assert.match(protectionApi,/eq\("contract_id",id\)\.eq\("business_id",business\.id\)/);
+});
+
+test("M3 incident API enforces domain categories, severity and bounded user content",()=>{
+ assert.match(incidentsApi,/INCIDENT_CATEGORIES = \["damage", "accident", "theft", "late_return", "traffic_fine", "mechanical", "documentation", "other"\]/);
+ assert.match(incidentsApi,/INCIDENT_SEVERITIES = \["low", "medium", "high", "critical"\]/);
+ assert.match(incidentsApi,/value\.title\.trim\(\)\.length < 3/);
+ assert.match(incidentsApi,/value\.title\.trim\(\)\.length > 180/);
+ assert.match(incidentsApi,/value\.description\.trim\(\)\.length < 5/);
+ assert.match(incidentsApi,/value\.description\.trim\(\)\.length > 5000/);
+ assert.match(incidentsApi,/"Cache-Control": "private, no-store"/);
+ assert.match(operationsUi,/value=\{incidentCategory\}/);
+ assert.match(operationsUi,/value=\{incidentSeverity\}/);
+ assert.match(operationsUi,/category:incidentCategory,severity:incidentSeverity/);
+});
+
+test("M3 protection read API returns only the selected tenant contract record",()=>{
+ assert.match(protectionApi,/select\("id,contract_id,required,amount,currency_code,terms,customer_acknowledged_at,disposition,disposition_amount,disposition_note,updated_at"\)/);
+ assert.match(protectionApi,/eq\("contract_id",id\)\.eq\("business_id",business\.id\)/);
+ assert.match(protectionApi,/maybeSingle\(\)/);
+ assert.match(protectionApi,/protection:data\?\?null/);
+});
+
+const incidentStatusMigration=read("../supabase/migrations/20261224120000_m3_incident_resolution_workflow.sql");
+const incidentStatusApi=read("../app/api/core/incidents/[id]/route.ts");
+test("M3 incident status RPC rejects null/unknown states and enforces tenant authority",()=>{
+ assert.match(incidentStatusMigration,/p_status is null or p_status not in \('open','under_review','resolved','closed'\)/);
+ assert.match(incidentStatusMigration,/auth\.uid\(\) is null/);
+ assert.match(incidentStatusMigration,/private\.has_business_role\(v_incident\.business_id,array\['owner','admin','manager','operations'\]\)/);
+ assert.match(incidentStatusMigration,/revoke all on function private\.update_rental_incident_status\(uuid,text,text\) from public,anon,authenticated/);
+ assert.match(incidentStatusMigration,/grant execute on function public\.update_rental_incident_status\(uuid,text,text\) to authenticated/);
+ assert.match(incidentStatusApi,/STATUSES=\["open","under_review","resolved","closed"\]/);
 });

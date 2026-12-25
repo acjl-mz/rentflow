@@ -55,7 +55,18 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
       if (!businessResponse.ok) throw new Error(businessPayload.error || "Não foi possível consultar os negócios.");
       if (!activeResponse.ok) throw new Error(activePayload.error || "Não foi possível consultar o workspace activo.");
 
-      const rows = businessPayload.businesses as Business[];
+      const rows: Business[] = Array.isArray(businessPayload.businesses)
+        ? (businessPayload.businesses as unknown[]).filter((business: unknown): business is Business => {
+            if (!business || typeof business !== "object") return false;
+            const item = business as Partial<Business>;
+            return typeof item.id === "string" && typeof item.name === "string" &&
+              typeof item.business_type === "string" && typeof item.currency_code === "string" &&
+              typeof item.timezone === "string" && typeof item.role === "string";
+          })
+        : [];
+      if (rows.length !== (businessPayload.businesses?.length ?? 0)) {
+        throw new Error("A lista de negócios recebida tem um formato inválido. Actualize a página ou contacte o suporte.");
+      }
       setBusinesses(rows);
       const activeId = activePayload.active_business_id as string | null;
       const target = rows.find((business) => business.id === activeId) ?? rows[0];
@@ -121,7 +132,7 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
               className={selected === business.id ? "business-option selected" : "business-option"}
               aria-pressed={selected === business.id}
               onClick={() => void selectBusiness(business.id)}>
-              <span className="business-avatar">{business.name[0].toUpperCase()}</span>
+              <span className="business-avatar">{(business.name.trim()[0] || "N").toUpperCase()}</span>
               <span><b>{business.name}</b><small>{business.business_type === "individual_owner" ? "Proprietário individual" : "Operador rent-a-car"} · {business.role}</small></span>
               <span>{selected === business.id ? "✓" : "→"}</span>
             </button>

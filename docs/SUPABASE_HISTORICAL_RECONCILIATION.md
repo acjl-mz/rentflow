@@ -1,7 +1,7 @@
 # RentFlow — reconciliação histórica do Supabase por catálogo
 
 **Project ref:** `dgkegqtthjvnlnfmkamu`  
-**Evidência recolhida:** 21-12-2026  
+**Evidência histórica recolhida:** 21-12-2026; actualização de estado: 25-12-2026  
 **Método:** consultas somente de leitura a `supabase_migrations.schema_migrations`, `pg_class`, `information_schema.columns`, `pg_constraint`, `pg_trigger`, `pg_policies`, `information_schema.role_table_grants` e `pg_proc`.
 
 ## Resultado da reconciliação
@@ -38,7 +38,7 @@ O histórico remoto contém 21 versões, em sequência desde `20261220160054` at
 2. O catálogo demonstra o estado actual dos objectos, não o estado intermédio nem a autoria de cada mudança.
 3. Não foram criados oito ficheiros históricos artificiais, não foram alteradas versões em `schema_migrations`, nem executadas migrations retroactivas.
 4. O estado remoto foi preservado. A branch local continua sem baseline histórico reproduzível; Supabase local/M7 não deve aplicar migrations enquanto esta diferença não for resolvida por recuperação de fontes autênticas ou por um baseline formal, separado e aprovado.
-5. Esta intervenção adiciona apenas uma migration futura e incremental ao repositório; não a aplica ao projecto remoto.
+5. Em 25-12-2026 foram aplicadas três migrations incrementais M3 após revisão e autorização expressa: QR, upload Customer e ciclo de estado de ocorrências. As versões históricas listadas nesta reconciliação não foram modificadas.
 
 ## Próxima etapa
 
