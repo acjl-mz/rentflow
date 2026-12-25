@@ -29,7 +29,9 @@ test("M5 accounting workspace renders its financial sections, role actions and r
  await page.goto("/e2e-m5-accounting");
  await expect(page.getByRole("heading",{name:"Contabilidade e liquidações"})).toBeVisible();
  await expect(page.getByText("Recebimentos confirmados")).toBeVisible();
- await expect(page.getByText("Confirmar dados bancários")).toBeVisible();\n await page.getByRole("button",{name:"Verificar"}).click();\n await expect.poll(()=>calls).toContain("beneficiary:PATCH");
+ await expect(page.getByText("Confirmar dados bancários")).toBeVisible();
+ await page.getByRole("button",{name:"Verificar"}).click();
+ await expect.poll(()=>calls).toContain("beneficiary:PATCH");
  await page.screenshot({path:"test-results/m5-accounting-desktop.png",fullPage:true});
  await page.getByRole("button",{name:/Lançar no ledger/}).click();
  await expect.poll(()=>calls).toContain("ledger");
