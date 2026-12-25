@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../supabase/migrations/20261223120000_m3_contract_qr_verification.sql", import.meta.url), "utf8");
 const rateLimitMigration = await readFile(new URL("../supabase/migrations/20261225070000_m3_qr_verification_rate_limit.sql", import.meta.url), "utf8");
+const rateLimitMigration = await readFile(new URL("../supabase/migrations/20261225070000_m3_qr_verification_rate_limit.sql", import.meta.url), "utf8");
 const issueRoute = await readFile(new URL("../app/api/core/contracts/[id]/verification/route.ts", import.meta.url), "utf8");
 const verifyRoute = await readFile(new URL("../app/api/verify/[token]/route.ts", import.meta.url), "utf8");
 const publicPage = await readFile(new URL("../components/rental/verification-result.tsx", import.meta.url), "utf8");
@@ -48,6 +49,16 @@ test("Public QR verification accepts only opaque hex tokens and never caches", (
   assert.match(verifyRoute, /X-Robots-Tag.*noindex/);
 });
 
+test("Public QR endpoint applies distributed IP and token limits before verification", () => {
+  assert.ok(verifyRoute.includes("createHmac"));
+  assert.ok(verifyRoute.includes("NEXT_PRIVATE_SUPABASE_KEY"));
+  assert.ok(verifyRoute.includes("verify_rental_contract_certificate_rate_limited"));
+  assert.ok(verifyRoute.includes("Retry-After"));
+  assert.ok(rateLimitMigration.includes("v_ip_count > 60 or v_token_count > 10"));
+  assert.ok(rateLimitMigration.includes("interval '1 minute'"));
+  assert.ok(rateLimitMigration.includes("revoke all on private.rental_qr_verification_rate_limits"));
+  assert.ok(!rateLimitMigration.includes("grant usage on schema private to anon"));
+});
 test("Public QR endpoint applies distributed IP and token limits before verification", () => {
   assert.ok(verifyRoute.includes("createHmac"));
   assert.ok(verifyRoute.includes("NEXT_PRIVATE_SUPABASE_KEY"));

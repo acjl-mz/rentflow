@@ -381,6 +381,7 @@ export type Database = {
       revoke_rental_contract_certificate: { Args: { p_contract_id:string }; Returns:boolean }
       verify_rental_contract_certificate: { Args: { p_token:string }; Returns:Json }
       verify_rental_contract_certificate_rate_limited: { Args: { p_token:string; p_ip_hash:string }; Returns:Json }
+      verify_rental_contract_certificate_rate_limited: { Args: { p_token:string; p_ip_hash:string }; Returns:Json }
 
       create_rental_contract_template: { Args: { p_business_id: string; p_name: string; p_description?: string | null }; Returns: string }
       publish_rental_contract_template: { Args: { p_template_id: string; p_title: string; p_body: string }; Returns: string }
