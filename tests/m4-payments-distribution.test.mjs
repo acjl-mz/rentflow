@@ -152,3 +152,10 @@ test("business model balance reserves pending proofs and exposes outstanding bal
   assert.ok(manager.includes("não recebe, guarda nem transfere fundos"), "business model must clarify platform does not custody funds");
   assert.ok(manager.includes("Garantias/cauções permanecem indisponíveis"), "guarantees must remain gated pending legal review");
 });
+
+
+test("database acceptance contract asserts pending proofs reserve the charge balance", () => {
+  assert.ok(dbContract.includes("proof_submitted") && dbContract.includes("under_review"), "SQL contract must cover pending payment states");
+  assert.ok(dbContract.includes("outstanding_amount") || migration.includes("'outstanding_amount'"), "outstanding amount must be visible in customer payment summary");
+  assert.ok(migration.includes("Payment exceeds outstanding charge amount, including pending proofs"), "SQL must reject pending over-submission");
+});
