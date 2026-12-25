@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View, StyleSheet } from "react-native";
 import { businessApiRequest } from "../lib/business-api";
 
-type Vehicle = { id: string; registration_number: string; make: string; model: string; manufacture_year: number; status: string; daily_rate: number };
+type Vehicle = { id: string; registration_number: string; make: string; model: string; manufacture_year: number; status: string; daily_rate: number; color?: string | null; transmission?: string | null; fuel_type?: string | null; seats?: number | null; notes?: string | null };
 type Reservation = { id: string; vehicle_id: string; customer_id: string | null; start_at: string; end_at: string; status: string; total_amount: number | null; currency_code: string; vehicles?: { registration_number: string; make: string; model: string } | null; customers?: { full_name: string } | null };
 type ReservationExtension = { id: string; reservation_id: string; requested_end_at: string; reason: string | null; status: "pending" | "approved" | "rejected"; decision_note: string | null; additional_days: number | null; additional_amount: number | null; created_at: string };
 type ExtensionState = { items: ReservationExtension[]; can_request: boolean; can_decide: boolean };
@@ -26,7 +26,8 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
   const [templateByReservation, setTemplateByReservation] = useState<Record<string,string>>({});
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [incidentForm, setIncidentForm] = useState({ contract_id: "", inspection_id: "", category: "damage", severity: "medium", title: "", description: "" });
-  const [form, setForm] = useState({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "" });
+  const [form, setForm] = useState({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "", status: "available" });
+  const [editingVehicleId, setEditingVehicleId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
@@ -90,18 +91,27 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
     });
   }
 
-  async function createVehicle() {
+  function editVehicle(vehicle: Vehicle) {
+    setEditingVehicleId(vehicle.id);
+    setForm({ registration_number: vehicle.registration_number, make: vehicle.make, model: vehicle.model, manufacture_year: String(vehicle.manufacture_year), daily_rate: String(vehicle.daily_rate), status: vehicle.status });
+  }
+
+  function resetVehicleForm() {
+    setEditingVehicleId(null);
+    setForm({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "", status: "available" });
+  }
+
+  async function saveVehicle() {
     const year = Number(form.manufacture_year), rate = Number(form.daily_rate);
     if (!form.registration_number.trim() || !form.make.trim() || !form.model.trim() || !Number.isInteger(year) || year < 1950 || year > new Date().getFullYear() + 1 || !Number.isFinite(rate) || rate <= 0) {
       onError("Preencha matrícula, marca, modelo, ano e tarifa diária válidos."); return;
     }
     setBusy(true);
     try {
-      await businessApiRequest("/api/core/vehicles", { accessToken, businessId, method: "POST", body: {
-        registration_number: form.registration_number.trim().toUpperCase(), make: form.make.trim(), model: form.model.trim(),
-        manufacture_year: year, daily_rate: rate, status: "available",
-      }});
-      setForm({ registration_number: "", make: "", model: "", manufacture_year: String(new Date().getFullYear()), daily_rate: "" });
+      const body = { registration_number: form.registration_number.trim().toUpperCase(), make: form.make.trim(), model: form.model.trim(), manufacture_year: year, daily_rate: rate, status: form.status };
+      if (editingVehicleId) await businessApiRequest("/api/core/vehicles", { accessToken, businessId, method: "PATCH", body: { id: editingVehicleId, ...body } });
+      else await businessApiRequest("/api/core/vehicles", { accessToken, businessId, method: "POST", body });
+      resetVehicleForm();
       await load();
     } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível registar a viatura."); }
     finally { setBusy(false); }
@@ -216,10 +226,11 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
   return <View style={styles.card}>
     <Text style={styles.heading}>Frota e reservas</Text>
     <Text style={styles.section}>Frota registada ({vehicles.length})</Text>
-    {vehicles.map(v => <View key={v.id} style={styles.item}>
+    {vehicles.map(v => <Pressable key={v.id} onPress={() => editVehicle(v)} style={styles.item}>
       <Text style={styles.name}>{v.registration_number} · {v.make} {v.model}</Text>
-      <Text style={styles.muted}>{v.manufacture_year} · {v.status === "available" ? "Disponível" : v.status} · {v.daily_rate?.toLocaleString("pt-MZ") ?? "—"} MZN/dia</Text>
-    </View>)}
+      <Text style={styles.muted}>{v.manufacture_year} · {({available:"Disponível",rented:"Alugada",maintenance:"Em manutenção",inactive:"Inactiva"} as Record<string,string>)[v.status] ?? v.status} · {v.daily_rate?.toLocaleString("pt-MZ") ?? "—"} MZN/dia</Text>
+      <Text style={styles.actionText}>Editar viatura</Text>
+    </Pressable>)}
     <Text style={styles.section}>Clientes ({customers.length})</Text>
     <Text style={styles.muted}>Registe e mantenha os dados dos clientes associados ao negócio.</Text>
     <TextInput placeholder="Nome completo *" style={styles.input} value={customerForm.full_name} onChangeText={v=>setCustomerForm(s=>({...s,full_name:v}))}/>
@@ -242,7 +253,7 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
       {customer.document_number ? <Text style={styles.muted}>{customer.document_type || "Documento"}: {customer.document_number}</Text> : null}
       <Text style={styles.actionText}>Editar dados</Text>
     </Pressable>)}
-    <Text style={styles.section}>Adicionar viatura</Text>
+    <Text style={styles.section}>{editingVehicleId ? "Editar viatura" : "Adicionar viatura"}</Text>
     <TextInput placeholder="Matrícula" style={styles.input} value={form.registration_number} onChangeText={v=>setForm(s=>({...s,registration_number:v}))}/>
     <View style={styles.row}>
       <TextInput placeholder="Marca" style={[styles.input,{flex:1}]} value={form.make} onChangeText={v=>setForm(s=>({...s,make:v}))}/>
@@ -252,7 +263,9 @@ export function BusinessOperations({ businessId, accessToken, onError, onContrac
       <TextInput keyboardType="number-pad" placeholder="Ano" style={[styles.input,{flex:1}]} value={form.manufacture_year} onChangeText={v=>setForm(s=>({...s,manufacture_year:v}))}/>
       <TextInput keyboardType="decimal-pad" placeholder="Tarifa diária MZN" style={[styles.input,{flex:1}]} value={form.daily_rate} onChangeText={v=>setForm(s=>({...s,daily_rate:v.replace(",","." )}))}/>
     </View>
-    <Pressable disabled={busy} onPress={()=>void createVehicle()} style={styles.button}><Text style={styles.buttonText}>{busy ? "A guardar…" : "Registar viatura"}</Text></Pressable>
+    <Text style={styles.muted}>Estado operacional</Text>
+    <View style={styles.row}>{[["available","Disponível"],["maintenance","Manutenção"],["inactive","Inactiva"]].map(([value,label])=><Pressable key={value} onPress={()=>setForm(s=>({...s,status:value}))} style={[styles.action,form.status===value&&styles.selectedAction]}><Text style={styles.actionText}>{label}</Text></Pressable>)}</View>
+    <View style={styles.row}><Pressable disabled={busy} onPress={()=>void saveVehicle()} style={[styles.button,{flex:1}]}><Text style={styles.buttonText}>{busy ? "A guardar…" : editingVehicleId ? "Actualizar viatura" : "Registar viatura"}</Text></Pressable>{editingVehicleId ? <Pressable onPress={resetVehicleForm} style={styles.action}><Text style={styles.actionText}>Cancelar</Text></Pressable> : null}</View>
     <Text style={styles.section}>Ocorrências ({incidents.length})</Text>
     <Text style={styles.muted}>Registe danos, acidentes, atrasos, avarias e outras situações associadas ao contrato.</Text>
     <Text style={styles.muted}>Contrato associado</Text>
