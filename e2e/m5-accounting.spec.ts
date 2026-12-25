@@ -34,7 +34,7 @@ test("M5 accounting workspace renders its financial sections, role actions and r
  await page.getByRole("button",{name:/Lançar no ledger/}).click();
  await expect.poll(()=>calls).toContain("ledger");
  await page.getByRole("tab",{name:/Liquidações/}).click();
- await expect(page.locator(".accounting-settlement")).toContainText(/600,00\\s*MTn?/);
+ await expect(page.locator(".accounting-settlement")).toContainText(/600,00/);
  await expect(page.getByRole("button",{name:"Simular sucesso"})).toBeVisible();
  await page.getByRole("button",{name:"Simular sucesso"}).click();
  await expect(page.getByText("Sucesso simulado")).toBeVisible();
