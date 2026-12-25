@@ -3,3 +3,15 @@ test("operational roles can create and manage fleet, customers, reservations and
 test("destructive and decision permissions follow role boundaries",()=>{const p=getBusinessPermissions("operations");assert.equal(p.canDeleteFleet,false);assert.equal(p.canDeleteCustomers,false);assert.equal(p.canDecideExtensions,false);assert.equal(p.canDeleteVehicleDocuments,false);assert.equal(getBusinessPermissions("manager").canDecideExtensions,true);assert.equal(getBusinessPermissions("admin").canDeleteVehicleDocuments,true)});
 test("payment management is limited to owner, admin, manager and finance",()=>{for(const role of ["owner","admin","manager","finance"])assert.equal(getBusinessPermissions(role).canManagePayments,true);for(const role of ["operations","viewer","unknown"])assert.equal(getBusinessPermissions(role).canManagePayments,false)});
 test("finance role has payment access without operational or contract administration",()=>{const p=getBusinessPermissions("finance");assert.equal(p.canManagePayments,true);assert.equal(p.canManageContracts,false);assert.equal(p.canManageFleet,false);assert.equal(p.canManageReservations,false)});
+
+
+test("navigation exposes business modules according to the shared role permission matrix", () => {
+  const layout = read("../app/app/layout.tsx");
+  assert.match(layout,/permissions\?\.canManageFleet && <Link href="\/app\/fleet"/);
+  assert.match(layout,/permissions\?\.canManageCustomers && <Link href="\/app\/customers"/);
+  assert.match(layout,/permissions\?\.canManageReservations && <Link href="\/app\/reservations"/);
+  assert.match(layout,/permissions\?\.canManageContracts && <Link href="\/app\/contracts"/);
+  assert.match(layout,/permissions\?\.canManagePayments && <Link href="\/app\/payments"/);
+  assert.match(layout,/isAdmin && <Link href="\/app\/admin"/);
+  assert.match(layout,/app-primary-nav/);
+});
