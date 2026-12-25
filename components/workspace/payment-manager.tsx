@@ -115,6 +115,7 @@ export function PaymentManager({ currency }: { currency: string }) {
     <article className="workspace-card">
       <span className="workspace-card-kicker">MOVIMENTOS FINANCEIROS</span>
       <h2>Cobranças e recebimentos</h2>
+      <div className="payment-balance-grid"><div><small>Total cobrado</small><b>{money(charges.reduce((sum, charge) => sum + charge.amount, 0), currency)}</b></div><div><small>Confirmado</small><b>{money(charges.reduce((sum, charge) => sum + charge.paid_amount, 0), currency)}</b></div><div><small>Em validação</small><b>{money(charges.reduce((sum, charge) => sum + charge.pending_amount, 0), currency)}</b></div><div><small>Por receber</small><b>{money(charges.reduce((sum, charge) => sum + charge.outstanding_amount, 0), currency)}</b></div></div>
       {loading ? <p role="status">A carregar movimentos financeiros…</p> : charges.length === 0 ? <p>Ainda não existem cobranças.</p> : charges.map((charge) => <div className="payment-charge" key={charge.id}>
         <div className="payment-charge-heading"><b>{charge.description}</b><span className={"status " + statusClass(charge.status)}>{statusLabels[charge.status] ?? "Estado: " + charge.status}</span></div>
         <p>{chargeTypes[charge.charge_type] ?? "Cobrança"} · Contrato {contractNumbers.get(charge.contract_id) ?? "—"}</p>
