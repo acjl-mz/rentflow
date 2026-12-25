@@ -1,9 +1,9 @@
 # RentFlow M5 — Acceptance ledger
 
 **Estado:** em desenvolvimento; não aprovado para merge.
-**Branch:** `feat/m5-accounting-ledger-settlement`
-**PR:** #15 (Draft; base `feat/m7-super-admin-and-business-web`).
-**Último commit observado:** `d70242ffdb1cc328151449104246960fa6fe2dd5`.
+**Branch principal de integração:** `feat/m5-accounting-ledger-integrated`
+**PR de integração:** #16 (Draft; base `feat/m7-super-admin-and-business-web`). PR legado #15 permanece sem merge.
+**Último commit observado:** `7c65aafe48088822bf3846e6083d54ecc312a44d`.
 
 ## Escopo
 - Ledger contabilístico append-only, com lançamentos de débito/crédito balanceados e idempotentes.
@@ -37,7 +37,14 @@
 - As seis funções `SECURITY DEFINER` têm `search_path` vazio, validação de `auth.uid()` e autorização por `private.has_business_role`; concedido `USAGE` do schema `private` a `authenticated`. Falta validar grants/RLS no Postgres local.
 - Workflow M5 actualizado para aceitar PR com base M7; execução do commit final ainda pendente.
 
-## Estado de integração observado (2026-12-25 23:xx +0200)\n- PR #15 continua Draft e aberto; base M7; head `d70242ffdb1cc328151449104246960fa6fe2dd5`.\n- A branch M5 diverge da branch M7 (histórico anterior: 18 commits ahead / 40 behind; verificar novamente antes de integrar).\n- `mergeable=false` no último snapshot; não tentar merge até reconciliar a divergência e executar regressão sobre a base actualizada.\n- Run M5 anterior `51852253260`: 113 testes passaram; TypeScript falhou por inputs `string | null` na rota reconcile. Correcção submetida; run final no head actual ainda sem resultado disponível.\n- UI M5 inicial foi adicionada, mas ainda não validada por browser.\n\n## Limites de controlo
+## Estado de integração actual
+- PR #16: branch M5 recriada sobre M7 actual, 16 commits ahead / zero behind; GitHub indicou `mergeable=true` antes da actualização do workflow.
+- Menu responsivo e helper de navegação por perfil da M7 preservados; item Contabilidade visível apenas para perfis com `canManagePayments`.
+- A verificação de beneficiários está condicionada a owner/admin também na interface; API mantém autorização independente.
+- Workflow M5 agora inclui a branch integrada no trigger de push; execução final pendente.
+- Sem merge, deploy ou migration remota.
+
+## Limites de controlo
 - Não executar pagamentos reais, M-Pesa B2C, transferências ou custódia.
 - Não aplicar migration remota sem autorização explícita.
 - Não usar Supabase paid development branches.
