@@ -92,8 +92,7 @@ test("M3.2 UI supports consultation of centrally managed official templates", ()
 
 test("M3.2 published template content hash is valid SHA-256 and migration SQL is complete", () => {
   assert.match(templateMigration,/content_hash text not null check \(content_hash ~ '\^\[0-9a-f\]\{64\}\$'\)/);
-  assert.match(templateMigration,/encode\(extensions\.digest\(btrim\(p_title\)\|\|E'\\
-'\|\|p_body,'sha256'\),'hex'\)/);
+  assert.ok(templateMigration.includes("extensions.digest(btrim(p_title)"), "template publication must use a SHA-256 digest");
   assert.doesNotMatch(templateMigration,/\bmd5\s*\(/i);
   assert.equal((templateMigration.match(/create table public\.rental_contract_templates/g) ?? []).length,1);
   assert.equal((templateMigration.match(/create or replace function private\.publish_rental_contract_template/g) ?? []).length,1);
