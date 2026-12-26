@@ -259,15 +259,12 @@ test("M4 validation workflow includes native mobile TypeScript validation", () =
 });
 
 
-test("native finance distribution-rule dates use clear Mozambique local date input and reject invalid calendar values", () => {
+test("native finance displays read-only centrally managed commission policy", () => {
   const mobile = read("../apps/mobile/app/business-finance.tsx");
-  assert.ok(mobile.includes("DD/MM/AAAA HH:mm"), "mobile finance must not ask users to type ISO timestamps");
-  assert.ok(mobile.includes("formatLocalDateTime(new Date())"), "new rules should default to the current local date and time");
-  assert.ok(mobile.includes("parseLocalDateTime(validFrom)"), "start date must be parsed as local business time");
-  assert.ok(mobile.includes("valid_from:from.toISOString()"), "API must receive a timezone-aware ISO timestamp");
-  assert.ok(mobile.includes("parsed.getDate()===Number(day)"), "invalid calendar dates must not roll over silently");
+  assert.ok(mobile.includes("Política de comissão RentFlow"), "mobile must present the centrally managed policy");
+  assert.ok(!mobile.includes("valid_from:from.toISOString()"), "tenant mobile app must not submit platform policy dates");
+  assert.ok(!mobile.includes("DD/MM/AAAA HH:mm"), "tenant mobile app must not expose commission policy date editor");
 });
-
 
 test("native Customer App provides token-scoped M4 payment lookup and proof submission", () => {
   const mobile = read("../apps/mobile/app/customer-payments.tsx");
