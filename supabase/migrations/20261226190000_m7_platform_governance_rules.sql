@@ -117,7 +117,7 @@ begin
   insert into public.rental_contract_templates(business_id,name,description,created_by)
   values(null,btrim(p_name),nullif(btrim(p_description),''),v_user) returning id into v_id;
   return v_id;
-end $;
+end $$;
 revoke all on function private.create_rental_contract_template(uuid,text,text) from public,anon,authenticated;
 grant execute on function private.create_rental_contract_template(uuid,text,text) to authenticated;
 grant execute on function public.create_rental_contract_template(uuid,text,text) to authenticated;
@@ -145,7 +145,7 @@ begin
   values(v_user,'platform.contract_template.published','rental_contract_template',v_template.id,
     jsonb_build_object('version_id',v_id,'version_number',v_next,'title',p_title));
   return v_id;
-end $;
+end $$;
 revoke all on function private.publish_rental_contract_template(uuid,text,text) from public,anon,authenticated;
 grant execute on function private.publish_rental_contract_template(uuid,text,text) to authenticated;
 grant execute on function public.publish_rental_contract_template(uuid,text,text) to authenticated;
