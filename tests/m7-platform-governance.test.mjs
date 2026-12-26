@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const read = (path) => readFileSync(join(import.meta.dirname, path), "utf8");
+const migration = read("../supabase/migrations/20261226190000_m7_platform_governance_rules.sql");
+const distributionApi = read("../app/api/core/distribution-rules/route.ts");
+const chargeApi = read("../app/api/core/charges/route.ts");
+const templatesApi = read("../app/api/core/contract-templates/route.ts");
+const issueApi = read("../app/api/core/contracts/[id]/issue/route.ts");
+const templateManager = read("../components/workspace/contract-template-manager.tsx");
+const contractManager = read("../components/workspace/contract-manager.tsx");
+const financeManager = read("../components/workspace/payment-manager.tsx");
+
+test("tenant cannot create or change platform commission", () => {
+  assert.match(distributionApi, /status: 403/);
+  assert.match(distributionApi, /exclusivamente pela administração global/);
+  assert.match(chargeApi, /rental_platform_distribution_rules/);
+  assert.doesNotMatch(chargeApi, /from\("rental_distribution_rules"\)/);
+  assert.match(migration, /private\.is_global_admin\(\)/);
+  assert.match(migration, /revoke all on function public\.create_rental_distribution_rule/);
+});
+
+test("only global administrators may create global commission policy", () => {
+  assert.match(migration, /create_platform_distribution_rule/);
+  assert.match(migration, /Global administrator permission required/);
+  assert.match(migration, /platform_configuration_audit/);
+  assert.match(migration, /tstzrange\(r\.valid_from/);
+});
+
+test("tenant contract-template interface is read-only and lists global active templates", () => {
+  assert.match(templatesApi, /\.is\("business_id", null\)/);
+  assert.match(templatesApi, /\.eq\("status", "active"\)/);
+  assert.match(templatesApi, /status: 403/);
+  assert.doesNotMatch(templateManager, /async function create\(/);
+  assert.doesNotMatch(templateManager, /async function publish\(/);
+  assert.match(templateManager, /geridos centralmente pelo RentFlow/);
+});
+
+test("contract issuance requires an official system template", () => {
+  assert.match(issueApi, /Seleccione uma versão oficial de contrato disponibilizada pelo RentFlow/);
+  assert.match(issueApi, /issue_rental_contract_from_template/);
+  assert.doesNotMatch(issueApi, /await supabase\.rpc\("issue_rental_contract"/);
+  assert.match(contractManager, /disabled=\{busy \|\| !templateByContract\[item\.id\]\}/);
+  assert.match(migration, /where id=p_template_version_id and business_id is null/);
+});
+
+test("business finance screen explains commission policy is platform-controlled", () => {
+  assert.match(financeManager, /definidas exclusivamente pela administração global do RentFlow/);
+  assert.doesNotMatch(financeManager, /async function createRule/);
+  assert.doesNotMatch(financeManager, /lessor_share_bps: Math\.round/);
+});
