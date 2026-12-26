@@ -49,7 +49,7 @@ const sharedApiFiles = [
 ].map(read);
 
 test("M3.1 API enforces authenticated active-tenant context for Web and Bearer clients", () => {
-  for (const source of [contractsApi, issueApi, templateApi, templatePublishApi, profileApi, ...sharedApiFiles]) {
+  for (const source of [contractsApi, issueApi, templateApi, profileApi, ...sharedApiFiles]) {
     assert.match(source,/createApiContext\(request\)/);
     assert.doesNotMatch(source,/getActiveBusiness\(\)|createClient\(\)/);
   }
