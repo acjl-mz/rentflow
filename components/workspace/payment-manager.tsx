@@ -125,7 +125,7 @@ export function PaymentManager({ currency }: { currency: string }) {
       <h2>Meios de pagamento</h2>
       <p><b>Pagamento directo ao locador:</b> o locatário paga ao locador pelo meio acordado entre ambos e submete o comprovativo no link seguro. O locador verifica a entrada efectiva antes de confirmar.</p>
       <p><b>Comissão da plataforma:</b> a regra de distribuição regista a parcela comercial do RentFlow e a parcela do locador. Não representa liquidação automática nem prova de transferência.</p>
-      <p className="contract-legal-note">Não existe carteira, custódia, escrow, cobrança automática ou transferência de fundos nesta versão. Garantias/cauções permanecem indisponíveis até revisão jurídica específica.</p>
+      <p className="contract-legal-note">O RentFlow não recebe, guarda nem transfere fundos. Não existe carteira, custódia, escrow, cobrança automática ou transferência de fundos nesta versão. Garantias/cauções permanecem indisponíveis até revisão jurídica específica.</p>
     </article>
   </section>;
 }
