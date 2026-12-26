@@ -38,7 +38,11 @@ test("active-business only issues an httpOnly scoped cookie after active members
     if (membershipStatus !== "active" || requestedBusiness !== businessA) {
       return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
     }
-    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ business_id: businessA }]) });
+    const selected = url.searchParams.get("select") ?? "";
+    const membership = selected.includes("businesses(")
+      ? { business_id: businessA, role: "owner", businesses: { id: businessA, name: "Empresa E2E A", business_type: "rental", currency_code: "MZN", timezone: "Africa/Maputo" } }
+      : { business_id: businessA };
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([membership]) });
   });
 
   membershipStatus = "inactive";
@@ -55,4 +59,20 @@ test("active-business only issues an httpOnly scoped cookie after active members
   expect(cookie).toContain("rentflow_active_business");
   expect(cookie.toLowerCase()).toContain("httponly");
   expect(cookie.toLowerCase()).toContain("samesite=lax");
+
+  const activeContext = await page.request.get("/api/core/active-business");
+  expect(activeContext.status()).toBe(200);
+  expect(await activeContext.json()).toMatchObject({
+    active_business_id: businessA,
+    business: { id: businessA, name: "Empresa E2E A", role: "owner" },
+  });
+
+  membershipStatus = "inactive";
+  const revokedContext = await page.request.get("/api/core/active-business");
+  expect(revokedContext.status()).toBe(200);
+  expect(await revokedContext.json()).toMatchObject({ active_business_id: null, business: null });
+
+  const cleared = await page.request.delete("/api/core/active-business");
+  expect(cleared.status()).toBe(200);
+  expect(cleared.headers()["set-cookie"]?.toLowerCase()).toContain("max-age=0");
 });
