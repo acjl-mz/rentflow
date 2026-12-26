@@ -76,3 +76,80 @@ test("active-business only issues an httpOnly scoped cookie after active members
   expect(cleared.status()).toBe(200);
   expect(cleared.headers()["set-cookie"]?.toLowerCase()).toContain("max-age=0");
 });
+
+
+test("native bearer API context requires an active membership and scopes operational queries to the selected business", async ({ page }) => {
+  const token = "rentflow-mobile-e2e-token-000000000000000000000000000000000000000000";
+  let membershipStatus = "active";
+  let membershipBusiness = businessA;
+  let vehicleBusinessFilter: string | null = null;
+
+  await page.route("**/auth/v1/user", async (route) => {
+    expect(route.request().headers().authorization).toBe(`Bearer ${token}`);
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ id: userId, aud: "authenticated", role: "authenticated", email: "mobile-e2e@example.test" }),
+    });
+  });
+
+  await page.route("**/rest/v1/business_memberships**", async (route) => {
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get("user_id")).toBe(`eq.${userId}`);
+    expect(url.searchParams.get("status")).toBe("eq.active");
+    const requestedBusiness = url.searchParams.get("business_id")?.replace("eq.", "");
+    if (membershipStatus !== "active" || requestedBusiness !== membershipBusiness) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([{
+        business_id: membershipBusiness,
+        role: "owner",
+        businesses: { id: membershipBusiness, name: "Empresa Móvel E2E", business_type: "rental", currency_code: "MZN", timezone: "Africa/Maputo" },
+      }]),
+    });
+  });
+
+  await page.route("**/rest/v1/vehicles**", async (route) => {
+    const url = new URL(route.request().url());
+    vehicleBusinessFilter = url.searchParams.get("business_id")?.replace("eq.", "") ?? null;
+    return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+  });
+
+  const noBusiness = await page.request.get("/api/core/vehicles", {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  expect(noBusiness.status()).toBe(409);
+
+  const scoped = await page.request.get("/api/core/vehicles", {
+    headers: {
+      authorization: `Bearer ${token}`,
+      "x-rentflow-business-id": businessA,
+    },
+  });
+  expect(scoped.status()).toBe(200);
+  expect(await scoped.json()).toMatchObject({ vehicles: [] });
+  expect(vehicleBusinessFilter).toBe(businessA);
+
+  const denied = await page.request.get("/api/core/vehicles", {
+    headers: {
+      authorization: `Bearer ${token}`,
+      "x-rentflow-business-id": businessB,
+    },
+  });
+  expect(denied.status()).toBe(401);
+  expect(vehicleBusinessFilter).toBe(businessA);
+
+  membershipStatus = "inactive";
+  membershipBusiness = businessA;
+  const revoked = await page.request.get("/api/core/vehicles", {
+    headers: {
+      authorization: `Bearer ${token}`,
+      "x-rentflow-business-id": businessA,
+    },
+  });
+  expect(revoked.status()).toBe(401);
+  expect(vehicleBusinessFilter).toBe(businessA);
+});
