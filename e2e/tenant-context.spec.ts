@@ -63,14 +63,33 @@ test("real Supabase sessions cannot read another tenant's operational data", asy
   const { business_id: businessId } = await created.json();
   expect(businessId).toMatch(/^[0-9a-f-]{36}$/i);
 
-  const ownerFleet = await request.get("/api/core/vehicles", {
-    headers: {
-      authorization: `Bearer ${ownerToken}`,
-      "x-rentflow-business-id": businessId,
+  const ownerHeaders = {
+    authorization: `Bearer ${ownerToken}`,
+    "x-rentflow-business-id": businessId,
+  };
+  const vehicleCreated = await request.post("/api/core/vehicles", {
+    headers: ownerHeaders,
+    data: {
+      registration_number: `E2E-${randomUUID().slice(0, 8)}`,
+      make: "Toyota",
+      model: "Corolla",
+      manufacture_year: 2022,
+      transmission: "automatic",
+      fuel_type: "petrol",
+      seats: 5,
+      daily_rate: 2500,
+      status: "available",
     },
   });
+  expect(vehicleCreated.status(), await vehicleCreated.text()).toBe(201);
+  const { vehicle } = await vehicleCreated.json();
+  expect(vehicle.business_id).toBe(businessId);
+
+  const ownerFleet = await request.get("/api/core/vehicles", { headers: ownerHeaders });
   expect(ownerFleet.status(), await ownerFleet.text()).toBe(200);
-  expect(await ownerFleet.json()).toMatchObject({ vehicles: [] });
+  expect(await ownerFleet.json()).toMatchObject({
+    vehicles: [expect.objectContaining({ id: vehicle.id, business_id: businessId })],
+  });
 
   const otherFleet = await request.get("/api/core/vehicles", {
     headers: {
