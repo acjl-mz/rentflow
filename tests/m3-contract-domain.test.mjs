@@ -78,15 +78,15 @@ test("M3.2 legacy tenant templates remain isolated while global templates are pl
 });
 test("M3.2 template APIs validate content and scope every record to active business", () => {
   assert.match(templateApi,/createApiContext\(request\)/);
-  assert.match(templateApi,/create_rental_contract_template/);
-  assert.match(templatePublishApi,/publish_rental_contract_template/);
+  assert.match(templateApi,/business_id", null/);\n  assert.match(templateApi,/status: 403/);
+  assert.match(templatePublishApi,/status: 403/);
   assert.match(templatePublishApi,/eq\("business_id", business\.id\)/);
   assert.match(templatePublishApi,/value\.body\.length > 30000/);
 });
 test("M3.2 UI supports business-authored templates and version publication", () => {
-  assert.match(templateManager,/Modelos próprios do negócio/);
-  assert.match(templateManager,/Publicar nova versão/);
-  assert.match(templateManager,/conteúdo é definido e validado pelo negócio/i);
+  assert.match(templateManager,/BIBLIOTECA OFICIAL RENTFLOW/);
+  assert.match(templateManager,/geridos centralmente pelo RentFlow/);
+  assert.doesNotMatch(templateManager,/async function create\\(/);
 });
 
 test("M3.2 published template content hash is valid SHA-256 and migration SQL is complete", () => {
