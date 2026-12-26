@@ -21,3 +21,67 @@ test("native operational API rejects unauthenticated requests without exposing t
   expect(response.status()).toBe(401);
   expect(await response.json()).toMatchObject({ error: "Autenticação necessária." });
 });
+
+import { randomUUID } from "node:crypto";
+
+test("real Supabase sessions cannot read another tenant's operational data", async ({ request }) => {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+  expect(supabaseUrl).toContain("127.0.0.1");
+  expect(publishableKey).toBeTruthy();
+
+  const createSession = async (label: string) => {
+    const email = `rentflow-e2e-${label}-${randomUUID()}@example.test`;
+    const password = `E2eOnly-${randomUUID()}-Aa9!`;
+    const response = await request.post(`${supabaseUrl}/auth/v1/signup`, {
+      headers: { apikey: publishableKey, "Content-Type": "application/json" },
+      data: { email, password, data: { full_name: `E2E ${label}` } },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    const payload = await response.json();
+    let accessToken = payload.access_token as string | undefined;
+    if (!accessToken) {
+      const login = await request.post(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+        headers: { apikey: publishableKey, "Content-Type": "application/json" },
+        data: { email, password },
+      });
+      expect(login.ok(), await login.text()).toBeTruthy();
+      accessToken = (await login.json()).access_token;
+    }
+    expect(accessToken).toBeTruthy();
+    return accessToken!;
+  };
+
+  const ownerToken = await createSession("owner");
+  const otherToken = await createSession("other");
+
+  const created = await request.post("/api/core/businesses", {
+    headers: { authorization: `Bearer ${ownerToken}` },
+    data: { name: `E2E Tenant ${randomUUID().slice(0, 8)}`, business_type: "rental_operator" },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { business_id: businessId } = await created.json();
+  expect(businessId).toMatch(/^[0-9a-f-]{36}$/i);
+
+  const ownerFleet = await request.get("/api/core/vehicles", {
+    headers: {
+      authorization: `Bearer ${ownerToken}`,
+      "x-rentflow-business-id": businessId,
+    },
+  });
+  expect(ownerFleet.status(), await ownerFleet.text()).toBe(200);
+  expect(await ownerFleet.json()).toMatchObject({ vehicles: [] });
+
+  const otherFleet = await request.get("/api/core/vehicles", {
+    headers: {
+      authorization: `Bearer ${otherToken}`,
+      "x-rentflow-business-id": businessId,
+    },
+  });
+  expect(otherFleet.status(), await otherFleet.text()).toBe(401);
+
+  const noTenant = await request.get("/api/core/vehicles", {
+    headers: { authorization: `Bearer ${ownerToken}` },
+  });
+  expect(noTenant.status()).toBe(409);
+});
