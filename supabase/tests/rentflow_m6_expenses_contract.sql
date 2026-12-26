@@ -24,11 +24,8 @@ begin
  into v_exec_anon,v_exec_authenticated;
  if v_exec_anon then raise exception 'anon must not execute create_business_expense'; end if;
  if not v_exec_authenticated then raise exception 'authenticated expense RPC execution missing'; end if;
- if not exists(select 1 from pg_policies where schemaname='public' and tablename='business_expenses' and policyname='business_expenses_finance_select' and 'owner'=any(qual::text::text[])) then
-  -- Policy expression is parsed as text; exact role validation is covered by RPC permission tests.
-  if not exists(select 1 from pg_policies where schemaname='public' and tablename='business_expenses' and policyname='business_expenses_finance_select') then
-   raise exception 'M6 finance SELECT policy missing';
-  end if;
+ if not exists(select 1 from pg_policies where schemaname='public' and tablename='business_expenses' and policyname='business_expenses_finance_select') then
+  raise exception 'M6 finance SELECT policy missing';
  end if;
  if not exists(select 1 from pg_constraint where conrelid=v_table and conname='business_expenses_vehicle_business_fkey') then
   raise exception 'M6 vehicle/business composite FK missing';
