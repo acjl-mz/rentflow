@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   const value = body as Record<string, unknown>;
   if (Object.keys(value).some((key) => !["currency_code","lessor_share_bps","platform_share_bps","valid_from","valid_until"].includes(key)) ||
       typeof value.currency_code !== "string" || !/^[A-Z]{3}$/.test(value.currency_code) ||
-      !Number.isInteger(value.lessor_share_bps) || !Number.isInteger(value.platform_share_bps) ||
+      typeof value.lessor_share_bps !== "number" || !Number.isInteger(value.lessor_share_bps) || typeof value.platform_share_bps !== "number" || !Number.isInteger(value.platform_share_bps) ||
       (value.lessor_share_bps as number) < 0 || (value.platform_share_bps as number) < 0 ||
       (value.lessor_share_bps as number) + (value.platform_share_bps as number) !== 10000 ||
       typeof value.valid_from !== "string" || Number.isNaN(Date.parse(value.valid_from)) ||
