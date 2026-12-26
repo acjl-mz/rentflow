@@ -5,6 +5,7 @@ on:
       - feat/m7-super-admin-and-business-web
     paths:
       - "app/api/core/active-business/**"
+      - "app/api/core/businesses/**"
       - "app/api/core/vehicles/**"
       - "lib/auth/**"
       - "lib/core/business-permissions.ts"
@@ -15,6 +16,8 @@ on:
       - "e2e/tenant-context.spec.ts"
       - "e2e/workspace-navigation.spec.ts"
       - "playwright.config.ts"
+      - "supabase/config.toml"
+      - "supabase/migrations/**"
       - ".github/workflows/e2e-global-validation.yml"
 permissions:
   contents: read
@@ -24,7 +27,7 @@ concurrency:
 jobs:
   tenant-and-navigation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,16 +36,25 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: v2.stable
+      - name: Start isolated local Supabase
+        run: |
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+          supabase db reset --local
+          eval "$(supabase status -o env)"
+          echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000" >> "$GITHUB_ENV"
+          echo "RENTFLOW_E2E=1" >> "$GITHUB_ENV"
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run tenant isolation and responsive navigation E2E
+      - name: Run real tenant isolation and responsive navigation E2E
         run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts
         env:
           CI: "true"
-          RENTFLOW_E2E: "1"
-          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
-          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
       - name: Upload E2E evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -53,3 +65,6 @@ jobs:
             playwright-report/
           if-no-files-found: ignore
           retention-days: 14
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
