@@ -107,7 +107,7 @@ as $$
 declare v_user uuid := (select auth.uid()); v_id uuid;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='28000'; end if;
-  if not private.is_global_admin() or p_business_id is not null then
+  if not private.is_global_admin() then
     raise exception 'Only global administrators may create system templates' using errcode='42501';
   end if;
   if p_name is null or length(btrim(p_name)) not between 2 and 120
