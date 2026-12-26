@@ -34,7 +34,7 @@ test("M6 expense creation and profitability report work responsively",async({pag
  await page.screenshot({path:"test-results/m6-finance-desktop.png",fullPage:true});
  await page.setViewportSize({width:390,height:844});
  await page.reload();
- await expect(page.getByRole("heading",{name:"Despesas"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Despesas",exact:true})).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  await page.screenshot({path:"test-results/m6-finance-mobile.png",fullPage:true});
 });
