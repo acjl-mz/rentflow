@@ -69,7 +69,7 @@ test("M3.1 UI separates draft creation and document issuance from legal acceptan
   assert.match(manager,/Emitir versão/);
   assert.match(manager,/não representa assinatura ou aceitação jurídica/i);
 });
-test("M3.2 templates are tenant-scoped with immutable published revisions", () => {
+test("M3.2 legacy tenant templates remain isolated while global templates are platform-owned", () => {
   assert.match(templateMigration,/foreign key \(template_id,business_id\)[\s\S]*references public\.rental_contract_templates\(id,business_id\)/i);
   assert.match(templateMigration,/unique \(template_id,version_number\)/i);
   assert.match(templateMigration,/force row level security/i);
