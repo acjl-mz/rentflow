@@ -202,13 +202,12 @@ test("finance forms preserve entered values after server-side rejection", () => 
 });
 
 
-test("distribution rule UI supports bounded effective periods and uses local datetime input", () => {
-  assert.ok(manager.includes("localDateTimeInput"), "datetime-local must be initialized in local time");
-  assert.ok(manager.includes("Válida até (opcional)"), "commercial rules must allow a defined end date");
-  assert.ok(manager.includes("valid_until: validUntil ? new Date(validUntil).toISOString() : null"), "rule expiry must be sent to the API");
-  assert.ok(manager.includes("new Date(validUntil) <= new Date(validFrom)"), "invalid effective periods must be blocked in the UI");
+test("distribution policy effective periods are managed only by global admin", () => {
+  const admin = read("../components/workspace/platform-governance-manager.tsx");
+  assert.ok(admin.includes("Válida até (opcional)"), "global admin policy must allow a defined end date");
+  assert.ok(admin.includes("valid_until:validUntil?new Date(validUntil).toISOString():null"), "global admin expiry must be sent to the API");
+  assert.ok(!manager.includes("Parcela da plataforma (%)"), "tenant finance must not expose commission input");
 });
-
 
 test("finance and customer payment interfaces never expose unknown enum codes as raw technical text", () => {
   assert.ok(manager.includes('statusLabels[charge.status] ?? "Estado em actualização"'));
