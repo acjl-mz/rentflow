@@ -87,7 +87,7 @@ test("M3.2 tenant template APIs are read-only and issuance uses official platfor
 test("M3.2 UI supports consultation of centrally managed official templates", () => {
   assert.match(templateManager,/BIBLIOTECA OFICIAL RENTFLOW/);
   assert.match(templateManager,/geridos centralmente pelo RentFlow/);
-  assert.doesNotMatch(templateManager,/async function create\\(/);
+  assert.doesNotMatch(templateManager,/async function create\(/);
 });
 
 test("M3.2 published template content hash is valid SHA-256 and migration SQL is complete", () => {
