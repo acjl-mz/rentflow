@@ -47,14 +47,14 @@ test("contract issuance requires an official system template", () => {
 });
 
 test("legacy tenant RPCs cannot bypass platform governance", () => {
-  assert.match(migration, /revoke all on function private\\.create_rental_distribution_rule/);
-  assert.match(migration, /revoke all on function public\\.create_rental_distribution_rule/);
-  assert.match(migration, /revoke all on function private\\.issue_rental_contract\\(uuid\\)/);
-  assert.match(migration, /revoke all on function public\\.issue_rental_contract\\(uuid\\)/);
+  assert.match(migration, /revoke all on function private\.create_rental_distribution_rule/);
+  assert.match(migration, /revoke all on function public\.create_rental_distribution_rule/);
+  assert.match(migration, /revoke all on function private\.issue_rental_contract\(uuid\)/);
+  assert.match(migration, /revoke all on function public\.issue_rental_contract\(uuid\)/);
   assert.match(migration, /where id=p_template_version_id and business_id is null/);
   assert.match(migration, /rental_platform_distribution_rules r/);
   assert.match(migration, /platform_rule_id/);
-  assert.match(migration, /as \\$\\$ select private\\.issue_rental_contract_from_template\\(\\$1,\\$2\\); \\$\\$;/);
+  assert.match(migration, /as \$\$ select private\.issue_rental_contract_from_template\(\$1,\$2\); \$\$;/);
 });
 
 test("business finance screen explains commission policy is platform-controlled", () => {
