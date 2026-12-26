@@ -78,7 +78,8 @@ test("M3.2 legacy tenant templates remain isolated while global templates are pl
 });
 test("M3.2 tenant template APIs are read-only and issuance uses official platform versions", () => {
   assert.match(templateApi,/createApiContext\(request\)/);
-  assert.match(templateApi,/business_id", null/);\n  assert.match(templateApi,/status: 403/);
+  assert.match(templateApi,/business_id", null/);
+  assert.match(templateApi,/status: 403/);
   assert.match(templatePublishApi,/status: 403/);
   assert.match(templatePublishApi,/eq\("business_id", business\.id\)/);
   assert.match(templatePublishApi,/value\.body\.length > 30000/);
