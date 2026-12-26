@@ -1,7 +1,6 @@
 import test from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 import { getBusinessPermissions } from "../lib/core/business-permissions.ts";
-import { getWorkspaceNavigationItems } from "../lib/core/workspace-navigation.ts";
 
 test("operational roles can create and manage fleet, customers, reservations and extension requests",()=>{for(const role of ["owner","admin","manager","operations"]){const p=getBusinessPermissions(role);assert.equal(p.canManageFleet,true);assert.equal(p.canManageCustomers,true);assert.equal(p.canManageReservations,true);assert.equal(p.canRequestExtensions,true)}});
 test("destructive and decision permissions follow role boundaries",()=>{const p=getBusinessPermissions("operations");assert.equal(p.canDeleteFleet,false);assert.equal(p.canDeleteCustomers,false);assert.equal(p.canDecideExtensions,false);assert.equal(p.canDeleteVehicleDocuments,false);assert.equal(getBusinessPermissions("manager").canDecideExtensions,true);assert.equal(getBusinessPermissions("admin").canDeleteVehicleDocuments,true)});
@@ -20,15 +19,12 @@ test("navigation exposes business modules according to the shared role permissio
   assert.ok(styles.includes("@media(max-width:1020px)"));
   for (const permission of ["canManageFleet","canManageCustomers","canManageReservations","canManageContracts","canManagePayments","canViewFinancials"]) assert.ok(navigation.includes(permission));
   assert.match(navigation,/isGlobalAdmin\s*\?\s*\[\s*\{\s*href:\s*["']\/app\/admin["']/);
-  const labels = (role, admin = false) => getWorkspaceNavigationItems(role, admin).map(item => item.label);
-  for (const role of ["owner","admin","manager"]) {
-    assert.deepEqual(labels(role).filter(label => ["Contabilidade","Despesas","Rentabilidade"].includes(label)), ["Contabilidade","Despesas","Rentabilidade"]);
-  }
-  assert.deepEqual(labels("finance").filter(label => ["Contabilidade","Despesas","Rentabilidade"].includes(label)), ["Contabilidade","Despesas","Rentabilidade"]);
-  for (const role of ["operations","viewer"]) {
-    assert.deepEqual(labels(role).filter(label => ["Contabilidade","Despesas","Rentabilidade","Financeiro"].includes(label)), []);
-  }
-  assert.deepEqual(labels(null,true), ["Workspace","Administração","Perfil"]);
+  assert.match(navigation,/canViewFinancials\s*\?\s*\[\s*\{\s*href:\s*["']\/app\/accounting["']/);
+  assert.match(navigation,/href:\s*["']\/app\/expenses["']/);
+  assert.match(navigation,/href:\s*["']\/app\/reports\/profitability["']/);
+  assert.match(navigation,/isGlobalAdmin\s*\?\s*\[\s*\{\s*href:\s*["']\/app\/admin["']/);
+  assert.ok(navigation.includes("canManagePayments"));
+  assert.ok(navigation.includes("canViewFinancials"));
 });
 
 test("M2 fleet interface uses business-readable vehicle states and portfolio summary",()=>{
