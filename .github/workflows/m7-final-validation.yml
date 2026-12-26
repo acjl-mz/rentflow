@@ -44,14 +44,18 @@ jobs:
         with:
           version: v2.stable
       - name: Start local stack (isolated, unlinked)
-        if: inputs.start_local_supabase
+        if: github.event_name == 'pull_request' || inputs.start_local_supabase
         run: |
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+          supabase migration up --local
           eval "$(supabase status -o env)"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000" >> "$GITHUB_ENV"
+          echo "RENTFLOW_E2E=1" >> "$GITHUB_ENV"
           supabase status
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
       - name: Run consolidated M7 acceptance
         run: |
           npm test
@@ -73,5 +77,5 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Stop local Supabase
-        if: always() && inputs.start_local_supabase
+        if: always() && (github.event_name == 'pull_request' || inputs.start_local_supabase)
         run: supabase stop --no-backup
