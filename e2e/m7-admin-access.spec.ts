@@ -23,7 +23,7 @@ test("authenticated global admin can access the protected administration workspa
   await page.getByLabel("Palavra-passe").fill(password!);
   await page.getByRole("button", { name: "Entrar" }).click();
 
-  await expect(page).toHaveURL(/\\/app(?:$|\\?)/);
+  await expect(page).toHaveURL(/\/app(?:$|\?)/);
   await page.goto("/app/admin");
   await expect(page.getByRole("heading", { name: "Centro de administração" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Super administrador activo" })).toBeVisible();
