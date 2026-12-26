@@ -81,8 +81,7 @@ test("M3.2 tenant template APIs are read-only and issuance uses official platfor
   assert.match(templateApi,/business_id", null/);
   assert.match(templateApi,/status: 403/);
   assert.match(templatePublishApi,/status: 403/);
-  assert.match(templatePublishApi,/eq\("business_id", business\.id\)/);
-  assert.match(templatePublishApi,/value\.body\.length > 30000/);
+  assert.match(templatePublishApi,/A publicação de modelos é uma função exclusiva da administração global do RentFlow/);
 });
 test("M3.2 UI supports consultation of centrally managed official templates", () => {
   assert.match(templateManager,/BIBLIOTECA OFICIAL RENTFLOW/);
