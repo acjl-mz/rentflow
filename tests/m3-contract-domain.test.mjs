@@ -76,14 +76,14 @@ test("M3.2 legacy tenant templates remain isolated while global templates are pl
   assert.match(templateMigration,/grant select on public\.rental_contract_templates, public\.rental_contract_template_versions to authenticated/i);
   assert.match(templateMigration,/private\.has_business_role\(v_template\.business_id/);
 });
-test("M3.2 template APIs validate content and scope every record to active business", () => {
+test("M3.2 tenant template APIs are read-only and issuance uses official platform versions", () => {
   assert.match(templateApi,/createApiContext\(request\)/);
   assert.match(templateApi,/business_id", null/);\n  assert.match(templateApi,/status: 403/);
   assert.match(templatePublishApi,/status: 403/);
   assert.match(templatePublishApi,/eq\("business_id", business\.id\)/);
   assert.match(templatePublishApi,/value\.body\.length > 30000/);
 });
-test("M3.2 UI supports business-authored templates and version publication", () => {
+test("M3.2 UI supports consultation of centrally managed official templates", () => {
   assert.match(templateManager,/BIBLIOTECA OFICIAL RENTFLOW/);
   assert.match(templateManager,/geridos centralmente pelo RentFlow/);
   assert.doesNotMatch(templateManager,/async function create\\(/);
