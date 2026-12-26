@@ -35,7 +35,7 @@ test("executes the operational journey and protects reservation dependencies", a
   await page.getByRole("button", { name: "Criar reserva" }).click();
   await expect(page.getByRole("cell", { name: "Pendente", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Confirmar" }).click();
-  await expect(page.getByText("Confirmada")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Confirmada", exact: true })).toBeVisible();
   await page.getByLabel(new RegExp(localDateKey(2) + ", 1 reserva")).click();
   await expect(page.getByText("Disponibilidade de " + localDateKey(2))).toBeVisible();
 
@@ -85,7 +85,7 @@ test("rejects overlapping reservations and invalid state transitions", async ({ 
   await page.getByLabel("Início").fill(localDateTime(3));
   await page.getByLabel("Fim").fill(localDateTime(5));
   await page.getByRole("button", { name: "Criar reserva" }).click();
-  await expect(page.getByText("Pendente")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Pendente", exact: true })).toBeVisible();
 
   await page.getByLabel("Início").fill(localDateTime(4));
   await page.getByLabel("Fim").fill(localDateTime(6));
