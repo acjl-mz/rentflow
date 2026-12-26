@@ -58,8 +58,9 @@ jobs:
         if: github.event_name == 'pull_request' || inputs.start_local_supabase
         env:
           ADMIN_E2E_EMAIL: rentflow-admin-e2e@example.test
-          ADMIN_E2E_PASSWORD: RentFlowE2E-Admin-2026!
         run: |
+          ADMIN_E2E_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$ADMIN_E2E_PASSWORD"
           eval "$(supabase status -o env)"
           sudo apt-get update
           sudo apt-get install -y postgresql-client
