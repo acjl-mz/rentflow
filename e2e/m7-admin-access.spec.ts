@@ -4,7 +4,7 @@ test("global administration is inaccessible without an authenticated session", a
   await page.goto("/app/admin");
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
   await expect(page.getByRole("button", { name: /entrar|iniciar sessão/i })).toBeVisible();
-  
+
   const response = await request.get("/api/core/admin/me");
   expect(response.status()).toBe(401);
   await expect(response.json()).resolves.toMatchObject({
@@ -27,7 +27,7 @@ test("authenticated global admin can access the protected administration workspa
   await page.goto("/app/admin");
   await expect(page.getByRole("heading", { name: "Centro de administração" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Super administrador activo" })).toBeVisible();
-  await expect(page.getByText(email!, { exact: true })).toBeVisible();
+  await expect(page.getByText(`Conta autenticada: ${email}`, { exact: true })).toBeVisible();
 
   const response = await page.request.get("/api/core/admin/me");
   expect(response.status()).toBe(200);
