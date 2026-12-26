@@ -1,0 +1,55 @@
+name: RentFlow E2E — Tenant Isolation and Navigation
+on:
+  pull_request:
+    branches:
+      - feat/m7-super-admin-and-business-web
+    paths:
+      - "app/api/core/active-business/**"
+      - "app/api/core/vehicles/**"
+      - "lib/auth/**"
+      - "lib/core/business-permissions.ts"
+      - "lib/core/workspace-navigation.ts"
+      - "components/workspace/workspace-navigation.tsx"
+      - "components/e2e/e2e-navigation-harness.tsx"
+      - "app/e2e-navigation/**"
+      - "e2e/tenant-context.spec.ts"
+      - "e2e/workspace-navigation.spec.ts"
+      - "playwright.config.ts"
+      - ".github/workflows/e2e-global-validation.yml"
+permissions:
+  contents: read
+concurrency:
+  group: rentflow-e2e-global-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  tenant-and-navigation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run tenant isolation and responsive navigation E2E
+        run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts
+        env:
+          CI: "true"
+          RENTFLOW_E2E: "1"
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      - name: Upload E2E evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rentflow-tenant-navigation-e2e
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
