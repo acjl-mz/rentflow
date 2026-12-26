@@ -27,6 +27,7 @@ test("M5 accounting workspace renders its financial sections, role actions and r
   return route.fulfill({json:{status:"ok"}});
  });
  await page.goto("/e2e-m5-accounting");
+ await page.addStyleTag({content:"nextjs-portal{display:none!important}"});
  await expect(page.getByRole("heading",{name:"Contabilidade e liquidações"})).toBeVisible();
  await expect(page.getByText("Recebimentos confirmados")).toBeVisible();
  await expect(page.getByText("Confirmar dados bancários")).toBeVisible();
@@ -46,8 +47,10 @@ test("M5 accounting workspace renders its financial sections, role actions and r
  await expect(page.getByText("direct_receipt_control")).toBeVisible();
  await page.setViewportSize({width:390,height:844});
  await page.goto("/e2e-m5-accounting");
+ await page.addStyleTag({content:"nextjs-portal{display:none!important}"});
  await expect(page.getByRole("heading",{name:"Contabilidade e liquidações"})).toBeVisible();
  await expect(page.locator(".accounting-metrics")).toHaveCSS("grid-template-columns",/\d+px\s+\d+px/);
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  await page.screenshot({path:"test-results/m5-accounting-mobile.png",fullPage:true});
  await page.getByRole("tab",{name:/Liquidações/}).click();
  await expect(page.locator(".accounting-settlement-actions")).toBeVisible();
