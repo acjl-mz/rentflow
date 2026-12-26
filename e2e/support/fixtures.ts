@@ -27,7 +27,7 @@ async function installRuntime(page: Page, info: TestInfo, state: RuntimeState) {
     const method = request.method();
     const path = url.pathname;
     if (path === "/api/core/vehicles") {
-      if (method === "GET") return route.fulfill({ json: { vehicles: state.vehicles } });
+      if (method === "GET") return route.fulfill({ json: { vehicles: state.vehicles, permissions: { canManageFleet: true, canDeleteFleet: true } } });
       if (method === "POST") {
         const body = record(request.postDataJSON());
         if (state.vehicles.some((item) => item.registration_number === text(body.registration_number))) return route.fulfill({ status: 409, json: { error: "Já existe uma viatura com essa matrícula neste negócio." } });
@@ -50,7 +50,7 @@ async function installRuntime(page: Page, info: TestInfo, state: RuntimeState) {
       }
     }
     if (path === "/api/core/customers") {
-      if (method === "GET") return route.fulfill({ json: { customers: state.customers } });
+      if (method === "GET") return route.fulfill({ json: { customers: state.customers, permissions: { canManageCustomers: true, canDeleteCustomers: true } } });
       if (method === "POST") {
         const body = record(request.postDataJSON());
         const customer: Customer = { id: id("customer", state.customers.length), full_name: text(body.full_name), phone: nullableText(body.phone), email: nullableText(body.email), document_type: nullableText(body.document_type), document_number: nullableText(body.document_number), notes: nullableText(body.notes) };
@@ -71,7 +71,7 @@ async function installRuntime(page: Page, info: TestInfo, state: RuntimeState) {
         return route.fulfill({ json: { deleted: true } });
       }
     }
-    if (path === "/api/core/reservations" && method === "GET") return route.fulfill({ json: { reservations: state.reservations } });
+    if (path === "/api/core/reservations" && method === "GET") return route.fulfill({ json: { reservations: state.reservations, permissions: { canManageReservations: true } } });
     if (path === "/api/core/reservations" && method === "POST") {
       const body = record(request.postDataJSON());
       const vehicle = state.vehicles.find((item) => item.id === text(body.vehicle_id));

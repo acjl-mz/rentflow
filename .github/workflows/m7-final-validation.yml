@@ -1,12 +1,26 @@
 name: RentFlow M7 — Integrated Acceptance
 on:
+  pull_request:
+    branches:
+      - feat/m7-super-admin-and-business-web
+    paths:
+      - "app/**"
+      - "components/**"
+      - "e2e/**"
+      - "lib/**"
+      - "supabase/**"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+      - "playwright.config.ts"
+      - ".github/workflows/m7-final-validation.yml"
   workflow_dispatch:
     inputs:
       start_local_supabase:
         description: "Start isolated local Supabase services (no remote link)"
         required: true
         type: boolean
-        default: false
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -25,15 +39,47 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Install Supabase CLI
-        if: inputs.start_local_supabase
+        if: github.event_name == 'pull_request' || inputs.start_local_supabase
         uses: supabase/setup-cli@v3
         with:
           version: v2.stable
       - name: Start local stack (isolated, unlinked)
-        if: inputs.start_local_supabase
+        if: github.event_name == 'pull_request' || inputs.start_local_supabase
         run: |
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+          supabase migration up --local
+          eval "$(supabase status -o env)"
+          echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000" >> "$GITHUB_ENV"
+          echo "RENTFLOW_E2E=1" >> "$GITHUB_ENV"
           supabase status
+      - name: Seed isolated global admin test identity
+        if: github.event_name == 'pull_request' || inputs.start_local_supabase
+        env:
+          ADMIN_E2E_EMAIL: rentflow-admin-e2e@example.test
+        run: |
+          ADMIN_E2E_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$ADMIN_E2E_PASSWORD"
+          eval "$(supabase status -o env)"
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          payload="$(jq -n --arg email "$ADMIN_E2E_EMAIL" --arg password "$ADMIN_E2E_PASSWORD" '{email:$email,password:$password,email_confirm:true,user_metadata:{full_name:"RentFlow E2E Global Admin"}}')"
+          response="$(curl --fail-with-body --silent --show-error -X POST "$API_URL/auth/v1/admin/users" \
+            -H "apikey: $SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d "$payload")"
+          user_id="$(printf '%s' "$response" | jq -r '.id')"
+          test -n "$user_id" && test "$user_id" != "null"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -v user_id="$user_id" <<'SQL'
+          insert into private.global_admins (user_id, assigned_by, assignment_reason)
+          values (:'user_id'::uuid, 'ci:e2e', 'Isolated M7 authenticated admin acceptance');
+          SQL
+          echo "ADMIN_E2E_EMAIL=$ADMIN_E2E_EMAIL" >> "$GITHUB_ENV"
+          echo "ADMIN_E2E_PASSWORD=$ADMIN_E2E_PASSWORD" >> "$GITHUB_ENV"
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
       - name: Run consolidated M7 acceptance
         run: |
           npm test
@@ -43,8 +89,6 @@ jobs:
           npm run build
         env:
           RENTFLOW_E2E: "1"
-          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
       - name: Upload Playwright evidence
         if: always()
@@ -57,5 +101,5 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Stop local Supabase
-        if: always() && inputs.start_local_supabase
+        if: always() && (github.event_name == 'pull_request' || inputs.start_local_supabase)
         run: supabase stop --no-backup

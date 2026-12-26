@@ -1,0 +1,51 @@
+name: RentFlow M6 — Micro-management, BI and Commercial
+on:
+  push:
+    branches:
+      - feat/m6-microgestion-bi-commercial
+  pull_request:
+    branches:
+      - feat/m7-super-admin-and-business-web
+permissions:
+  contents: read
+concurrency:
+  group: rentflow-m6-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  m6-domain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.67.1
+      - name: Start isolated local Supabase
+        run: supabase start -x studio,inbucket,storage-api,imgproxy,edge-runtime,logflare,vector
+      - name: Apply repository migrations locally
+        run: supabase migration up --local
+      - name: Validate M6 database security contract
+        run: |
+          DB_URL="$(supabase status -o env | grep '^DB_URL=' | cut -d '"' -f2)"
+          test -n "$DB_URL"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rentflow_m6_expenses_contract.sql
+      - name: M6 permission and navigation contracts
+        run: node --experimental-strip-types --test tests/m6-expenses-permissions.test.mjs
+      - name: Full unit suite
+        run: npm test
+      - name: TypeScript
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder

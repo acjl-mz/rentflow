@@ -1,5 +1,16 @@
 import { expect, test } from "./support/fixtures";
 
+function localDateTime(daysFromToday: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromToday);
+  date.setHours(9, 0, 0, 0);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+function localDateKey(daysFromToday: number): string {
+  return localDateTime(daysFromToday).slice(0, 10);
+}
+
 test("executes the operational journey and protects reservation dependencies", async ({ page, rentflow }) => {
   await page.goto("/e2e-workspace");
   await expect(page.getByTestId("e2e-workspace")).toBeVisible();
@@ -16,16 +27,17 @@ test("executes the operational journey and protects reservation dependencies", a
   await expect(page.getByText("Cliente E2E")).toBeVisible();
 
   await page.getByRole("button", { name: "Reservas" }).click();
-  await page.getByLabel("Viatura").selectOption(rentflow.state.vehicles[0]?.id ?? "");
-  await page.getByLabel("Cliente").selectOption(rentflow.state.customers[0]?.id ?? "");
-  await page.getByLabel("Início").fill("2026-12-22T09:00");
-  await page.getByLabel("Fim").fill("2026-12-24T09:00");
+  const reservationForm = page.locator("form.business-form");
+  await reservationForm.locator("select").nth(0).selectOption(rentflow.state.vehicles[0]?.id ?? "");
+  await reservationForm.locator("select").nth(1).selectOption(rentflow.state.customers[0]?.id ?? "");
+  await page.getByLabel("Início").fill(localDateTime(2));
+  await page.getByLabel("Fim").fill(localDateTime(4));
   await page.getByRole("button", { name: "Criar reserva" }).click();
-  await expect(page.getByText("pending")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Pendente", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Confirmar" }).click();
-  await expect(page.getByText("confirmed")).toBeVisible();
-  await page.getByLabel(/2026-12-22, 1 reserva/).click();
-  await expect(page.getByText("Reservas de 2026-12-22")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Confirmada", exact: true })).toBeVisible();
+  await page.getByLabel(new RegExp(localDateKey(2) + ", 1 reserva")).click();
+  await expect(page.getByText("Disponibilidade de " + localDateKey(2))).toBeVisible();
 
   await page.getByRole("button", { name: "Frota" }).click();
   page.once("dialog", (dialog) => dialog.accept());
@@ -67,15 +79,16 @@ test("rejects overlapping reservations and invalid state transitions", async ({ 
   await page.getByRole("button", { name: "Guardar cliente" }).click();
 
   await page.getByRole("button", { name: "Reservas" }).click();
-  await page.getByLabel("Viatura").selectOption(rentflow.state.vehicles[0]?.id ?? "");
-  await page.getByLabel("Cliente").selectOption(rentflow.state.customers[0]?.id ?? "");
-  await page.getByLabel("Início").fill("2026-12-23T09:00");
-  await page.getByLabel("Fim").fill("2026-12-25T09:00");
+  const reservationForm = page.locator("form.business-form");
+  await reservationForm.locator("select").nth(0).selectOption(rentflow.state.vehicles[0]?.id ?? "");
+  await reservationForm.locator("select").nth(1).selectOption(rentflow.state.customers[0]?.id ?? "");
+  await page.getByLabel("Início").fill(localDateTime(3));
+  await page.getByLabel("Fim").fill(localDateTime(5));
   await page.getByRole("button", { name: "Criar reserva" }).click();
-  await expect(page.getByText("pending")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Pendente", exact: true })).toBeVisible();
 
-  await page.getByLabel("Início").fill("2026-12-24T09:00");
-  await page.getByLabel("Fim").fill("2026-12-26T09:00");
+  await page.getByLabel("Início").fill(localDateTime(4));
+  await page.getByLabel("Fim").fill(localDateTime(6));
   await page.getByRole("button", { name: "Criar reserva" }).click();
   await expect(page.locator('p.workspace-error[role="alert"]'))
     .toHaveText("A viatura já tem uma reserva neste período.");

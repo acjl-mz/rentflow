@@ -1,0 +1,108 @@
+name: RentFlow E2E — Tenant Isolation and Navigation
+on:
+  pull_request:
+    branches:
+      - feat/m7-super-admin-and-business-web
+    paths:
+      - "app/api/core/active-business/**"
+      - "app/api/core/businesses/**"
+      - "app/api/core/vehicles/**"
+      - "app/api/core/accounting/**"
+      - "app/api/core/expenses/**"
+      - "app/api/core/reports/profitability/**"
+      - "app/app/accounting/**"
+      - "app/app/expenses/**"
+      - "app/app/reports/profitability/**"
+      - "components/workspace/accounting-manager.tsx"
+      - "components/workspace/expense-manager.tsx"
+      - "components/workspace/profitability-report.tsx"
+      - "e2e/m5-accounting.spec.ts"
+      - "e2e/m6-expenses.spec.ts"
+      - "e2e/m7-admin-access.spec.ts"
+      - "e2e/business-workflow.spec.ts"
+      - "e2e/support/**"
+      - "app/e2e-workspace/**"
+      - "lib/auth/**"
+      - "lib/core/business-permissions.ts"
+      - "lib/core/workspace-navigation.ts"
+      - "components/workspace/workspace-navigation.tsx"
+      - "components/e2e/e2e-navigation-harness.tsx"
+      - "app/e2e-navigation/**"
+      - "e2e/tenant-context.spec.ts"
+      - "e2e/workspace-navigation.spec.ts"
+      - "playwright.config.ts"
+      - "supabase/config.toml"
+      - "supabase/migrations/**"
+      - ".github/workflows/e2e-global-validation.yml"
+permissions:
+  contents: read
+concurrency:
+  group: rentflow-e2e-global-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  tenant-and-navigation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: v2.stable
+      - name: Start isolated local Supabase
+        run: |
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+          supabase migration up --local
+          eval "$(supabase status -o env)"
+          echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000" >> "$GITHUB_ENV"
+          echo "RENTFLOW_E2E=1" >> "$GITHUB_ENV"
+      - name: Seed isolated global admin test identity
+        env:
+          ADMIN_E2E_EMAIL: rentflow-admin-e2e@example.test
+        run: |
+          ADMIN_E2E_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$ADMIN_E2E_PASSWORD"
+          eval "$(supabase status -o env)"
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          payload="$(jq -n --arg email "$ADMIN_E2E_EMAIL" --arg password "$ADMIN_E2E_PASSWORD" '{email:$email,password:$password,email_confirm:true,user_metadata:{full_name:"RentFlow E2E Global Admin"}}')"
+          response="$(curl --fail-with-body --silent --show-error -X POST "$API_URL/auth/v1/admin/users" \
+            -H "apikey: $SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d "$payload")"
+          user_id="$(printf '%s' "$response" | jq -r '.id')"
+          test -n "$user_id" && test "$user_id" != "null"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -v user_id="$user_id" <<'SQL'
+          insert into private.global_admins (user_id, assigned_by, assignment_reason)
+          values (:'user_id'::uuid, 'ci:e2e', 'Isolated global admin acceptance');
+          SQL
+          echo "ADMIN_E2E_EMAIL=$ADMIN_E2E_EMAIL" >> "$GITHUB_ENV"
+          echo "ADMIN_E2E_PASSWORD=$ADMIN_E2E_PASSWORD" >> "$GITHUB_ENV"
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run real tenant isolation and responsive navigation E2E
+        run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts e2e/m5-accounting.spec.ts e2e/m6-expenses.spec.ts e2e/m7-admin-access.spec.ts e2e/business-workflow.spec.ts
+        env:
+          CI: "true"
+      - name: Upload E2E evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rentflow-tenant-navigation-e2e
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
