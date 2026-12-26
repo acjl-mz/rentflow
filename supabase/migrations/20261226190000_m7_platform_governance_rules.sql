@@ -206,7 +206,7 @@ revoke all on function private.issue_rental_contract_from_template(uuid,uuid) fr
 grant execute on function private.issue_rental_contract_from_template(uuid,uuid) to authenticated;
 create or replace function public.issue_rental_contract_from_template(p_contract_id uuid,p_template_version_id uuid)
 returns uuid language sql security invoker set search_path=''
-as $ select private.issue_rental_contract_from_template($1,$2); $;
+as $$ select private.issue_rental_contract_from_template($1,$2); $$;
 revoke all on function public.issue_rental_contract_from_template(uuid,uuid) from public,anon;
 grant execute on function public.issue_rental_contract_from_template(uuid,uuid) to authenticated;
 
