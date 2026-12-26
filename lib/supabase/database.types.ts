@@ -14,6 +14,13 @@ export type Database = {
   }
   public: {
     Tables: {
+      business_expenses: {
+        Row: { id:string; business_id:string; vehicle_id:string|null; category:string; description:string; amount:number; currency_code:string; expense_date:string; reference:string|null; created_by:string; created_at:string }
+        Insert: { id?:string; business_id:string; vehicle_id?:string|null; category:string; description:string; amount:number; currency_code:string; expense_date:string; reference?:string|null; created_by:string; created_at?:string }
+        Update: never
+        Relationships: [{ foreignKeyName:"business_expenses_vehicle_business_fkey"; columns:["vehicle_id","business_id"]; isOneToOne:false; referencedRelation:"vehicles"; referencedColumns:["id","business_id"] }]
+      }
+
       rental_charges: {
         Row: {
           id: string
@@ -578,6 +585,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      post_rental_payment_to_ledger: { Args: { p_payment_id: string }; Returns: Json }
+      simulate_rental_settlement_attempt: { Args: { p_settlement_id: string; p_outcome: string; p_failure_code?: string | null }; Returns: Json }
+      reconcile_rental_settlement: { Args: { p_settlement_id: string; p_observed_amount: number; p_external_reference?: string | null; p_notes?: string | null; p_idempotency_key: string }; Returns: Json }
+      record_rental_settlement_reversal: { Args: { p_settlement_id: string; p_amount: number; p_reason: string; p_idempotency_key: string }; Returns: Json }
+      verify_rental_financial_beneficiary: { Args: { p_beneficiary_id: string; p_status: string; p_note?: string | null }; Returns: string }
+      get_rental_accounting_workspace: { Args: { p_business_id: string }; Returns: Json }
+      create_business_expense: { Args: { p_business_id:string; p_vehicle_id:string|null; p_category:string; p_description:string; p_amount:number; p_expense_date:string; p_reference?:string|null }; Returns:string }
       create_rental_charge: { Args: { p_business_id: string; p_contract_id: string; p_charge_type: string; p_description: string; p_amount: number; p_due_at?: string | null }; Returns: string }
       review_rental_payment: { Args: { p_payment_id: string; p_status: string; p_rejection_reason?: string | null }; Returns: string }
       create_rental_distribution_rule: { Args: { p_business_id: string; p_currency_code: string; p_lessor_share_bps: number; p_platform_share_bps: number; p_valid_from: string; p_valid_until?: string | null }; Returns: string }
