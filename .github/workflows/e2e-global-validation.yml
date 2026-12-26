@@ -19,6 +19,9 @@ on:
       - "e2e/m5-accounting.spec.ts"
       - "e2e/m6-expenses.spec.ts"
       - "e2e/m7-admin-access.spec.ts"
+      - "e2e/business-workflow.spec.ts"
+      - "e2e/support/**"
+      - "app/e2e-workspace/**"
       - "lib/auth/**"
       - "lib/core/business-permissions.ts"
       - "lib/core/workspace-navigation.ts"
@@ -64,7 +67,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run real tenant isolation and responsive navigation E2E
-        run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts e2e/m5-accounting.spec.ts e2e/m6-expenses.spec.ts e2e/m7-admin-access.spec.ts
+        run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts e2e/m5-accounting.spec.ts e2e/m6-expenses.spec.ts e2e/m7-admin-access.spec.ts e2e/business-workflow.spec.ts
         env:
           CI: "true"
       - name: Upload E2E evidence
