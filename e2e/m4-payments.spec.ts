@@ -64,7 +64,7 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
       const body = request.postDataJSON() as Record<string, unknown>;
       expect(body.lessor_share_bps).toBe(6000);
       expect(body.platform_share_bps).toBe(4000);
-      ruleExists = true;
+      return route.fulfill({ status: 403, json: { error: "A comissão é definida exclusivamente pela administração global do RentFlow." } });
       return route.fulfill({ status: 201, json: { rule_id: "rule-e2e" } });
     }
     if (path === `/api/core/payments/${paymentId}` && method === "PATCH") {
