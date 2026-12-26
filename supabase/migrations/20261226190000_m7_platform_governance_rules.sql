@@ -94,6 +94,9 @@ create policy rental_contract_templates_member_select on public.rental_contract_
 create policy rental_contract_template_versions_member_select on public.rental_contract_template_versions
   for select to authenticated using (business_id is null or private.is_business_member(business_id));
 
+create unique index if not exists rental_contract_templates_system_name_key
+  on public.rental_contract_templates(name) where business_id is null;
+
 create or replace function private.create_rental_contract_template(p_business_id uuid,p_name text,p_description text default null)
 returns uuid language plpgsql security definer set search_path='pg_catalog'
 as $$
@@ -110,7 +113,10 @@ begin
   insert into public.rental_contract_templates(business_id,name,description,created_by)
   values(null,btrim(p_name),nullif(btrim(p_description),''),v_user) returning id into v_id;
   return v_id;
-end $$;
+end $;
+revoke all on function private.create_rental_contract_template(uuid,text,text) from public,anon,authenticated;
+grant execute on function private.create_rental_contract_template(uuid,text,text) to authenticated;
+grant execute on function public.create_rental_contract_template(uuid,text,text) to authenticated;
 
 create or replace function private.publish_rental_contract_template(p_template_id uuid,p_title text,p_body text)
 returns uuid language plpgsql security definer set search_path='pg_catalog'
@@ -135,7 +141,10 @@ begin
   values(v_user,'platform.contract_template.published','rental_contract_template',v_template.id,
     jsonb_build_object('version_id',v_id,'version_number',v_next,'title',p_title));
   return v_id;
-end $$;
+end $;
+revoke all on function private.publish_rental_contract_template(uuid,text,text) from public,anon,authenticated;
+grant execute on function private.publish_rental_contract_template(uuid,text,text) to authenticated;
+grant execute on function public.publish_rental_contract_template(uuid,text,text) to authenticated;
 
 create or replace function private.issue_rental_contract_from_template(p_contract_id uuid,p_template_version_id uuid)
 returns uuid language plpgsql security definer set search_path='pg_catalog'
@@ -191,7 +200,7 @@ alter table public.rental_payment_distributions
   add column platform_rule_id uuid references public.rental_platform_distribution_rules(id) on delete restrict;
 alter table public.rental_payment_distributions
   add constraint rental_payment_distributions_rule_source_check
-  check ((rule_id is not null)::integer + (platform_rule_id is not null)::integer = 1);
+  check ((rule_id is null) <> (platform_rule_id is null));
 create index rental_payment_distributions_platform_rule_idx
   on public.rental_payment_distributions(platform_rule_id) where platform_rule_id is not null;
 
