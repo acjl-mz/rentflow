@@ -51,7 +51,7 @@ test("financial and storage reads are limited to authorized finance roles", () =
   assert.ok(storagePolicy.includes("finance"));
   assert.ok(storagePolicy.trimEnd().endsWith(");"), "storage policy is truncated");
   assert.ok(migration.includes("pg_advisory_xact_lock"), "rule overlap guard must serialize writes");
-  assert.match(permissions,/canManagePayments\\s*:\\s*finance/);
+  assert.match(permissions,/canManagePayments:\s*finance/);
   for (const api of [chargesApi,rulesApi,reviewApi,distributionApi]) assert.ok(api.includes("canManagePayments"));
   assert.ok(dbContract.includes("m4_payment_proofs_finance_read"));
 });
