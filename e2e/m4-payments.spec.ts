@@ -12,7 +12,7 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   let rejectionReason: string | null = null;
   let proofCount = 0;
   let distribution: { beneficiary_type: string; amount: number; currency_code: string }[] = [];
-  let ruleExists = false;
+  const ruleExists = true;
   let customerSubmissionCount = 0;
 
   const payment = () => ({
