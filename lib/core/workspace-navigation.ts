@@ -11,6 +11,7 @@ export function getWorkspaceNavigationItems(role: string | null, isGlobalAdmin: 
     ...(permissions?.canManageReservations ? [{ href: "/app/reservations", label: "Reservas" }] : []),
     ...(permissions?.canManageContracts ? [{ href: "/app/contracts", label: "Contratos" }] : []),
     ...(permissions?.canManagePayments ? [{ href: "/app/payments", label: "Financeiro" }] : []),
+    ...(permissions?.canViewFinancials ? [{ href: "/app/expenses", label: "Despesas" }, { href: "/app/reports/profitability", label: "Rentabilidade" }] : []),
     ...(isGlobalAdmin ? [{ href: "/app/admin", label: "Administração" }] : []),
     { href: "/app/account", label: "Perfil" },
   ];
