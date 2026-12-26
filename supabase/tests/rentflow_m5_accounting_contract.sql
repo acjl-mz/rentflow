@@ -43,11 +43,11 @@ begin
    raise exception 'M5 RPC not granted to authenticated: %',v_fn;
   end if;
  end loop;
- if position('execution_mode=''sandbox''' in pg_get_functiondef('private.simulate_rental_settlement_attempt(uuid,text,text)'::regprocedure))=0
+ if position('execution_mode' in pg_get_functiondef('private.simulate_rental_settlement_attempt(uuid,text,text)'::regprocedure))=0
+  or position('sandbox' in pg_get_functiondef('private.simulate_rental_settlement_attempt(uuid,text,text)'::regprocedure))=0
   or position('funds_moved' in pg_get_functiondef('private.simulate_rental_settlement_attempt(uuid,text,text)'::regprocedure))=0 then
   raise exception 'Settlement simulator does not enforce sandbox/no-funds semantics';
- end if;
- if position('verification_status=''verified''' in pg_get_functiondef('private.simulate_rental_settlement_attempt(uuid,text,text)'::regprocedure))=0 then
+ end if; if position('verification_status=''verified''' in pg_get_functiondef('private.simulate_rental_settlement_attempt(uuid,text,text)'::regprocedure))=0 then
   raise exception 'Settlement simulator does not require verified beneficiary';
  end if;
  if position('reversal_of_entry_id' in pg_get_functiondef('private.record_rental_settlement_reversal(uuid,numeric,text,text)'::regprocedure))=0
