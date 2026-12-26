@@ -200,6 +200,16 @@ begin
   return v_version;
 end $$;
 
+
+-- Expose only the authenticated, tenant-scoped template-based issuance entry point.
+revoke all on function private.issue_rental_contract_from_template(uuid,uuid) from public,anon,authenticated;
+grant execute on function private.issue_rental_contract_from_template(uuid,uuid) to authenticated;
+create or replace function public.issue_rental_contract_from_template(p_contract_id uuid,p_template_version_id uuid)
+returns uuid language sql security invoker set search_path=''
+as $ select private.issue_rental_contract_from_template($1,$2); $;
+revoke all on function public.issue_rental_contract_from_template(uuid,uuid) from public,anon;
+grant execute on function public.issue_rental_contract_from_template(uuid,uuid) to authenticated;
+
 -- Link new ledger entries to the global platform rule while retaining historical tenant-rule references.
 alter table public.rental_payment_distributions alter column rule_id drop not null;
 alter table public.rental_payment_distributions
