@@ -165,40 +165,16 @@ export type Database = {
         }
         Relationships: []
       }
+      rental_platform_distribution_rules: {
+        Row: { id:string; currency_code:string; lessor_share_bps:number; platform_share_bps:number; valid_from:string; valid_until:string|null; created_by:string; created_at:string }
+        Insert: { id?:string; currency_code:string; lessor_share_bps:number; platform_share_bps:number; valid_from:string; valid_until?:string|null; created_by:string; created_at?:string }
+        Update: never
+        Relationships: []
+      }
       rental_distribution_rules: {
-        Row: {
-          id: string
-          business_id: string
-          currency_code: string
-          lessor_share_bps: number
-          platform_share_bps: number
-          valid_from: string
-          valid_until: string | null
-          created_by: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          business_id: string
-          currency_code: string
-          lessor_share_bps: number
-          platform_share_bps: number
-          valid_from: string
-          valid_until: string | null
-          created_by: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          business_id?: string
-          currency_code?: string
-          lessor_share_bps?: number
-          platform_share_bps?: number
-          valid_from?: string
-          valid_until?: string | null
-          created_by?: string
-          created_at?: string
-        }
+        Row: { id:string; business_id:string; currency_code:string; lessor_share_bps:number; platform_share_bps:number; valid_from:string; valid_until:string|null; created_by:string; created_at:string }
+        Insert: { id?:string; business_id:string; currency_code:string; lessor_share_bps:number; platform_share_bps:number; valid_from:string; valid_until:string|null; created_by:string; created_at?:string }
+        Update: { id?:string; business_id?:string; currency_code?:string; lessor_share_bps?:number; platform_share_bps?:number; valid_from?:string; valid_until?:string|null; created_by?:string; created_at?:string }
         Relationships: []
       }
       rental_payment_distributions: {
@@ -207,7 +183,8 @@ export type Database = {
           business_id: string
           charge_id: string
           payment_transaction_id: string
-          rule_id: string
+          rule_id: string | null
+          platform_rule_id: string | null
           beneficiary_type: string
           amount: number
           currency_code: string
@@ -218,7 +195,8 @@ export type Database = {
           business_id: string
           charge_id: string
           payment_transaction_id: string
-          rule_id: string
+          rule_id: string | null
+          platform_rule_id: string | null
           beneficiary_type: string
           amount: number
           currency_code: string
@@ -229,7 +207,8 @@ export type Database = {
           business_id?: string
           charge_id?: string
           payment_transaction_id?: string
-          rule_id?: string
+          rule_id?: string | null
+          platform_rule_id?: string | null
           beneficiary_type?: string
           amount?: number
           currency_code?: string
@@ -595,6 +574,7 @@ export type Database = {
       create_rental_charge: { Args: { p_business_id: string; p_contract_id: string; p_charge_type: string; p_description: string; p_amount: number; p_due_at?: string | null }; Returns: string }
       review_rental_payment: { Args: { p_payment_id: string; p_status: string; p_rejection_reason?: string | null }; Returns: string }
       create_rental_distribution_rule: { Args: { p_business_id: string; p_currency_code: string; p_lessor_share_bps: number; p_platform_share_bps: number; p_valid_from: string; p_valid_until?: string | null }; Returns: string }
+      create_platform_distribution_rule: { Args: { p_currency_code: string; p_lessor_share_bps: number; p_platform_share_bps: number; p_valid_from: string; p_valid_until?: string | null }; Returns: string }
       calculate_rental_payment_distribution: { Args: { p_payment_id: string }; Returns: Json }
       get_rental_customer_payments: { Args: { p_token: string }; Returns: Json }
       register_rental_customer_payment_proof: { Args: { p_token: string; p_charge_id: string; p_payment_id: string; p_amount: number; p_reference: string; p_storage_path: string; p_media_type: string; p_size: number; p_sha256: string }; Returns: string }

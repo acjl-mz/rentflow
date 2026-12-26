@@ -20,13 +20,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   let value: Record<string, unknown> = {};
   try { const raw = await request.text(); if (raw) { const parsed: unknown = JSON.parse(raw); if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid"); value = parsed as Record<string, unknown>; } }
   catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
-  if (Object.keys(value).some((key) => key !== "template_version_id") ||
-      (value.template_version_id !== undefined && (typeof value.template_version_id !== "string" || !isUuid(value.template_version_id)))) {
-    return NextResponse.json({ error: "Versão de modelo inválida." }, { status: 422 });
+  if (Object.keys(value).length !== 1 || typeof value.template_version_id !== "string" || !isUuid(value.template_version_id)) {
+    return NextResponse.json({ error: "Seleccione uma versão oficial de contrato disponibilizada pelo RentFlow." }, { status: 422 });
   }
-  const { data: versionId, error: issueError } = value.template_version_id
-    ? await supabase.rpc("issue_rental_contract_from_template", { p_contract_id: id, p_template_version_id: value.template_version_id })
-    : await supabase.rpc("issue_rental_contract", { p_contract_id: id });
+  const { data: versionId, error: issueError } = await supabase.rpc("issue_rental_contract_from_template", {
+    p_contract_id: id, p_template_version_id: value.template_version_id,
+  });
   if (issueError || !versionId) {
     const status = issueError?.code === "42501" ? 403 : issueError?.code === "P0002" ? 404 : 409;
     return NextResponse.json({ error: issueError?.message || "Não foi possível emitir o contrato." }, { status });

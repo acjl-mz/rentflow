@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const [payments, distributions, rules] = await Promise.all([
     ids.length ? supabase.from("rental_payment_transactions").select("*").eq("business_id", business.id).in("charge_id", ids).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
     ids.length ? supabase.from("rental_payment_distributions").select("*").eq("business_id", business.id).in("charge_id", ids) : Promise.resolve({ data: [], error: null }),
-    supabase.from("rental_distribution_rules").select("*").eq("business_id", business.id).order("valid_from", { ascending: false }),
+    supabase.from("rental_platform_distribution_rules").select("id,currency_code,lessor_share_bps,platform_share_bps,valid_from,valid_until").order("valid_from", { ascending: false }),
   ]);
   if (payments.error || distributions.error || rules.error) return NextResponse.json({ error: "Não foi possível carregar o detalhe financeiro." }, { status: 500 });
   const paymentRows = payments.data ?? [];

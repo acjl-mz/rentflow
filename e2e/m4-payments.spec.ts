@@ -12,7 +12,7 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   let rejectionReason: string | null = null;
   let proofCount = 0;
   let distribution: { beneficiary_type: string; amount: number; currency_code: string }[] = [];
-  let ruleExists = false;
+  const ruleExists = true;
   let customerSubmissionCount = 0;
 
   const payment = () => ({
@@ -61,11 +61,7 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
       return route.fulfill({ status: 201, json: { charge_id: chargeId } });
     }
     if (path === "/api/core/distribution-rules" && method === "POST") {
-      const body = request.postDataJSON() as Record<string, unknown>;
-      expect(body.lessor_share_bps).toBe(6000);
-      expect(body.platform_share_bps).toBe(4000);
-      ruleExists = true;
-      return route.fulfill({ status: 201, json: { rule_id: "rule-e2e" } });
+      return route.fulfill({ status: 403, json: { error: "A comissão é definida exclusivamente pela administração global do RentFlow." } });
     }
     if (path === `/api/core/payments/${paymentId}` && method === "PATCH") {
       const body = request.postDataJSON() as Record<string, unknown>;
@@ -109,10 +105,9 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   await page.getByRole("button", { name: "Criar cobrança" }).click();
   await expect(page.getByText("Renda E2E").first()).toBeVisible();
 
-  await page.getByLabel("Parcela do locador (%)").fill("60");
-  await page.getByLabel("Parcela da plataforma (%)").fill("40");
-  await page.getByRole("button", { name: "Guardar regra" }).click();
-  await expect(page.getByText(/Locador 60% · Plataforma 40%/)).toBeVisible();
+  const businessBeforeCustomer = page.getByRole("region", { name: "Business finance" });
+  await expect(businessBeforeCustomer.getByText("Comissão definida pela plataforma")).toBeVisible();
+  await expect(businessBeforeCustomer.getByLabel("Parcela da plataforma (%)")).toHaveCount(0);
 
   // The customer portal loads its charge snapshot on mount; reload after the
   // lessor creates the charge so the customer session sees the issued charge.
