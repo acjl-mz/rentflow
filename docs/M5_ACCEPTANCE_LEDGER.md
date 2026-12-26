@@ -47,3 +47,40 @@
 - O commit `75a1eece5ca81d37a021b2b311fdceac2f1fe90e` está a ser validado pelos workflows M5, M4, M3, M2 e Engineering Checks. Todos ainda estavam em execução/queued no último registo; não há aprovação final a declarar.
 - A migration e o contrato SQL ainda não têm execução comprovada em Postgres local. A tentativa anterior falhou antes do arranque do Supabase, primeiro por rate limit na resolução da versão CLI.
 - Nenhuma migration remota, merge, preview ou deploy foi executado.
+
+
+## Actualização de aceitação — 2026-12-26 (commit 146b9ae307f2c9e9d90642eb8a73c4270fa75a01)
+
+### Execução final confirmada
+Workflow M5 #103, run `51876217294`, terminou com sucesso no commit acima:
+- Supabase local isolado iniciado com sucesso.
+- Todas as migrations do repositório aplicadas com sucesso.
+- Contrato SQL M5 de RLS, privilégios e RPCs executado com sucesso.
+- Testes de contrato contabilístico M5 concluídos.
+- Suite unitária completa concluída.
+- TypeScript e ESLint concluídos.
+- Playwright M5 desktop/mobile concluído.
+- Capturas desktop/mobile carregadas como artefacto `m5-accounting-visual-review` (artifact `17883309338`).
+- Build de produção concluído com sucesso.
+
+Workflows transversais no mesmo commit:
+- M2 run `51876217309`: success.
+- M3 run `51876217301`: success.
+- M4 run `51876217283`: success.
+- Engineering Checks run `51876217297`: success.
+
+### Revisão das capturas
+As capturas do artefacto foram descarregadas e inspeccionadas:
+- Desktop 1280x1030: hierarquia de página, quatro indicadores, resumo contabilístico, tabs, recebimentos confirmados, beneficiários, movimentos recentes e aviso explícito de sandbox; sem sobreposição técnica visível.
+- Mobile 390x1362: cartões em duas colunas, secções empilhadas, acções acessíveis, tabs e tabelas contidas; sem overflow horizontal detectado pelo E2E.
+- O workspace indica explicitamente que as liquidações são simulações e que não há movimentação, guarda ou transferência de dinheiro.
+
+### Estado de aceitação
+- Implementação e validação automatizada própria da M5: concluídas no commit indicado.
+- Integração com a branch M7: PR #16 ainda aberto/Draft; não fazer merge sem autorização.
+- Auth real multi-tenant, sessões reais por perfil e aceitação visual na aplicação publicada continuam no âmbito transversal M7.
+- A revisão das capturas aqui registada é inspecção técnica; não representa aprovação visual do utilizador.
+- Nenhuma migration remota, merge, deploy, preview ou promoção foi executada.
+
+### Decisão
+M5 cumpre os controlos de engenharia, migration local, contrato SQL, testes, E2E responsivo e build no commit `146b9ae307f2c9e9d90642eb8a73c4270fa75a01`. Mantém-se em PR para integração controlada na M7 e não se considera publicada.
