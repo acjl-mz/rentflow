@@ -1,10 +1,11 @@
 import test from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
-const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8"); import {getBusinessPermissions} from "../lib/core/business-permissions.ts";
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+import { getBusinessPermissions } from "../lib/core/business-permissions.ts";
+
 test("operational roles can create and manage fleet, customers, reservations and extension requests",()=>{for(const role of ["owner","admin","manager","operations"]){const p=getBusinessPermissions(role);assert.equal(p.canManageFleet,true);assert.equal(p.canManageCustomers,true);assert.equal(p.canManageReservations,true);assert.equal(p.canRequestExtensions,true)}});
 test("destructive and decision permissions follow role boundaries",()=>{const p=getBusinessPermissions("operations");assert.equal(p.canDeleteFleet,false);assert.equal(p.canDeleteCustomers,false);assert.equal(p.canDecideExtensions,false);assert.equal(p.canDeleteVehicleDocuments,false);assert.equal(getBusinessPermissions("manager").canDecideExtensions,true);assert.equal(getBusinessPermissions("admin").canDeleteVehicleDocuments,true)});
 test("payment management is limited to owner, admin, manager and finance",()=>{for(const role of ["owner","admin","manager","finance"])assert.equal(getBusinessPermissions(role).canManagePayments,true);for(const role of ["operations","viewer","unknown"])assert.equal(getBusinessPermissions(role).canManagePayments,false)});
 test("finance role has payment access without operational or contract administration",()=>{const p=getBusinessPermissions("finance");assert.equal(p.canManagePayments,true);assert.equal(p.canManageContracts,false);assert.equal(p.canManageFleet,false);assert.equal(p.canManageReservations,false)});
-
 
 test("navigation exposes business modules according to the shared role permission matrix", () => {
   const layout = read("../app/app/layout.tsx");
@@ -16,15 +17,15 @@ test("navigation exposes business modules according to the shared role permissio
   assert.match(component,/aria-expanded=\{open\}/);
   assert.match(component,/aria-controls="rentflow-primary-navigation"/);
   assert.ok(styles.includes("@media(max-width:1020px)"));
-  for (const permission of ["canManageFleet","canManageCustomers","canManageReservations","canManageContracts","canManagePayments"]) assert.ok(navigation.includes(permission));
-  assert.ok(navigation.includes('isGlobalAdmin ? [{ href: "/app/admin"'));
-  assert.deepEqual(["owner","admin","manager","operations"].map(role=>getBusinessPermissions(role).canManageFleet),[true,true,true,true]);
-  assert.deepEqual(["owner","admin","manager","finance"].map(role=>getBusinessPermissions(role).canManagePayments),[true,true,true,true]);
-  assert.equal(getBusinessPermissions("operations").canManagePayments,false);
-  assert.equal(getBusinessPermissions("viewer").canManagePayments,false);
-  assert.equal(getBusinessPermissions("finance").canManageFleet,false);
+  for (const permission of ["canManageFleet","canManageCustomers","canManageReservations","canManageContracts","canManagePayments","canViewFinancials"]) assert.ok(navigation.includes(permission));
+  assert.match(navigation,/isGlobalAdmin\s*\?\s*\[\s*\{\s*href:\s*["']\/app\/admin["']/);
+  assert.match(navigation,/canViewFinancials\s*\?\s*\[\s*\{\s*href:\s*["']\/app\/accounting["']/);
+  assert.match(navigation,/href:\s*["']\/app\/expenses["']/);
+  assert.match(navigation,/href:\s*["']\/app\/reports\/profitability["']/);
+  assert.match(navigation,/isGlobalAdmin\s*\?\s*\[\s*\{\s*href:\s*["']\/app\/admin["']/);
+  assert.ok(navigation.includes("canManagePayments"));
+  assert.ok(navigation.includes("canViewFinancials"));
 });
-
 
 test("M2 fleet interface uses business-readable vehicle states and portfolio summary",()=>{
  const vehicle=read("../components/workspace/vehicle-manager.tsx");
@@ -34,7 +35,6 @@ test("M2 fleet interface uses business-readable vehicle states and portfolio sum
  assert.ok(vehicle.includes("Adicione a primeira viatura"),"empty fleet state should guide onboarding");
  assert.ok(styles.includes(".vehicle-summary-grid"),"fleet summary should use shared responsive styling");
 });
-
 
 test("M2 reservation and customer interfaces expose actionable empty, search and localized status states",()=>{
  const reservations=read("../components/workspace/reservation-manager.tsx");
