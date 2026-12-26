@@ -1,5 +1,10 @@
 -- M5: non-custodial accounting ledger and sandbox-only settlement simulation.
 -- No wallet custody, payment initiation, bank transfer, M-Pesa B2C or real funds movement.
+-- M4 distributions use a UUID primary key but do not expose a composite
+-- business-scoped key. Add one so M5 settlement references cannot cross tenants.
+alter table public.rental_payment_distributions
+  add constraint rental_payment_distributions_id_business_key unique (id,business_id);
+
 create table public.rental_financial_beneficiaries (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,
