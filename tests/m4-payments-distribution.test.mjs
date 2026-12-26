@@ -197,7 +197,8 @@ test("distribution uses the commercial rule effective when the receipt was confi
 test("finance forms preserve entered values after server-side rejection", () => {
   assert.ok(manager.includes("return true;"), "finance action must report success to form handlers");
   assert.ok(manager.includes("if (saved) { setDescription"), "failed charge creation must preserve the form");
-  assert.ok(manager.includes("Comissão definida pela plataforma"), "tenant must see the platform-owned policy rather than a commission editor");\n  assert.ok(rulesApi.includes("status: 403"), "tenant API must reject commission rule creation");
+  assert.ok(manager.includes("Comissão definida pela plataforma"), "tenant must see the platform-owned policy rather than a commission editor");
+  assert.ok(rulesApi.includes("status: 403"), "tenant API must reject commission rule creation");
 });
 
 
