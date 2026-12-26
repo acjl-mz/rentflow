@@ -84,6 +84,10 @@ grant execute on function public.create_platform_distribution_rule(text,integer,
 revoke all on function private.create_rental_distribution_rule(uuid,text,integer,integer,timestamptz,timestamptz) from public,anon,authenticated;
 revoke all on function public.create_rental_distribution_rule(uuid,text,integer,integer,timestamptz,timestamptz) from public,anon,authenticated;
 
+-- The legacy direct issuance RPC must not bypass the official-template requirement.
+revoke all on function private.issue_rental_contract(uuid) from public,anon,authenticated;
+revoke all on function public.issue_rental_contract(uuid) from public,anon,authenticated;
+
 -- Existing tenant-owned templates are retained for audit/history, but new system templates are global.
 alter table public.rental_contract_templates alter column business_id drop not null;
 alter table public.rental_contract_template_versions alter column business_id drop not null;
@@ -168,7 +172,9 @@ begin
   end if;
   if v_contract.status<>'draft' then raise exception 'Only draft contracts can be issued' using errcode='22023'; end if;
   select * into v_template from public.rental_contract_template_versions
-    where id=p_template_version_id and business_id is null;
+    where id=p_template_version_id and business_id is null
+      and exists(select 1 from public.rental_contract_templates t
+        where t.id=rental_contract_template_versions.template_id and t.business_id is null and t.status='active');
   if not found then raise exception 'Published RentFlow system template not found' using errcode='P0002'; end if;
   v_customer := coalesce(v_contract.snapshot #>> '{customer,full_name}','');
   v_vehicle := concat_ws(' ',v_contract.snapshot #>> '{vehicle,make}',v_contract.snapshot #>> '{vehicle,model}');
