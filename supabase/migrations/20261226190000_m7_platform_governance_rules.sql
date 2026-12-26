@@ -185,6 +185,16 @@ begin
   return v_version;
 end $$;
 
+-- Link new ledger entries to the global platform rule while retaining historical tenant-rule references.
+alter table public.rental_payment_distributions alter column rule_id drop not null;
+alter table public.rental_payment_distributions
+  add column platform_rule_id uuid references public.rental_platform_distribution_rules(id) on delete restrict;
+alter table public.rental_payment_distributions
+  add constraint rental_payment_distributions_rule_source_check
+  check ((rule_id is not null)::integer + (platform_rule_id is not null)::integer = 1);
+create index rental_payment_distributions_platform_rule_idx
+  on public.rental_payment_distributions(platform_rule_id) where platform_rule_id is not null;
+
 -- Distribution is now calculated exclusively from the centrally administered policy.
 create or replace function private.calculate_rental_payment_distribution(p_payment_id uuid)
 returns jsonb language plpgsql security definer set search_path='pg_catalog'
@@ -219,7 +229,7 @@ begin
   if not found then raise exception 'No active RentFlow platform distribution policy is configured for this currency' using errcode='22023'; end if;
   v_lessor := round(v_payment.amount*v_rule.lessor_share_bps/10000.0,2);
   v_platform := v_payment.amount-v_lessor;
-  insert into public.rental_payment_distributions(business_id,charge_id,payment_transaction_id,rule_id,beneficiary_type,amount,currency_code)
+  insert into public.rental_payment_distributions(business_id,charge_id,payment_transaction_id,platform_rule_id,beneficiary_type,amount,currency_code)
   values(v_payment.business_id,v_payment.charge_id,p_payment_id,v_rule.id,'lessor',v_lessor,v_payment.currency_code),
     (v_payment.business_id,v_payment.charge_id,p_payment_id,v_rule.id,'platform',v_platform,v_payment.currency_code);
   insert into public.audit_events(business_id,actor_user_id,action,entity_type,entity_id,after_data,metadata)
