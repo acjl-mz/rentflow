@@ -29,7 +29,7 @@ test("M6 expense creation and profitability report work responsively",async({pag
  await expect(page.getByText("Abastecimento de teste").first()).toBeVisible();
  await expect.poll(()=>calls).toContain("POST");
  await expect(page.getByRole("heading",{name:"Rentabilidade por viatura"}).first()).toBeVisible();
- await expect(page.getByText(/9\s?500/)).toBeVisible();
+ await expect(page.getByText(/9\s?500/).first()).toBeVisible();
  await expect(page.getByText("ABC-123-MC").last()).toBeVisible();
  await page.screenshot({path:"test-results/m6-finance-desktop.png",fullPage:true});
  await page.setViewportSize({width:390,height:844});
