@@ -63,7 +63,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run real tenant isolation and responsive navigation E2E
-        run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts
+        run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts e2e/m5-accounting.spec.ts e2e/m6-expenses.spec.ts
         env:
           CI: "true"
       - name: Upload E2E evidence
