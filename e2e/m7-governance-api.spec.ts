@@ -1,0 +1,116 @@
+import { expect, test } from "@playwright/test";
+
+async function signInAsGlobalAdmin(page: import("@playwright/test").Page) {
+  const email = process.env.ADMIN_E2E_EMAIL;
+  const password = process.env.ADMIN_E2E_PASSWORD;
+  expect(email, "CI must seed an isolated local super-admin identity").toBeTruthy();
+  expect(password, "CI must inject an ephemeral test password").toBeTruthy();
+
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email!);
+  await page.getByLabel("Palavra-passe").fill(password!);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/app(?:$|\?)/);
+}
+
+test("global governance APIs reject anonymous access", async ({ request }) => {
+  const paths = [
+    "/api/core/admin/contract-templates",
+    "/api/core/admin/platform-distribution-rules",
+    "/api/core/admin/contract-templates/00000000-0000-4000-8000-000000000001/publish",
+  ];
+
+  for (const path of paths) {
+    const response = path.endsWith("/publish")
+      ? await request.post(path, { data: { title: "Teste", body: "Conteúdo" } })
+      : await request.get(path);
+    expect(response.status(), path).toBe(401);
+  }
+});
+
+test("global admin can create and publish an official template and register a distribution policy", async ({ page }) => {
+  await signInAsGlobalAdmin(page);
+
+  const suffix = Date.now();
+  const created = await page.request.post("/api/core/admin/contract-templates", {
+    data: { name: `Modelo E2E ${suffix}`, description: "Modelo criado apenas no Supabase local de CI." },
+  });
+  expect(created.status()).toBe(201);
+  const createdPayload = await created.json();
+  expect(createdPayload.id).toMatch(/^[0-9a-f-]{36}$/i);
+
+  const published = await page.request.post(
+    `/api/core/admin/contract-templates/${createdPayload.id}/publish`,
+    { data: { title: `Versão E2E ${suffix}`, body: "Texto de teste sem validade jurídica." } },
+  );
+  expect(published.status()).toBe(201);
+  const publishedPayload = await published.json();
+  expect(publishedPayload.version_id).toMatch(/^[0-9a-f-]{36}$/i);
+
+  const templates = await page.request.get("/api/core/admin/contract-templates");
+  expect(templates.status()).toBe(200);
+  const templatePayload = await templates.json();
+  expect(templatePayload.templates).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: createdPayload.id,
+        status: "active",
+        current_version: 1,
+      }),
+    ]),
+  );
+
+  const validFrom = new Date(Date.now() - 60_000).toISOString();
+  const rule = await page.request.post("/api/core/admin/platform-distribution-rules", {
+    data: {
+      currency_code: "MZN",
+      lessor_share_bps: 6000,
+      platform_share_bps: 4000,
+      valid_from: validFrom,
+      valid_until: null,
+    },
+  });
+  expect(rule.status()).toBe(201);
+  const rulePayload = await rule.json();
+  expect(rulePayload.rule_id).toMatch(/^[0-9a-f-]{36}$/i);
+
+  const rules = await page.request.get("/api/core/admin/platform-distribution-rules");
+  expect(rules.status()).toBe(200);
+  const ruleList = await rules.json();
+  expect(ruleList.rules).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: rulePayload.rule_id,
+        currency_code: "MZN",
+        lessor_share_bps: 6000,
+        platform_share_bps: 4000,
+      }),
+    ]),
+  );
+});
+
+test("global governance APIs validate malformed input before database writes", async ({ page }) => {
+  await signInAsGlobalAdmin(page);
+
+  const invalidTemplate = await page.request.post("/api/core/admin/contract-templates", {
+    data: { name: "x", unexpected: true },
+  });
+  expect(invalidTemplate.status()).toBe(422);
+
+  const invalidRule = await page.request.post("/api/core/admin/platform-distribution-rules", {
+    data: {
+      currency_code: "MZN",
+      lessor_share_bps: 7000,
+      platform_share_bps: 2000,
+      valid_from: new Date().toISOString(),
+      valid_until: null,
+    },
+  });
+  expect(invalidRule.status()).toBe(422);
+
+  const invalidPublish = await page.request.post(
+    "/api/core/admin/contract-templates/not-a-uuid/publish",
+    { data: { title: "Versão inválida", body: "Conteúdo" } },
+  );
+  expect(invalidPublish.status()).toBe(422);
+});
