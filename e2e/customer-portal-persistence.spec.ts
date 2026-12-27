@@ -105,7 +105,7 @@ async function api(path: string, init?: RequestInit) {
   return fetch(siteUrl + path, { ...init, headers: { ...(init?.headers ?? {}), "Cache-Control": "no-store" } });
 }
 
-test("M3 portal persistence: authenticated businesses, real Postgres/Storage, independent reads and negative access", async () => {
+test("M3 portal persistence: authenticated businesses, real Postgres/Storage, independent reads and negative access", async ( { }, testInfo) => {
   test.setTimeout(180_000);
   expect(baseUrl).toBeTruthy();
   expect(anonKey).toBeTruthy();
@@ -127,6 +127,22 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
 
   const first = await createScenario("lessor-a", templateVersionId);
   const second = await createScenario("lessor-b", templateVersionId);
+  const evidence: Record<string, unknown> = {
+    schema: "rentflow.m3.customer-portal-persistence.v1",
+    generated_at: new Date().toISOString(),
+    environment: "isolated local Supabase CI",
+    test_status: "running",
+    records: {
+      businesses: [first.businessId, second.businessId],
+      reservation_id: first.reservationId,
+      contract_id: first.contractId,
+      inspection_id: first.inspectionId,
+      charge_id: first.chargeId,
+      customer_access_link_id: first.accessLinkId,
+    },
+    checks: {},
+  };
+  const checks = evidence.checks as Record<string, unknown>;
 
   try {
     // Valid bearer link and its seven-day expiry are persisted as a token hash only.
@@ -135,6 +151,7 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
     expect(linkRow.token_hash).toBe(sha(Buffer.from(first.accessToken)));
     expect(new Date(linkRow.expires_at).getTime()).toBeGreaterThan(Date.now() + 6 * 86400000);
     expect(new Date(linkRow.expires_at).getTime()).toBeLessThanOrEqual(Date.now() + 7 * 86400000 + 5000);
+    checks.access_link = { passed: true, token_hash_matches: true, expiry_days: 7, raw_token_exposed: false };
 
     const portalBefore = await api("/api/rental/" + first.accessToken);
     expect(portalBefore.status).toBe(200);
@@ -143,6 +160,7 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
     expect(portalData.contract.status).toBe("issued");
     expect(portalData.inspections[0].id).toBe(first.inspectionId);
     expect(portalData.inspections[0].odometer_km).toBe(45000);
+    checks.portal = { passed: true, http_status: portalBefore.status, contract_status: portalData.contract.status };
 
     // Real upload to the private payment bucket and registration in Postgres.
     const proofForm = new FormData();
@@ -166,6 +184,7 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
     expect(proofRow.sha256).toBe(sha(pdf));
     const storedProof = assertOk(await service.storage.from("rentflow-payment-proofs").download(proofRow.storage_path), "download stored payment proof");
     expect(Buffer.from(await storedProof.arrayBuffer()).equals(pdf)).toBe(true);
+    checks.payment_proof = { passed: true, payment_id: proofResult.payment_id, bucket: proofRow.storage_bucket, sha256: proofRow.sha256, bytes_verified_after_download: true };
 
     // Real upload to private vehicle evidence bucket through the bearer-token endpoint.
     const evidenceForm = new FormData();
@@ -187,6 +206,7 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
     expect(evidenceRow.uploaded_by).toBeNull();
     const storedEvidence = assertOk(await service.storage.from("rentflow-vehicle-documents").download(evidenceRow.storage_path), "download stored inspection evidence");
     expect(Buffer.from(await storedEvidence.arrayBuffer()).equals(png)).toBe(true);
+    checks.inspection_photo = { passed: true, evidence_id: evidenceResult.evidence_id, bucket: evidenceRow.storage_bucket, sha256: evidenceRow.sha256, bytes_verified_after_download: true };
 
     // Tenant asks for review through the public API; database enforces exactly 48 hours.
     const reviewResponse = await api("/api/rental/" + first.accessToken, {
@@ -205,6 +225,7 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
       .select("id,status,reason,requested_at,deadline_at").eq("inspection_id", first.inspectionId).single(), "read review record");
     expect(review.status).toBe("open");
     expect(review.reason).toBe("Peço revisão do risco na porta traseira.");
+    checks.review_request = { passed: true, review_id: review.id, status: review.status, enforced_deadline_hours: 48 };
 
     // Only the authenticated lessor of this business may finalize the review.
     assertOk(await first.client.rpc("finalize_rental_inspection_review", {
@@ -234,6 +255,7 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
       .select("status,resolution,resolved_by").eq("id", review.id).single(), "independent resolved review read");
     expect(resolvedReview.status).toBe("resolved");
     expect(resolvedReview.resolved_by).toBe(first.userId);
+    checks.lessor_resolution = { passed: true, status: resolvedReview.status, original_inspection_preserved: true, revision_count: revisions.length, revision_odometer_km: revisions[0].odometer_km };
 
     const portalAfter = await api("/api/rental/" + first.accessToken);
     expect(portalAfter.status).toBe(200);
@@ -246,6 +268,7 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
     const finalPayments = await paymentsAfter.json();
     expect(finalPayments.charges[0].payments[0].status).toBe("proof_submitted");
     expect(finalPayments.charges[0].pending_amount).toBe(2000);
+    checks.independent_persistence = { passed: true, fresh_service_client_read: true, payment_and_evidence_metadata_verified: true, portal_and_payment_api_reflect_persisted_data: true };
 
     // Cross-business access: token A cannot read or mutate contract/inspection B.
     const crossReview = await api("/api/rental/" + first.accessToken, {
@@ -275,6 +298,7 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
       p_checklist: {}, p_notes: "Não autorizado", p_resolution: "Tentativa não autorizada.",
     });
     expect(forbiddenFinalize.error).not.toBeNull();
+    checks.cross_business_isolation = { passed: true, cross_business_review_http: crossReview.status, cross_business_evidence_http: crossEvidenceResponse.status, cross_business_payment_http: crossPaymentResponse.status, foreign_contract_invisible: true, unauthorized_finalize_denied: true };
 
     // Expiry and revocation must both invalidate the bearer link at the API boundary.
     const expiredToken = token();
@@ -302,7 +326,14 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
     const finalLink = assertOk(await independent.from("rental_customer_access_links")
       .select("revoked_at").eq("id", first.accessLinkId).single(), "independent revoked-link read");
     expect(finalLink.revoked_at).not.toBeNull();
+    checks.expiry_and_revocation = { passed: true, expired_link_http: expiredResponse.status, revoked_link_http: revokedResponse.status, revoked_payment_http: revokedPayments.status, revoked_evidence_http: revokedUpload.status, revoked_at_persisted: true };
   } finally {
+    evidence.test_status = testInfo.status ?? "unknown";
+    evidence.completed_at = new Date().toISOString();
+    await testInfo.attach("rentflow-m3-customer-portal-evidence.json", {
+      body: Buffer.from(JSON.stringify(evidence, null, 2)),
+      contentType: "application/json",
+    });
     // The CI Supabase stack is isolated and disposable; clean test businesses and identities.
     await service.from("businesses").delete().in("id", [first.businessId, second.businessId]);
     await service.auth.admin.deleteUser(first.userId);
