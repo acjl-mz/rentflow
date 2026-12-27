@@ -1,0 +1,11 @@
+{
+  "cli": { "appVersionSource": "local" },
+  "build": {
+    "development-business": { "developmentClient": false, "distribution": "internal", "env": { "APP_VARIANT": "business", "EXPO_PUBLIC_APP_VARIANT": "business" } },
+    "development-customer": { "developmentClient": false, "distribution": "internal", "env": { "APP_VARIANT": "customer", "EXPO_PUBLIC_APP_VARIANT": "customer" } },
+    "preview-business": { "distribution": "internal", "env": { "APP_VARIANT": "business", "EXPO_PUBLIC_APP_VARIANT": "business" } },
+    "preview-customer": { "distribution": "internal", "env": { "APP_VARIANT": "customer", "EXPO_PUBLIC_APP_VARIANT": "customer" } },
+    "production-business": { "autoIncrement": true, "env": { "APP_VARIANT": "business", "EXPO_PUBLIC_APP_VARIANT": "business" } },
+    "production-customer": { "autoIncrement": true, "env": { "APP_VARIANT": "customer", "EXPO_PUBLIC_APP_VARIANT": "customer" } }
+  }
+}

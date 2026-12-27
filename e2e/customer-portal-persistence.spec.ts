@@ -1,0 +1,359 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Supabase test schema is intentionally dynamic; RPC contracts are exercised against the migrated local database. */
+import { createClient } from "@supabase/supabase-js";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test } from "@playwright/test";
+
+const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+const serviceKey = process.env.NEXT_PRIVATE_SUPABASE_KEY!;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:3000";
+const adminEmail = process.env.ADMIN_E2E_EMAIL!;
+const adminPassword = process.env.ADMIN_E2E_PASSWORD!;
+
+const service = createClient(baseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x00]);
+const pdf = Buffer.from("%PDF-1.7\nRentFlow persistence acceptance\n");
+const sha = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+const token = () => randomBytes(32).toString("base64url");
+const assertOk = (result: any, label: string): any => {
+  if (result.error || result.data == null) throw new Error(label + ": " + (result.error?.message ?? "empty result"));
+  return result.data;
+};
+
+type Scenario = {
+  userId: string;
+  email: string;
+  password: string;
+  client: any;
+  businessId: string;
+  customerId: string;
+  vehicleId: string;
+  reservationId: string;
+  contractId: string;
+  inspectionId: string;
+  chargeId: string;
+  accessToken: string;
+  accessLinkId: string;
+};
+
+async function createScenario(label: string, templateVersionId: string): Promise<Scenario> {
+  const email = "rentflow-" + label + "-" + randomBytes(5).toString("hex") + "@example.test";
+  const password = randomBytes(24).toString("hex");
+  const created = assertOk(await service.auth.admin.createUser({
+    email, password, email_confirm: true, user_metadata: { full_name: "RentFlow " + label },
+  }), "create authenticated business user");
+  const client = createClient(baseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  assertOk(await client.auth.signInWithPassword({ email, password }), "authenticate business user");
+
+  const business = assertOk(await service.from("businesses").insert({
+    name: "RentFlow " + label + " " + randomBytes(3).toString("hex"),
+    created_by: created.user.id, currency_code: "MZN", country_code: "MZ", timezone: "Africa/Maputo",
+  }).select("id").single(), "create test business");
+
+  const ownerMembership = assertOk(await service.from("business_memberships")
+    .select("id,role,status").eq("business_id", business.id).eq("user_id", created.user.id).single(),
+  "verify automatically assigned business owner");
+  if (ownerMembership.role !== "owner" || ownerMembership.status !== "active") {
+    throw new Error("new business owner membership is not active");
+  }
+
+  const customer = assertOk(await client.from("customers").insert({
+    business_id: business.id, full_name: "Cliente " + label, phone: "+258840000001",
+    email: email.replace("rentflow-", "customer-"), document_type: "id", document_number: "TEST-" + label,
+  }).select("id").single(), "create customer");
+  const vehicle = assertOk(await client.from("vehicles").insert({
+    business_id: business.id, registration_number: "TST-" + randomBytes(3).toString("hex").toUpperCase(),
+    make: "Toyota", model: "Corolla", manufacture_year: 2022, color: "Branco",
+    transmission: "automatic", fuel_type: "petrol", seats: 5, daily_rate: 1000, status: "available",
+  }).select("id").single(), "create vehicle");
+
+  const reservationId = assertOk(await client.rpc("create_reservation", {
+    p_business_id: business.id, p_vehicle_id: vehicle.id, p_customer_id: customer.id,
+    p_start_at: new Date(Date.now() + 86400000).toISOString(),
+    p_end_at: new Date(Date.now() + 3 * 86400000).toISOString(), p_notes: "Reserva E2E persistente",
+  }), "create reservation");
+  const contractId = assertOk(await client.rpc("create_rental_contract", {
+    p_business_id: business.id, p_reservation_id: reservationId,
+  }), "create draft contract");
+  assertOk(await client.rpc("issue_rental_contract_from_template", {
+    p_contract_id: contractId, p_template_version_id: templateVersionId,
+  }), "issue contract from business template");
+  const inspectionId = assertOk(await client.rpc("record_rental_vehicle_inspection", {
+    p_contract_id: contractId, p_type: "handover", p_odometer: 45000, p_fuel: 75,
+    p_checklist: { bodywork: true, tyres: true, lights: true }, p_notes: "Registo original imutável do teste",
+  }), "record handover inspection");
+  const chargeId = assertOk(await client.rpc("create_rental_charge", {
+    p_business_id: business.id, p_contract_id: contractId, p_charge_type: "rental",
+    p_description: "Renda E2E persistente", p_amount: 2000,
+    p_due_at: new Date(Date.now() + 4 * 86400000).toISOString(),
+  }), "create charge");
+
+  const accessToken = token();
+  const accessLinkId = assertOk(await client.rpc("create_rental_customer_access_link", {
+    p_contract_id: contractId, p_token_hash: sha(Buffer.from(accessToken)),
+    p_expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
+  }), "create seven-day customer access link");
+
+  return {
+    userId: created.user.id, email, password, client, businessId: business.id,
+    customerId: customer.id, vehicleId: vehicle.id, reservationId, contractId,
+    inspectionId, chargeId, accessToken, accessLinkId,
+  };
+}
+
+async function api(path: string, init?: RequestInit) {
+  return fetch(siteUrl + path, { ...init, headers: { ...(init?.headers ?? {}), "Cache-Control": "no-store" } });
+}
+
+test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage and negative access", async ({ page }) => {
+  const testInfo = test.info();
+  test.setTimeout(180_000);
+  expect(baseUrl).toBeTruthy();
+  expect(anonKey).toBeTruthy();
+  expect(serviceKey).toBeTruthy();
+  expect(adminEmail).toBeTruthy();
+  expect(adminPassword).toBeTruthy();
+
+  // System templates are platform-owned in M7; create/publish through the seeded global admin.
+  const platformAdmin = createClient(baseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  assertOk(await platformAdmin.auth.signInWithPassword({ email: adminEmail, password: adminPassword }),
+    "authenticate seeded global administrator");
+  const templateId = assertOk(await platformAdmin.rpc("create_rental_contract_template", {
+    p_business_id: null, p_name: "E2E System " + randomBytes(5).toString("hex"),
+    p_description: "Template oficial para aceitação integrada do portal",
+  }), "global administrator creates system contract template");
+  const templateVersionId = assertOk(await platformAdmin.rpc("publish_rental_contract_template", {
+    p_template_id: templateId, p_title: "Contrato E2E", p_body: "Contrato {{contract_number}} para {{customer_name}}. Veículo: {{vehicle}}.",
+  }), "global administrator publishes system contract template");
+
+  const first = await createScenario("lessor-a", templateVersionId);
+  const second = await createScenario("lessor-b", templateVersionId);
+  const evidence: Record<string, unknown> = {
+    schema: "rentflow.m3.customer-portal-persistence.v1",
+    generated_at: new Date().toISOString(),
+    environment: "isolated local Supabase CI",
+    test_status: "running",
+    records: {
+      businesses: [first.businessId, second.businessId],
+      reservation_id: first.reservationId,
+      contract_id: first.contractId,
+      inspection_id: first.inspectionId,
+      charge_id: first.chargeId,
+      customer_access_link_id: first.accessLinkId,
+    },
+    checks: {},
+  };
+  const checks = evidence.checks as Record<string, unknown>;
+
+  try {
+    // Valid bearer link and its seven-day expiry are persisted as a token hash only.
+    const linkRow = assertOk(await service.from("rental_customer_access_links")
+      .select("id,token_hash,expires_at,revoked_at").eq("id", first.accessLinkId).single(), "read persisted access link");
+    expect(linkRow.token_hash).toBe(sha(Buffer.from(first.accessToken)));
+    expect(new Date(linkRow.expires_at).getTime()).toBeGreaterThan(Date.now() + 6 * 86400000);
+    expect(new Date(linkRow.expires_at).getTime()).toBeLessThanOrEqual(Date.now() + 7 * 86400000 + 5000);
+    checks.access_link = { passed: true, token_hash_matches: true, expiry_days: 7, raw_token_exposed: false };
+
+    // Open the real public bearer-link page: all displayed data is loaded from local Supabase.
+    await page.goto("/rental/" + first.accessToken);
+    await expect(page.getByRole("heading", { name: "Contrato E2E" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entrega e devolução" })).toBeVisible();
+    await expect(page.getByText(/45[\s\u00a0]?000 km/)).toBeVisible();
+    await expect(page.getByText("Renda E2E persistente")).toBeVisible();
+    checks.portal = { passed: true, real_browser_page: true, contract_id: first.contractId, inspection_id: first.inspectionId };
+
+    // Submit the payment proof through the real browser form and production route implementation.
+    const paymentReference = "RF-PERSIST-" + randomBytes(4).toString("hex");
+    await page.getByLabel("Valor transferido").fill("2000");
+    await page.getByLabel("Referência bancária").fill(paymentReference);
+    await page.getByLabel("Comprovativo (PDF, JPEG ou PNG)").setInputFiles({
+      name: "payment-proof.pdf", mimeType: "application/pdf", buffer: pdf,
+    });
+    await page.getByRole("button", { name: "Submeter comprovativo" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Comprovativo submetido" })).toBeVisible();
+
+    const paymentRows = assertOk(await service.from("rental_payment_transactions")
+      .select("id,status,amount,charge_id").eq("charge_id", first.chargeId).order("created_at", { ascending: false }).limit(1).single(), "independent payment read");
+    expect(paymentRows.status).toBe("proof_submitted");
+    expect(Number(paymentRows.amount)).toBe(2000);
+    expect(paymentRows.charge_id).toBe(first.chargeId);
+    const proofRow = assertOk(await service.from("rental_payment_proofs")
+      .select("storage_bucket,storage_path,sha256,file_size_bytes").eq("payment_transaction_id", paymentRows.id).single(), "independent proof metadata read");
+    expect(proofRow.storage_bucket).toBe("rentflow-payment-proofs");
+    expect(proofRow.sha256).toBe(sha(pdf));
+    const storedProof = assertOk(await service.storage.from("rentflow-payment-proofs").download(proofRow.storage_path), "download stored payment proof");
+    expect(Buffer.from(await storedProof.arrayBuffer()).equals(pdf)).toBe(true);
+    checks.payment_proof = { passed: true, payment_id: paymentRows.id, bucket: proofRow.storage_bucket, sha256: proofRow.sha256, bytes_verified_after_download: true };
+
+    // Upload inspection evidence through the real browser form and private Storage route.
+    await page.getByLabel("Adicionar fotografia à inspecção").setInputFiles({
+      name: "inspection.png", mimeType: "image/png", buffer: png,
+    });
+    await page.getByLabel("Legenda (opcional)").fill("Fotografia real da porta traseira");
+    await page.getByRole("button", { name: "Enviar fotografia" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Fotografia adicionada" })).toBeVisible();
+    await expect(page.getByText("1 evidência(s) associada(s)")).toBeVisible();
+
+    const evidenceRow = assertOk(await service.from("rental_inspection_evidence")
+      .select("id,storage_bucket,storage_path,sha256,caption,customer_access_link_id,uploaded_by")
+      .eq("inspection_id", first.inspectionId).eq("caption", "Fotografia real da porta traseira").single(), "independent evidence metadata read");
+    expect(evidenceRow.storage_bucket).toBe("rentflow-vehicle-documents");
+    expect(evidenceRow.sha256).toBe(sha(png));
+    expect(evidenceRow.caption).toBe("Fotografia real da porta traseira");
+    expect(evidenceRow.customer_access_link_id).toBe(first.accessLinkId);
+    expect(evidenceRow.uploaded_by).toBeNull();
+    const storedEvidence = assertOk(await service.storage.from("rentflow-vehicle-documents").download(evidenceRow.storage_path), "download stored inspection evidence");
+    expect(Buffer.from(await storedEvidence.arrayBuffer()).equals(png)).toBe(true);
+    checks.inspection_photo = { passed: true, evidence_id: evidenceRow.id, bucket: evidenceRow.storage_bucket, sha256: evidenceRow.sha256, bytes_verified_after_download: true };
+
+    // Tenant requests the inspection review through the real portal UI.
+    await page.getByLabel("Discorda deste registo? Indique os pontos a rever").fill("Peço revisão do risco na porta traseira.");
+    await page.getByRole("button", { name: "Pedir revisão" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "48 horas" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Histórico de revisões" })).toBeVisible();
+    const inspectionBeforeResolution = assertOk(await service.from("rental_vehicle_inspections")
+      .select("status,odometer_km,fuel_percent,checklist,notes,review_requested_at,review_deadline")
+      .eq("id", first.inspectionId).single(), "read inspection before lessor resolution");
+    expect(inspectionBeforeResolution.status).toBe("review_requested");
+    expect(new Date(inspectionBeforeResolution.review_deadline).getTime() -
+      new Date(inspectionBeforeResolution.review_requested_at).getTime()).toBe(48 * 3600000);
+
+    const review = assertOk(await service.from("rental_inspection_reviews")
+      .select("id,status,reason,requested_at,deadline_at").eq("inspection_id", first.inspectionId).single(), "read review record");
+    expect(review.status).toBe("open");
+    expect(review.reason).toBe("Peço revisão do risco na porta traseira.");
+    checks.review_request = { passed: true, review_id: review.id, status: review.status, enforced_deadline_hours: 48 };
+
+    // The lessor signs in through the real Web login and resolves the review in Contract Operations.
+    const lessorPage = await page.context().newPage();
+    await lessorPage.goto("/login");
+    await lessorPage.getByLabel("Email").fill(first.email);
+    await lessorPage.getByLabel("Palavra-passe").fill(first.password);
+    await lessorPage.getByRole("button", { name: "Entrar" }).click();
+    await expect(lessorPage).toHaveURL(/\/app/);
+    // New users have no active-business cookie yet. Wait for the workspace selector
+    // to establish it, then navigate through the actual business navigation.
+    await expect(lessorPage.getByText("WORKSPACE ACTIVO", { exact: true })).toBeVisible();
+    const contractsLink = lessorPage.getByRole("link", { name: "Contratos" });
+    await expect(contractsLink).toBeVisible();
+    await contractsLink.click();
+    await expect(lessorPage).toHaveURL(/\/app\/contracts/);
+    await expect(lessorPage.getByText("Pedido de revisão:", { exact: true })).toBeVisible();
+    await lessorPage.getByLabel("Quilometragem final (km)").fill("45002");
+    await lessorPage.getByLabel("Combustível final (%)").fill("70");
+    await lessorPage.getByLabel("Checklist final (JSON)").fill(JSON.stringify({ bodywork: false, tyres: true, lights: true }));
+    await lessorPage.getByLabel("Observações finais").fill("Actualização após análise da fotografia.");
+    await lessorPage.getByLabel("Fundamento/justificação da actualização").fill("Risco confirmado após revisão da fotografia.");
+    await lessorPage.getByRole("button", { name: "Registar estado final" }).click();
+    await expect(lessorPage.getByRole("status").filter({ hasText: "Revisão final registada como nova versão" })).toBeVisible();
+
+    // A fresh client independently re-reads all persisted records and history.
+    const independent = createClient(baseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const inspectionAfter = assertOk(await independent.from("rental_vehicle_inspections")
+      .select("status,odometer_km,fuel_percent,checklist,notes").eq("id", first.inspectionId).single(), "independent final inspection read");
+    expect(inspectionAfter.status).toBe("finalized");
+    expect(inspectionAfter.odometer_km).toBe(45000);
+    expect(inspectionAfter.fuel_percent).toBe(75);
+    expect(inspectionAfter.checklist).toEqual({ bodywork: true, tyres: true, lights: true });
+    expect(inspectionAfter.notes).toBe("Registo original imutável do teste");
+
+    const revisions = assertOk(await independent.from("rental_inspection_revisions")
+      .select("revision_number,odometer_km,fuel_percent,checklist,revision_reason")
+      .eq("inspection_id", first.inspectionId), "independent revision history read");
+    expect(revisions).toHaveLength(1);
+    expect(revisions[0].revision_number).toBe(1);
+    expect(revisions[0].odometer_km).toBe(45002);
+    const resolvedReview = assertOk(await independent.from("rental_inspection_reviews")
+      .select("status,resolution,resolved_by").eq("id", review.id).single(), "independent resolved review read");
+    expect(resolvedReview.status).toBe("resolved");
+    expect(resolvedReview.resolved_by).toBe(first.userId);
+    checks.lessor_resolution = { passed: true, status: resolvedReview.status, original_inspection_preserved: true, revision_count: revisions.length, revision_odometer_km: revisions[0].odometer_km };
+
+    // The live page reflects the lessor's new revision while preserving the original inspection.
+    await page.reload();
+    await expect(page.getByText("Actualização final #1")).toBeVisible();
+    await expect(page.getByText("Risco confirmado após revisão da fotografia.", { exact: true })).toBeVisible();
+
+    const portalAfter = await api("/api/rental/" + first.accessToken);
+    expect(portalAfter.status).toBe(200);
+    const finalPortal = await portalAfter.json();
+    expect(finalPortal.inspections[0].odometer_km).toBe(45000);
+    expect(finalPortal.inspections[0].revisions).toHaveLength(1);
+    expect(finalPortal.inspections[0].evidence).toHaveLength(1);
+    const paymentsAfter = await api("/api/rental/" + first.accessToken + "/payments");
+    expect(paymentsAfter.status).toBe(200);
+    const finalPayments = await paymentsAfter.json();
+    expect(finalPayments.charges[0].payments[0].status).toBe("proof_submitted");
+    expect(finalPayments.charges[0].pending_amount).toBe(2000);
+    checks.independent_persistence = { passed: true, real_browser_ui_journey: true, fresh_service_client_read: true, payment_and_evidence_metadata_verified: true, portal_and_payment_api_reflect_persisted_data: true };
+
+    // Cross-business access: token A cannot read or mutate contract/inspection B.
+    const crossReview = await api("/api/rental/" + first.accessToken, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ inspection_id: second.inspectionId, reason: "Tentativa de acesso cruzado." }),
+    });
+    expect(crossReview.status).toBe(404);
+    const crossEvidence = new FormData();
+    crossEvidence.set("inspection_id", second.inspectionId);
+    crossEvidence.set("caption", "cross-business");
+    crossEvidence.set("file", new Blob([png], { type: "image/png" }), "cross.png");
+    const crossEvidenceResponse = await api("/api/rental/" + first.accessToken + "/evidence", { method: "POST", body: crossEvidence });
+    expect(crossEvidenceResponse.status).toBe(404);
+    const crossPayment = new FormData();
+    crossPayment.set("charge_id", second.chargeId);
+    crossPayment.set("amount", "1000");
+    crossPayment.set("reference", "CROSS-BUSINESS");
+    crossPayment.set("file", new Blob([pdf], { type: "application/pdf" }), "cross.pdf");
+    const crossPaymentResponse = await api("/api/rental/" + first.accessToken + "/payments", { method: "POST", body: crossPayment });
+    expect(crossPaymentResponse.status).toBe(404);
+
+    const isolatedRead = await second.client.from("rental_contracts").select("id").eq("id", first.contractId).maybeSingle();
+    expect(isolatedRead.error).toBeNull();
+    expect(isolatedRead.data).toBeNull();
+    const forbiddenFinalize = await second.client.rpc("finalize_rental_inspection_review", {
+      p_inspection_id: first.inspectionId, p_odometer: 1, p_fuel: 1,
+      p_checklist: {}, p_notes: "Não autorizado", p_resolution: "Tentativa não autorizada.",
+    });
+    expect(forbiddenFinalize.error).not.toBeNull();
+    checks.cross_business_isolation = { passed: true, cross_business_review_http: crossReview.status, cross_business_evidence_http: crossEvidenceResponse.status, cross_business_payment_http: crossPaymentResponse.status, foreign_contract_invisible: true, unauthorized_finalize_denied: true };
+
+    // Expiry and revocation must both invalidate the bearer link at the API boundary.
+    const expiredToken = token();
+    const expiredLinkId = assertOk(await first.client.rpc("create_rental_customer_access_link", {
+      p_contract_id: first.contractId, p_token_hash: sha(Buffer.from(expiredToken)),
+      p_expires_at: new Date(Date.now() + 86400000).toISOString(),
+    }), "create link for expiry test");
+    assertOk(await service.from("rental_customer_access_links").update({ expires_at: new Date(Date.now() - 1000).toISOString() })
+      .eq("id", expiredLinkId).select("id").single(), "expire test link");
+    const expiredResponse = await api("/api/rental/" + expiredToken);
+    expect(expiredResponse.status).toBe(404);
+
+    assertOk(await first.client.rpc("revoke_rental_customer_access_links", { p_contract_id: first.contractId }), "revoke customer links");
+    const revokedResponse = await api("/api/rental/" + first.accessToken);
+    expect(revokedResponse.status).toBe(404);
+    const revokedPayments = await api("/api/rental/" + first.accessToken + "/payments");
+    expect(revokedPayments.status).toBe(404);
+    const revokedEvidence = new FormData();
+    revokedEvidence.set("inspection_id", first.inspectionId);
+    revokedEvidence.set("caption", "after revoke");
+    revokedEvidence.set("file", new Blob([png], { type: "image/png" }), "revoked.png");
+    const revokedUpload = await api("/api/rental/" + first.accessToken + "/evidence", { method: "POST", body: revokedEvidence });
+    expect(revokedUpload.status).toBe(404);
+
+    const finalLink = assertOk(await independent.from("rental_customer_access_links")
+      .select("revoked_at").eq("id", first.accessLinkId).single(), "independent revoked-link read");
+    expect(finalLink.revoked_at).not.toBeNull();
+    checks.expiry_and_revocation = { passed: true, expired_link_http: expiredResponse.status, revoked_link_http: revokedResponse.status, revoked_payment_http: revokedPayments.status, revoked_evidence_http: revokedUpload.status, revoked_at_persisted: true };
+  } finally {
+    evidence.test_status = testInfo.status ?? "unknown";
+    evidence.completed_at = new Date().toISOString();
+    await testInfo.attach("rentflow-m3-customer-portal-evidence.json", {
+      body: Buffer.from(JSON.stringify(evidence, null, 2)),
+      contentType: "application/json",
+    });
+    // The CI Supabase stack is isolated and disposable; clean test businesses and identities.
+    await service.from("businesses").delete().in("id", [first.businessId, second.businessId]);
+    await service.auth.admin.deleteUser(first.userId);
+    await service.auth.admin.deleteUser(second.userId);
+  }
+});

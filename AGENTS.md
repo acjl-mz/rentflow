@@ -13,7 +13,7 @@ Antes de qualquer prompt, sessão, tarefa, alteração de código, revisão, tes
 7. Respeitar multi-tenant, isolamento por negócio, RLS, segurança por defeito, auditoria e protecção documental.
 8. Tratar dependências regulatórias, jurídicas e de prestadores como pendentes até validação formal. Não activar fluxos de fundos reais sem as aprovações previstas na directiva.
 9. Não executar micro-intervenções nem alterações fragmentadas. Agrupar o trabalho em intervenções robustas, extensas e transversais, executadas end-to-end, cobrindo desenho, implementação, documentação, testes, segurança e validação.
-10. Não enviar relatórios intermédios, progresso parcial ou pedidos de aprovação para etapas internas. Concluir a intervenção antes de comunicar; no final, apresentar apenas conclusão concisa e pedido de aprovação da próxima intervenção, quando aplicável.
+10. Não enviar relatórios intermédios ou progresso parcial durante a execução. No final de cada intervenção, apresentar o relatório obrigatório de fecho definido na secção 14.11 da directiva primária, incluindo percentagem própria da intervenção, percentagem do milestone, entregas, evidências de validação, pendências exactas para fechar intervenção/milestone e percentuais M1–M7/global.
 
 ## Proibição de deploy sem autorização individual
 - Regra normal: só propor/executar deploy quando o milestone estiver a 100% (implementação, integração, testes e validação concluídos). Não propor nem executar por iniciativa própria deploy de milestone incompleto.
@@ -56,3 +56,61 @@ O estado e a média global devem seguir `docs/M1_ACCEPTANCE_STATUS.md` e a direc
 - Não implementar nem contabilizar políticas locais de palavra-passe forte ou bloqueio local de palavras-passe comuns.
 - Manter Supabase no plano Free; não propor upgrade pago para protecção nativa contra palavras-passe comprometidas.
 - Não recolher credenciais. Atribuição de super administrador requer fonte global de autoridade validada no servidor.
+
+
+## Validação distribuída e desenvolvimento paralelo — decisão de 21-12-2026
+
+A centralização integral dos testes M1–M6 no M7 está revogada. Aplicar a secção 9 e a decisão 14.10 da directiva primária:
+- Cada milestone executa e mantém evidência dos testes unitários, de contrato, integração e funcionais do seu domínio.
+- M7 concentra integração transversal, regressão global, segurança transversal, E2E completas e aceitação final.
+- Desenvolver em frentes paralelas UI, backend, dados/RLS, integrações e automação quando os contratos estiverem definidos; usar fixtures e simuladores tipados para desbloquear dependências, sem os confundir com integrações reais.
+- Manter backlog único, grafo de dependências, incrementos verticais, integração contínua, WIP controlado e Definition of Ready/Done.
+- Não esperar pelo M7 para validar o domínio; não declarar aceitação global antes do M7.
+- Preservar todas as restrições de segurança, produção, plano Free, branches pagas, merge e deploy.
+
+## Execução integral e comunicação orientada a resultados — decisão de 21-12-2026
+
+- Executar cada intervenção de ponta a ponta e produzir avanço visível no código/produto; não substituir execução por planos, promessas, relatórios intermédios ou listas de próximos passos.
+- Resolver directamente falhas de CI, TypeScript, lint, build, integração e dependências que estejam dentro do âmbito e possam ser corrigidas com segurança. Continuar até concluir a unidade funcional, não parar num commit intermédio.
+- Não transferir ao responsável tarefas internas de engenharia, diagnóstico, validação ou consolidação. Só pedir uma decisão quando uma autorização ou dependência externa for realmente indispensável.
+- A comunicação final deve limitar-se aos resultados concretos alcançados. Não incluir “próxima etapa”, “o que falta fazer a seguir” ou mensagens equivalentes.
+- Esta regra não altera as autorizações individuais de deploy, merge, custos pagos ou mutações em produção definidas na directiva principal.
+
+
+## Modelo transversal/paralelo e validação distribuída — decisão de 21-12-2026
+
+- Aplicar o Roadmap e modelo de execução da secção 9 de `docs/RENTFLOW_MASTER_DIRECTIVE.md`; este substitui a centralização anterior de todos os testes M1–M6 no M7.
+- Cada milestone valida o seu próprio domínio com testes unitários, de contrato, integração e funcionais, guardando evidências. M7 concentra integração transversal, regressão global, segurança transversal, E2E completas e aceitação final.
+- Trabalhar em paralelo por frentes UI, backend, dados/RLS, integrações e automação quando existirem contratos estáveis, fixtures tipadas e dependências explícitas. Usar mocks apenas para desbloquear desenvolvimento; não os contar como integração real concluída.
+- Manter backlog único, grafo de dependências, Definition of Ready/Done, incrementos verticais, integração frequente e WIP controlado. Bloqueios devem ser isolados à frente dependente sempre que haja trabalho paralelo seguro.
+- Não esperar pela conclusão de todas as camadas nem pelo M7 para integrar e validar o domínio. Não declarar fecho de milestone sem critérios próprios e evidências; não declarar aceitação global antes do M7.
+- Preservar proibição de deploy/merge sem autorização, mutações de produção sem autorização, branches Supabase pagas e utilizadores fictícios em produção.
+
+
+## Relatório obrigatório por intervenção — decisão de 21-12-2026
+
+- Apresentar no fim de cada intervenção um relatório claro, funcional e verificável; não basta comunicar commits ou percentagem global.
+- Indicar percentagem de fecho da intervenção e base de cálculo, separada da percentagem do milestone.
+- Identificar milestone, objectivo, entregas funcionais, áreas/ficheiros/commits e evidências (CI, testes, contratos, integração, validação funcional/segurança).
+- Distinguir implementado, validado em ambiente de domínio, validado transversalmente no M7 e validado em produção. Não confundir CI verde, mocks ou inspecção de catálogo com validação E2E real.
+- Enumerar exactamente o que falta para fechar intervenção e milestone, com estado, razão, dependência, evidência necessária e possibilidade de execução autónoma.
+- Separar bloqueios técnicos, externos e de autorização. Continuar o trabalho seguro independente.
+- Apresentar sempre M1–M7 e média global, justificando alterações com evidências.
+- O relatório final não é relatório intermédio e não pode ser omitido por causa das regras contra actualizações repetitivas durante a execução.
+- Manter este ficheiro sincronizado com a directiva primária.
+
+
+## Transferência administrativa de validações reais pendentes para M7 — decisão de 21-12-2026
+
+- Transferir para M7, como **“Pendente de confirmação administrativa”**, as duas validações M2 dependentes de testes reais: (1) fluxos funcionais integrados com sessões reais; (2) upload, download e remoção de documentos reais.
+- A transferência remove estes itens como bloqueadores do avanço/fecho técnico do M2, mas não significa aprovação, validação ou conclusão. Não aumentar percentuais do M2 por mera transferência.
+- M2 deve registar que a implementação e a preparação de validação de domínio estão concluídas quando houver evidência; M7 deve executar/organizar a confirmação administrativa com as contas reais existentes, ficheiros reais e evidências registadas.
+- A confirmação M7 exige evidência de sessões autenticadas, permissões e isolamento entre negócios, fluxos operacionais completos e operações reais de Storage, incluindo negação de acesso não autorizado. Mocks, CI e inspecção de catálogo não substituem esta prova.
+- Não recolher/guardar passwords ou tokens; não criar utilizadores fictícios; se as contas/sessões/ambiente não estiverem disponíveis, manter o item pendente e documentar a dependência.
+- Esta transferência não impede o avanço de M2 nos restantes critérios nem o desenvolvimento paralelo de M3–M6. Não altera as regras de autorização individual para mutações de produção, merge ou deploy.
+- Manter o registo cumulativo no backlog/relatório M7 e sincronizar este ficheiro com a directiva primária.
+
+
+## Fecho técnico M2 — decisão de 21-12-2026
+
+M2 está fechado a 100% no âmbito técnico e validação própria. Evidência: CI M2 run 50877704703 e Engineering run 50877755922 aprovados; migrations e catálogo remoto confirmados. Os dois testes reais transferidos permanecem no M7 como pendentes de confirmação administrativa e não bloqueiam o fecho M2. Não inferir autorização de merge ou deploy: cada release exige autorização individual explícita.

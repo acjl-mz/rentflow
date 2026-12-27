@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { BusinessOverview } from "@/components/workspace/business-overview";
 
 type Business = {
   id: string;
@@ -54,7 +55,15 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
       if (!businessResponse.ok) throw new Error(businessPayload.error || "Não foi possível consultar os negócios.");
       if (!activeResponse.ok) throw new Error(activePayload.error || "Não foi possível consultar o workspace activo.");
 
-      const rows = businessPayload.businesses as Business[];
+      const rows: Business[] = Array.isArray(businessPayload.businesses)
+        ? (businessPayload.businesses as unknown[]).filter((business): business is Business => {
+            if (!business || typeof business !== "object") return false;
+            const row = business as Record<string, unknown>;
+            return typeof row.id === "string" && typeof row.name === "string" &&
+              typeof row.business_type === "string" && typeof row.currency_code === "string" &&
+              typeof row.timezone === "string" && typeof row.role === "string";
+          })
+        : [];
       setBusinesses(rows);
       const activeId = activePayload.active_business_id as string | null;
       const target = rows.find((business) => business.id === activeId) ?? rows[0];
@@ -85,13 +94,22 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
         body: JSON.stringify({ name: name.trim(), business_type: type }),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Não foi possível criar o negócio.");
+      if (!response.ok) throw new Error(payload.code ? `${payload.error} (código ${payload.code})` : payload.error || "Não foi possível criar o negócio.");
 
       setName("");
       const listResponse = await fetch("/api/core/businesses", { cache: "no-store" });
       const listPayload = await listResponse.json();
       if (!listResponse.ok) throw new Error(listPayload.error || "Negócio criado, mas não foi possível actualizar a lista.");
-      setBusinesses(listPayload.businesses as Business[]);
+      const refreshedRows: Business[] = Array.isArray(listPayload.businesses)
+        ? (listPayload.businesses as unknown[]).filter((business): business is Business => {
+            if (!business || typeof business !== "object") return false;
+            const row = business as Record<string, unknown>;
+            return typeof row.id === "string" && typeof row.name === "string" &&
+              typeof row.business_type === "string" && typeof row.currency_code === "string" &&
+              typeof row.timezone === "string" && typeof row.role === "string";
+          })
+        : [];
+      setBusinesses(refreshedRows);
       await selectBusiness(payload.business_id as string);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Não foi possível criar o negócio.");
@@ -120,7 +138,7 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
               className={selected === business.id ? "business-option selected" : "business-option"}
               aria-pressed={selected === business.id}
               onClick={() => void selectBusiness(business.id)}>
-              <span className="business-avatar">{business.name[0].toUpperCase()}</span>
+              <span className="business-avatar">{(business.name.trim()[0] || "N").toUpperCase()}</span>
               <span><b>{business.name}</b><small>{business.business_type === "individual_owner" ? "Proprietário individual" : "Operador rent-a-car"} · {business.role}</small></span>
               <span>{selected === business.id ? "✓" : "→"}</span>
             </button>
@@ -159,6 +177,7 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
           </form>
         </article>
       </section>
+      {active && <BusinessOverview businessId={active.id} />}
       <section className="workspace-next">
         <div>
           <span className="workspace-card-kicker">RENTFLOW CORE</span>

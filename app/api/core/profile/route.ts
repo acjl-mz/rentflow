@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createApiContext } from "@/lib/auth/api-context";
 import { parseProfileUpdate } from "@/lib/core/request-validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
+export async function GET(request: Request) {
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, user } = context;
 
   const { data, error } = await supabase.from("profiles")
     .select("id, full_name, phone, avatar_path, created_at, updated_at")
@@ -17,9 +17,9 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
+  const context = await createApiContext(request);
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+  const { supabase, user } = context;
 
   let body: unknown;
   try { body = await request.json(); }
