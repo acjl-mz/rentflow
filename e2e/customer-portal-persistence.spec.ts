@@ -272,7 +272,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     // The live page reflects the lessor's new revision while preserving the original inspection.
     await page.reload();
     await expect(page.getByText("Actualização final #1")).toBeVisible();
-    await expect(page.getByText("Risco confirmado após revisão da fotografia.")).toBeVisible();
+    await expect(page.getByText("Risco confirmado após revisão da fotografia.", { exact: true })).toBeVisible();
 
     const portalAfter = await api("/api/rental/" + first.accessToken);
     expect(portalAfter.status).toBe(200);
