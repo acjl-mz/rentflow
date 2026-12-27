@@ -12,6 +12,7 @@ const issueApi = read("../app/api/core/contracts/[id]/issue/route.ts");
 const templateManager = read("../components/workspace/contract-template-manager.tsx");
 const contractManager = read("../components/workspace/contract-manager.tsx");
 const financeManager = read("../components/workspace/payment-manager.tsx");
+const tenantAccessApi = read("../app/api/core/contracts/[id]/access-link/route.ts");
 
 test("tenant cannot create or change platform commission", () => {
   assert.match(distributionApi, /status: 403/);
@@ -62,8 +63,14 @@ test("public privileged RPC wrappers do not run as SECURITY DEFINER", () => {
   assert.match(migration, /create or replace function public\.issue_rental_contract_certificate/);
   assert.match(migration, /create or replace function public\.revoke_rental_contract_certificate/);
   const wrappers = migration.slice(migration.indexOf("Security-advisor remediation:"));
-  assert.equal((wrappers.match(/security invoker/gi) ?? []).length, 3);
-  assert.equal((wrappers.match(/security definer/gi) ?? []).length, 1);
+  for (const fn of ["create_business_expense", "issue_rental_contract_certificate", "revoke_rental_contract_certificate"]) {
+    const start = wrappers.indexOf("create or replace function public." + fn);
+    assert.notEqual(start, -1, `missing public wrapper for ${fn}`);
+    const end = wrappers.indexOf("$;", start);
+    const definition = wrappers.slice(start, end < 0 ? undefined : end + 3);
+    assert.match(definition, /security invoker/i, `${fn} must run as invoker`);
+    assert.doesNotMatch(definition, /security definer/i, `${fn} must not run as definer`);
+  }
   assert.match(wrappers, /revoke all on function private\.create_business_expense/);
 });
 
