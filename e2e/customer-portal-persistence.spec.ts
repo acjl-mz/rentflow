@@ -14,8 +14,8 @@ const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0
 const pdf = Buffer.from("%PDF-1.7\nRentFlow persistence acceptance\n");
 const sha = (data: Buffer) => createHash("sha256").update(data).digest("hex");
 const token = () => randomBytes(32).toString("base64url");
-const assertOk = <T,>(result: { data: T | null; error: { message: string } | null }, label: string): T => {
-  if (result.error || result.data === null) throw new Error(label + ": " + (result.error?.message ?? "empty result"));
+const assertOk = (result: any, label: string): any => {
+  if (result.error || result.data == null) throw new Error(label + ": " + (result.error?.message ?? "empty result"));
   return result.data;
 };
 
@@ -23,7 +23,7 @@ type Scenario = {
   userId: string;
   email: string;
   password: string;
-  client: ReturnType<typeof createClient>;
+  client: any;
   businessId: string;
   customerId: string;
   vehicleId: string;
@@ -105,7 +105,7 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
   expect(adminEmail).toBeTruthy();
   expect(adminPassword).toBeTruthy();
 
-  const platformAdmin = createClient(baseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const platformAdmin: any = createClient(baseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   assertOk(await platformAdmin.auth.signInWithPassword({ email: adminEmail, password: adminPassword }), "authenticate seeded global administrator");
   const templateId = assertOk(await platformAdmin.rpc("create_rental_contract_template", {
     p_business_id: null, p_name: "E2E " + randomBytes(5).toString("hex"),
