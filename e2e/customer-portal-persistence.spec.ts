@@ -204,7 +204,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     expect(evidenceRow.uploaded_by).toBeNull();
     const storedEvidence = assertOk(await service.storage.from("rentflow-vehicle-documents").download(evidenceRow.storage_path), "download stored inspection evidence");
     expect(Buffer.from(await storedEvidence.arrayBuffer()).equals(png)).toBe(true);
-    checks.inspection_photo = { passed: true, evidence_id: evidenceResult.evidence_id, bucket: evidenceRow.storage_bucket, sha256: evidenceRow.sha256, bytes_verified_after_download: true };
+    checks.inspection_photo = { passed: true, evidence_id: evidenceRow.id, bucket: evidenceRow.storage_bucket, sha256: evidenceRow.sha256, bytes_verified_after_download: true };
 
     // Tenant requests the inspection review through the real portal UI.
     await page.getByLabel("Discorda deste registo? Indique os pontos a rever").fill("Peço revisão do risco na porta traseira.");
