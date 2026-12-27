@@ -224,13 +224,22 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     expect(review.reason).toBe("Peço revisão do risco na porta traseira.");
     checks.review_request = { passed: true, review_id: review.id, status: review.status, enforced_deadline_hours: 48 };
 
-    // Only the authenticated lessor of this business may finalize the review.
-    assertOk(await first.client.rpc("finalize_rental_inspection_review", {
-      p_inspection_id: first.inspectionId, p_odometer: 45002, p_fuel: 70,
-      p_checklist: { bodywork: false, tyres: true, lights: true },
-      p_notes: "Actualização após análise da fotografia.",
-      p_resolution: "Risco confirmado após revisão da fotografia.",
-    }), "lessor finalizes inspection review");
+    // The lessor signs in through the real Web login and resolves the review in Contract Operations.
+    const lessorPage = await page.context().newPage();
+    await lessorPage.goto("/login");
+    await lessorPage.getByLabel("Email").fill(first.email);
+    await lessorPage.getByLabel("Palavra-passe").fill(first.password);
+    await lessorPage.getByRole("button", { name: "Entrar" }).click();
+    await expect(lessorPage).toHaveURL(/\\/app/);
+    await lessorPage.goto("/app/contracts");
+    await expect(lessorPage.getByText(/Pedido de revisão/)).toBeVisible();
+    await lessorPage.getByLabel("Quilometragem final (km)").fill("45002");
+    await lessorPage.getByLabel("Combustível final (%)").fill("70");
+    await lessorPage.getByLabel("Checklist final (JSON)").fill(JSON.stringify({ bodywork: false, tyres: true, lights: true }));
+    await lessorPage.getByLabel("Observações finais").fill("Actualização após análise da fotografia.");
+    await lessorPage.getByLabel("Fundamento/justificação da actualização").fill("Risco confirmado após revisão da fotografia.");
+    await lessorPage.getByRole("button", { name: "Registar estado final" }).click();
+    await expect(lessorPage.getByRole("status").filter({ hasText: "Revisão final registada como nova versão" })).toBeVisible();
 
     // A fresh client independently re-reads all persisted records and history.
     const independent = createClient(baseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
