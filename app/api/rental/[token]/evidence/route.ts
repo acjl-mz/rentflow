@@ -81,25 +81,39 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     return NextResponse.json({ error: "Não foi possível guardar a fotografia em segurança." }, { status: 503, headers: privateHeaders });
   }
 
-  const { data: evidenceId, error: registerError } = await privateClient.rpc("register_rental_customer_inspection_evidence", {
-    p_token: token,
-    p_inspection_id: inspectionId,
-    p_storage_path: storagePath,
-    p_media_type: mediaType,
-    p_size: file.size,
-    p_sha256: sha256,
-    p_caption: caption || null,
-  });
+  try {
+    const { data: evidenceId, error: registerError } = await privateClient.rpc("register_rental_customer_inspection_evidence", {
+      p_token: token,
+      p_inspection_id: inspectionId,
+      p_storage_path: storagePath,
+      p_media_type: mediaType,
+      p_size: file.size,
+      p_sha256: sha256,
+      p_caption: caption || null,
+    });
 
-  if (registerError || typeof evidenceId !== "string" || !isUuid(evidenceId)) {
-    await privateClient.storage.from("rentflow-vehicle-documents").remove([storagePath]);
-    if (registerError?.code === "42501" || registerError?.code === "P0002") {
-      return NextResponse.json({ error: "Ligação inválida ou inspecção não encontrada." }, { status: 404, headers: privateHeaders });
+    if (registerError || typeof evidenceId !== "string" || !isUuid(evidenceId)) {
+      await privateClient.storage.from("rentflow-vehicle-documents").remove([storagePath]);
+      if (registerError?.code === "42501" || registerError?.code === "P0002") {
+        return NextResponse.json({ error: "Ligação inválida ou inspecção não encontrada." }, { status: 404, headers: privateHeaders });
+      }
+      if (registerError?.code === "22023") {
+        return NextResponse.json({ error: "Os dados da fotografia não são válidos." }, { status: 422, headers: privateHeaders });
+      }
+      return NextResponse.json({ error: "Não foi possível registar a fotografia." }, { status: 503, headers: privateHeaders });
     }
-    if (registerError?.code === "22023") {
-      return NextResponse.json({ error: "Os dados da fotografia não são válidos." }, { status: 422, headers: privateHeaders });
+
+    return NextResponse.json({ evidence_id: evidenceId, message: "Fotografia adicionada ao histórico da inspecção." }, {
+      status: 201,
+      headers: privateHeaders,
+    });
+  } catch {
+    try {
+      await privateClient.storage.from("rentflow-vehicle-documents").remove([storagePath]);
+    } catch {
+      // Preserve the registration error; orphan cleanup can be retried operationally.
     }
-    return NextResponse.json({ error: "Não foi possível registar a fotografia." }, { status: 503, headers: privateHeaders });
+    return NextResponse.json({ error: "Serviço de evidências temporariamente indisponível." }, { status: 503, headers: privateHeaders });
   }
 
   return NextResponse.json({ evidence_id: evidenceId, message: "Fotografia adicionada ao histórico da inspecção." }, {
