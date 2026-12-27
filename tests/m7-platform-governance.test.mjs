@@ -72,8 +72,12 @@ test("issued contracts expose revocable secure tenant web access", () => {
   assert.match(contractManager, /revokeTenantLinks/);
   assert.match(contractManager, /\/access-link/);
   assert.match(contractManager, /navigator\.clipboard\.writeText/);
-  assert.match(migration, /create_rental_customer_access_link/);
-  assert.match(migration, /revoke_rental_customer_access_links/);
+  assert.match(tenantAccessApi, /create_rental_customer_access_link/);
+  assert.match(tenantAccessApi, /revoke_rental_customer_access_links/);
+  assert.match(tenantAccessApi, /createHash\\("sha256"\\)/);
+  assert.match(tenantAccessApi, /randomBytes\\(32\\)/);
+  assert.match(tenantAccessApi, /7 \\* 24 \\* 60 \\* 60 \* 1000/);
+  assert.match(tenantAccessApi, /canManageReservations/);
 });
 
 test("tenant web portal includes contract, inspection review and payment workflows", () => {
