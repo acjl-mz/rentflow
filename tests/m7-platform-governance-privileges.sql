@@ -82,5 +82,30 @@ begin
   if v_template_id is null or v_version_id is null then
     raise exception 'M7 authorization assertion failed: global admin could not publish an official template';
   end if;
-end $$;
+
+  -- Successful global changes must leave an attributable platform audit trail.
+  if not exists (
+    select 1 from private.platform_configuration_audit
+    where actor_user_id = auth.uid()
+      and action = 'platform.distribution_rule.created'
+  ) then
+    raise exception 'M7 audit assertion failed: platform distribution policy creation was not audited';
+  end if;
+  if not exists (
+    select 1 from private.platform_configuration_audit
+    where actor_user_id = auth.uid()
+      and entity_id = v_template_id
+      and action = 'platform.rental_contract_templates.insert'
+  ) then
+    raise exception 'M7 audit assertion failed: system template creation was not audited';
+  end if;
+  if not exists (
+    select 1 from private.platform_configuration_audit
+    where actor_user_id = auth.uid()
+      and entity_id = v_template_id
+      and action = 'platform.contract_template.published'
+  ) then
+    raise exception 'M7 audit assertion failed: system template publication was not audited';
+  end if;
+end $;
 rollback;
