@@ -264,3 +264,60 @@ begin
   return jsonb_build_array(jsonb_build_object('beneficiary_type','lessor','amount',v_lessor,'currency_code',v_payment.currency_code),
     jsonb_build_object('beneficiary_type','platform','amount',v_platform,'currency_code',v_payment.currency_code));
 end $$;
+
+
+-- Security-advisor remediation: keep privileged write logic in private SECURITY DEFINER
+-- functions and expose only SECURITY INVOKER wrappers through the public Data API.
+create or replace function private.create_business_expense(
+ p_business_id uuid,p_vehicle_id uuid,p_category text,p_description text,
+ p_amount numeric,p_expense_date date,p_reference text default null
+) returns uuid language plpgsql security definer set search_path='pg_catalog'
+as $$
+declare v_user uuid := (select auth.uid()); v_currency char(3); v_id uuid;
+begin
+ if v_user is null then raise exception 'Authentication required' using errcode='28000'; end if;
+ if not private.has_business_role(p_business_id,array['owner','admin','manager','finance']) then
+  raise exception 'Insufficient business role' using errcode='42501';
+ end if;
+ if p_category not in ('fuel','maintenance','insurance','licensing','cleaning','tolls','parking','staff','other')
+  or p_description is null or length(btrim(p_description)) not between 3 and 500
+  or p_amount is null or p_amount <= 0 or p_expense_date is null
+  or (p_reference is not null and length(p_reference)>120) then
+  raise exception 'Invalid expense data' using errcode='22023';
+ end if;
+ select currency_code into v_currency from public.businesses where id=p_business_id;
+ if v_currency is null then raise exception 'Business not found' using errcode='P0002'; end if;
+ if p_vehicle_id is not null and not exists(select 1 from public.vehicles where id=p_vehicle_id and business_id=p_business_id) then
+  raise exception 'Vehicle not found in active business' using errcode='23503';
+ end if;
+ insert into public.business_expenses(business_id,vehicle_id,category,description,amount,currency_code,expense_date,reference,created_by)
+ values(p_business_id,p_vehicle_id,p_category,btrim(p_description),p_amount,v_currency,p_expense_date,nullif(btrim(p_reference),''),v_user)
+ returning id into v_id;
+ insert into public.audit_events(business_id,actor_user_id,action,entity_type,entity_id,metadata)
+ values(p_business_id,v_user,'expense.created','business_expense',v_id::text,
+ jsonb_build_object('category',p_category,'amount',p_amount,'currency_code',v_currency,'vehicle_id',p_vehicle_id));
+ return v_id;
+end $$;
+revoke all on function private.create_business_expense(uuid,uuid,text,text,numeric,date,text) from public,anon,authenticated;
+grant execute on function private.create_business_expense(uuid,uuid,text,text,numeric,date,text) to authenticated;
+create or replace function public.create_business_expense(
+ p_business_id uuid,p_vehicle_id uuid,p_category text,p_description text,
+ p_amount numeric,p_expense_date date,p_reference text default null
+) returns uuid language sql security invoker set search_path=''
+as $$ select private.create_business_expense($1,$2,$3,$4,$5,$6,$7); $$;
+revoke all on function public.create_business_expense(uuid,uuid,text,text,numeric,date,text) from public,anon;
+grant execute on function public.create_business_expense(uuid,uuid,text,text,numeric,date,text) to authenticated;
+
+-- Certificate operations retain their tenant-role checks in private functions.
+-- Public wrappers do not need SECURITY DEFINER and must not bypass their caller context.
+create or replace function public.issue_rental_contract_certificate(p_contract_id uuid)
+returns text language sql security invoker set search_path=''
+as $$ select private.issue_rental_contract_certificate($1); $$;
+revoke all on function public.issue_rental_contract_certificate(uuid) from public,anon;
+grant execute on function public.issue_rental_contract_certificate(uuid) to authenticated;
+
+create or replace function public.revoke_rental_contract_certificate(p_contract_id uuid)
+returns boolean language sql security invoker set search_path=''
+as $$ select private.revoke_rental_contract_certificate($1); $$;
+revoke all on function public.revoke_rental_contract_certificate(uuid) from public,anon;
+grant execute on function public.revoke_rental_contract_certificate(uuid) to authenticated;
