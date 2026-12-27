@@ -46,16 +46,12 @@ jobs:
       - name: Start local stack (isolated, unlinked)
         if: github.event_name == 'pull_request' || inputs.start_local_supabase
         run: |
-          # Dedicated CI ports avoid collisions with runner-level services.
-          sed -i 's/^port = 54321$/port = 55421/' supabase/config.toml
-          sed -i 's/^port = 54322$/port = 55422/' supabase/config.toml
-          sed -i 's/^shadow_port = 54320$/shadow_port = 55420/' supabase/config.toml
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
-          eval "$(supabase status -o env)"
           supabase migration up --local
-          echo "DB_URL=$DB_URL" >> "$GITHUB_ENV"
+          eval "$(supabase status -o env)"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "::add-mask::$SERVICE_ROLE_KEY"
           echo "NEXT_PRIVATE_SUPABASE_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000" >> "$GITHUB_ENV"
           echo "RENTFLOW_E2E=1" >> "$GITHUB_ENV"
@@ -84,7 +80,6 @@ jobs:
           SQL
           echo "ADMIN_E2E_EMAIL=$ADMIN_E2E_EMAIL" >> "$GITHUB_ENV"
           echo "ADMIN_E2E_PASSWORD=$ADMIN_E2E_PASSWORD" >> "$GITHUB_ENV"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -v admin_user_id="$user_id" -f tests/m7-platform-governance-privileges.sql
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run consolidated M7 acceptance
