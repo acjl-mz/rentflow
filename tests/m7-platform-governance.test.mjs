@@ -58,13 +58,13 @@ test("legacy tenant RPCs cannot bypass platform governance", () => {
 });
 
 test("public privileged RPC wrappers do not run as SECURITY DEFINER", () => {
-  assert.match(migration, /create or replace function public\\.create_business_expense/);
-  assert.match(migration, /create or replace function public\\.issue_rental_contract_certificate/);
-  assert.match(migration, /create or replace function public\\.revoke_rental_contract_certificate/);
+  assert.match(migration, /create or replace function public\.create_business_expense/);
+  assert.match(migration, /create or replace function public\.issue_rental_contract_certificate/);
+  assert.match(migration, /create or replace function public\.revoke_rental_contract_certificate/);
   const wrappers = migration.slice(migration.indexOf("Security-advisor remediation:"));
   assert.equal((wrappers.match(/security invoker/gi) ?? []).length, 3);
   assert.equal((wrappers.match(/security definer/gi) ?? []).length, 1);
-  assert.match(wrappers, /revoke all on function private\\.create_business_expense/);
+  assert.match(wrappers, /revoke all on function private\.create_business_expense/);
 });
 
 test("business finance screen explains commission policy is platform-controlled", () => {
