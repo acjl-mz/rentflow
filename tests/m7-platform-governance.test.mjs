@@ -106,3 +106,28 @@ test("business finance screen explains commission policy is platform-controlled"
   assert.doesNotMatch(financeManager, /async function createRule/);
   assert.doesNotMatch(financeManager, /lessor_share_bps: Math\.round/);
 });
+
+
+test("tenant portal routes enforce bearer-link privacy, scope and evidence validation", () => {
+  const portalPage = read("../app/rental/[token]/page.tsx");
+  const portalApi = read("../app/api/rental/[token]/route.ts");
+  const evidenceApi = read("../app/api/rental/[token]/evidence/route.ts");
+  const paymentApi = read("../app/api/rental/[token]/payments/route.ts");
+  assert.match(portalPage, /force-dynamic/);
+  assert.match(portalPage, /\^\[A-Za-z0-9_-/);
+  assert.match(portalApi, /Cache-Control.*no-store/);
+  assert.match(portalApi, /get_rental_customer_portal/);
+  assert.match(portalApi, /request_rental_inspection_review/);
+  assert.match(portalApi, /Object\.keys\(value\)\.length !== 2/);
+  assert.match(portalApi, /48 horas/);
+  assert.match(evidenceApi, /MAX_FILE_SIZE = 4 \* 1024 \* 1024/);
+  assert.match(evidenceApi, /validImageSignature/);
+  assert.match(evidenceApi, /get_rental_customer_evidence_upload_context/);
+  assert.match(evidenceApi, /register_rental_customer_inspection_evidence/);
+  assert.match(evidenceApi, /\.remove\(\[storagePath\]\)/);
+  assert.match(paymentApi, /Cache-Control.*no-store/);
+  assert.match(paymentApi, /MAX_BYTES = 8 \* 1024 \* 1024/);
+  assert.match(paymentApi, /register_rental_customer_payment_proof/);
+  assert.match(paymentApi, /business_id: _businessId/);
+  assert.match(paymentApi, /contract_id: _contractId/);
+});
