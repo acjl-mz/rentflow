@@ -116,8 +116,4 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     return NextResponse.json({ error: "Serviço de evidências temporariamente indisponível." }, { status: 503, headers: privateHeaders });
   }
 
-  return NextResponse.json({ evidence_id: evidenceId, message: "Fotografia adicionada ao histórico da inspecção." }, {
-    status: 201,
-    headers: privateHeaders,
-  });
 }
