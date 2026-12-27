@@ -39,7 +39,7 @@ revoke all on private.platform_configuration_audit from public, anon, authentica
 -- business_id is intentionally NOT NULL.
 create or replace function private.audit_operational_record()
 returns trigger language plpgsql security definer set search_path='pg_catalog'
-as $
+as $m7audit$
 declare
   v_row jsonb;
   v_before jsonb;
@@ -86,7 +86,7 @@ begin
 
   if tg_op='DELETE' then return old; else return new; end if;
 end;
-$;
+$m7audit$;
 revoke all on function private.audit_operational_record() from public,anon,authenticated;
 
 create or replace function private.create_platform_distribution_rule(
