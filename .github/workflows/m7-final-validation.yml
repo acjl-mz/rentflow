@@ -51,9 +51,9 @@ jobs:
           sed -i 's/^port = 54322$/port = 55422/' supabase/config.toml
           sed -i 's/^shadow_port = 54320$/shadow_port = 55420/' supabase/config.toml
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+          eval "$(supabase status -o env)"
           supabase migration up --local
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/m7-platform-governance-privileges.sql
-          eval "$(supabase status -o env)"
           echo "DB_URL=$DB_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
