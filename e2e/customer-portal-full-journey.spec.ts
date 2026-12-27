@@ -99,12 +99,16 @@ test("customer portal full journey: issue/revoke link, inspect, upload proof/evi
   });
   await page.route(`**/api/rental/${token}/evidence`, async route => {
     expect(route.request().method()).toBe("POST");
-    const body = (await route.request().postDataBuffer()).toString("utf8");
+    const buffer = await route.request().postDataBuffer();
+    expect(buffer).not.toBeNull();
+    const body = buffer?.toString("utf8") ?? "";
     expect(body).toContain(inspectionId);
     evidenceCount += 1;
     return route.fulfill({ status: 201, json: { evidence_id: evidenceId, message: "Fotografia adicionada ao histórico da inspecção." } });
   });
 
+  // Establish the app origin before exercising the contract manager API.
+  await page.goto("/");
   // Exercise the contract manager's access-link API contract and seven-day expiry.
   const issued = await page.evaluate(async ({ contractId }) => {
     const response = await fetch(`/api/core/contracts/${contractId}/access-link`, { method: "POST" });
