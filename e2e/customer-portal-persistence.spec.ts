@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Supabase test schema is intentionally dynamic; RPC contracts are exercised against the migrated local database. */
 import { createClient } from "@supabase/supabase-js";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
