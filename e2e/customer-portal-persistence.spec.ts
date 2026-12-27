@@ -146,6 +146,91 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
   const checks = evidence.checks as Record<string, unknown>;
 
   try {
+    // SECURITY DEFINER RPCs are intentional public API boundaries, not anonymous write surfaces.
+    // Exercise the authenticated owner's valid expense/certificate operations and cross-tenant denials.
+    const expenseId = assertOk(await first.client.rpc("create_business_expense", {
+      p_business_id: first.businessId,
+      p_vehicle_id: first.vehicleId,
+      p_category: "maintenance",
+      p_description: "Manutenção de teste de segurança",
+      p_amount: 750,
+      p_expense_date: new Date().toISOString().slice(0, 10),
+      p_reference: "M7-SEC-" + randomBytes(4).toString("hex"),
+    }), "owner creates business expense through guarded SECURITY DEFINER RPC");
+    const expenseRow = assertOk(await service.from("business_expenses")
+      .select("id,business_id,vehicle_id,amount,created_by")
+      .eq("id", expenseId).single(), "independently read created expense");
+    expect(expenseRow.business_id).toBe(first.businessId);
+    expect(expenseRow.vehicle_id).toBe(first.vehicleId);
+    expect(Number(expenseRow.amount)).toBe(750);
+    expect(expenseRow.created_by).toBe(first.userId);
+    assertOk(await service.from("audit_events").select("id")
+      .eq("business_id", first.businessId).eq("action", "expense.created")
+      .eq("entity_id", expenseId).single(), "verify expense audit event");
+
+    const crossBusinessExpense = await first.client.rpc("create_business_expense", {
+      p_business_id: second.businessId,
+      p_vehicle_id: second.vehicleId,
+      p_category: "maintenance",
+      p_description: "Tentativa de despesa cruzada",
+      p_amount: 750,
+      p_expense_date: new Date().toISOString().slice(0, 10),
+      p_reference: "M7-CROSS-" + randomBytes(4).toString("hex"),
+    });
+    expect(crossBusinessExpense.error?.code).toBe("42501");
+
+    const certificateToken = assertOk(await first.client.rpc("issue_rental_contract_certificate", {
+      p_contract_id: first.contractId,
+    }), "owner issues contract certificate through guarded SECURITY DEFINER RPC");
+    const certificate = assertOk(await service.from("rental_contract_certificates")
+      .select("id,business_id,contract_id,token_hash,status,issued_by,document_hash")
+      .eq("contract_id", first.contractId).eq("status", "active").single(), "independently read issued certificate");
+    expect(certificate.business_id).toBe(first.businessId);
+    expect(certificate.token_hash).toBe(sha(Buffer.from(certificateToken)));
+    expect(certificate.issued_by).toBe(first.userId);
+    expect(certificate.document_hash).toBeTruthy();
+
+    const crossBusinessIssue = await first.client.rpc("issue_rental_contract_certificate", {
+      p_contract_id: second.contractId,
+    });
+    expect(crossBusinessIssue.error?.code).toBe("42501");
+    const crossBusinessRevoke = await first.client.rpc("revoke_rental_contract_certificate", {
+      p_contract_id: second.contractId,
+    });
+    expect(crossBusinessRevoke.error?.code).toBe("42501");
+
+    expect(assertOk(await first.client.rpc("revoke_rental_contract_certificate", {
+      p_contract_id: first.contractId,
+    }), "owner revokes own certificate")).toBe(true);
+    const revokedCertificate = assertOk(await service.from("rental_contract_certificates")
+      .select("status,revoked_by,revoked_at").eq("id", certificate.id).single(), "independently verify certificate revocation");
+    expect(revokedCertificate.status).toBe("revoked");
+    expect(revokedCertificate.revoked_by).toBe(first.userId);
+    expect(revokedCertificate.revoked_at).toBeTruthy();
+
+    const anonymous = createClient(baseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const anonymousExpense = await anonymous.rpc("create_business_expense", {
+      p_business_id: first.businessId, p_vehicle_id: first.vehicleId,
+      p_category: "maintenance", p_description: "Tentativa anónima", p_amount: 10,
+      p_expense_date: new Date().toISOString().slice(0, 10), p_reference: "M7-ANON",
+    });
+    expect(anonymousExpense.error).not.toBeNull();
+    const anonymousCertificate = await anonymous.rpc("issue_rental_contract_certificate", {
+      p_contract_id: first.contractId,
+    });
+    expect(anonymousCertificate.error).not.toBeNull();
+    checks.security_definer_rpcs = {
+      passed: true,
+      expense_owner_create_and_audit: true,
+      cross_business_expense_denied: true,
+      anonymous_expense_denied: true,
+      certificate_owner_issue_and_revoke: true,
+      cross_business_certificate_issue_and_revoke_denied: true,
+      anonymous_certificate_issue_denied: true,
+      token_persisted_as_hash: true,
+    };
+
+
     // Valid bearer link and its seven-day expiry are persisted as a token hash only.
     const linkRow = assertOk(await service.from("rental_customer_access_links")
       .select("id,token_hash,expires_at,revoked_at").eq("id", first.accessLinkId).single(), "read persisted access link");
