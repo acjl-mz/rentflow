@@ -158,7 +158,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     await page.goto("/rental/" + first.accessToken);
     await expect(page.getByRole("heading", { name: "Contrato E2E" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Entrega e devolução" })).toBeVisible();
-    await expect(page.getByText(/45[\\s\\u00a0]?000 km/)).toBeVisible();
+    await expect(page.getByText(/45[\s\u00a0]?000 km/)).toBeVisible();
     await expect(page.getByText("Renda E2E persistente")).toBeVisible();
     checks.portal = { passed: true, real_browser_page: true, contract_id: first.contractId, inspection_id: first.inspectionId };
 
