@@ -46,6 +46,10 @@ jobs:
       - name: Start local stack (isolated, unlinked)
         if: github.event_name == 'pull_request' || inputs.start_local_supabase
         run: |
+          # Dedicated CI ports avoid collisions with runner-level services.
+          sed -i 's/^port = 54321$/port = 55421/' supabase/config.toml
+          sed -i 's/^port = 54322$/port = 55422/' supabase/config.toml
+          sed -i 's/^shadow_port = 54320$/shadow_port = 55420/' supabase/config.toml
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
           supabase migration up --local
           eval "$(supabase status -o env)"
