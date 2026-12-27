@@ -50,7 +50,13 @@ export async function POST(request:Request,{params}:{params:Promise<{token:strin
    p_token:token,p_charge_id:chargeId,p_payment_id:paymentId,p_amount:amount,p_reference:reference.trim(),
    p_storage_path:storagePath,p_media_type:file.type,p_size:file.size,p_sha256:sha256
   });
-  if(error||!data){await cleanupUploadedProof();cleanupUploadedProof=null;return NextResponse.json({error:error?.message??"Não foi possível registar o comprovativo."},{status:422,headers});}
+  if(error||!data){
+   await cleanupUploadedProof();cleanupUploadedProof=null;
+   if(error?.code==="42501"||error?.code==="P0002")return NextResponse.json({error:"Ligação inválida ou cobrança indisponível."},{status:404,headers});
+   if(error?.code==="22023")return NextResponse.json({error:"Os dados do comprovativo não são válidos para esta cobrança."},{status:422,headers});
+   if(error?.code==="23505")return NextResponse.json({error:"Este comprovativo já foi registado."},{status:409,headers});
+   return NextResponse.json({error:"Não foi possível registar o comprovativo."},{status:503,headers});
+  }
   cleanupUploadedProof=null;
   return NextResponse.json({payment_id:data,message:"Comprovativo submetido. O pagamento fica pendente de validação pelo locador."},{status:201,headers});
  }catch{

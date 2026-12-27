@@ -33,10 +33,6 @@ export function BusinessFinance({businessId,accessToken}:{businessId:string;acce
   const [description,setDescription]=useState("");
   const [amount,setAmount]=useState("");
   const [chargeType,setChargeType]=useState("rental");
-  const [lessor,setLessor]=useState("");
-  const [platform,setPlatform]=useState("");
-  const [validFrom,setValidFrom]=useState(formatLocalDateTime(new Date()));
-  const [validUntil,setValidUntil]=useState("");
   const [reasons,setReasons]=useState<Record<string,string>>({});
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -70,12 +66,6 @@ export function BusinessFinance({businessId,accessToken}:{businessId:string;acce
     const ok=await action("/api/core/charges",{contract_id:contractId,charge_type:chargeType,description:description.trim(),amount:Number(amount),due_at:null});
     if(ok){setDescription("");setAmount("")}
   }
-  async function createRule(){
-    const a=Number(lessor),b=Number(platform),from=parseLocalDateTime(validFrom),until=validUntil.trim()?parseLocalDateTime(validUntil):null;
-    if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<0||Math.round(a*100)+Math.round(b*100)!==10000||!from||(validUntil.trim()&&!until)||(until!==null&&until<=from)){setError("A repartição deve totalizar 100% e as datas devem ser válidas; a data final deve ser posterior à inicial.");return}
-    const ok=await action("/api/core/distribution-rules",{lessor_share_bps:Math.round(a*100),platform_share_bps:Math.round(b*100),valid_from:from.toISOString(),valid_until:until===null?null:until.toISOString()});
-    if(ok){setLessor("");setPlatform("");setValidUntil("");setValidFrom(formatLocalDateTime(new Date()))}
-  }
   async function review(paymentId:string,status:"confirmed"|"rejected"){
     const reason=(reasons[paymentId]??"").trim();
     if(status==="rejected"&&reason.length<5){setError("Indique um motivo de rejeição com pelo menos 5 caracteres.");return}
@@ -98,13 +88,9 @@ export function BusinessFinance({businessId,accessToken}:{businessId:string;acce
       <TextInput placeholder={"Montante ("+currency+")"} keyboardType="decimal-pad" value={amount} onChangeText={v=>setAmount(v.replace(",","."))} style={styles.input}/>
       <Pressable disabled={busy||!contractId||description.trim().length<3||!(Number(amount)>0)} onPress={()=>void createCharge()} style={[styles.button,(busy||!contractId||description.trim().length<3||!(Number(amount)>0))&&styles.disabled]}><Text style={styles.buttonText}>Criar cobrança</Text></Pressable>
 
-      <Text style={styles.section}>Regra de distribuição</Text>
-      <Text style={styles.muted}>A soma da parcela do locador e da comissão da plataforma deve ser 100%. Regras sobrepostas são recusadas.</Text>
-      <View style={styles.row}><TextInput placeholder="Locador (%)" keyboardType="decimal-pad" value={lessor} onChangeText={v=>setLessor(v.replace(",","."))} style={[styles.input,{flex:1}]}/><TextInput placeholder="Plataforma (%)" keyboardType="decimal-pad" value={platform} onChangeText={v=>setPlatform(v.replace(",","."))} style={[styles.input,{flex:1}]}/></View>
-      <TextInput placeholder="Válida desde (DD/MM/AAAA HH:mm)" value={validFrom} onChangeText={setValidFrom} style={styles.input} keyboardType="numbers-and-punctuation"/>
-      <TextInput placeholder="Válida até (opcional, DD/MM/AAAA HH:mm)" value={validUntil} onChangeText={setValidUntil} style={styles.input} keyboardType="numbers-and-punctuation"/>
-      <Pressable disabled={busy||Math.round(Number(lessor)*100)+Math.round(Number(platform)*100)!==10000} onPress={()=>void createRule()} style={[styles.button,(busy||Math.round(Number(lessor)*100)+Math.round(Number(platform)*100)!==10000)&&styles.disabled]}><Text style={styles.buttonText}>Guardar regra comercial</Text></Pressable>
-      {rules.map(r=><Text key={r.id} style={styles.muted}>{r.lessor_share_bps/100}% locador · {r.platform_share_bps/100}% plataforma · desde {date(r.valid_from)}{r.valid_until?" · até "+date(r.valid_until):" · vigente"}</Text>)}
+      <Text style={styles.section}>Política de comissão RentFlow</Text>
+      <Text style={styles.muted}>A comissão da plataforma e a parcela do locador são definidas exclusivamente pela administração global do RentFlow. Este negócio pode consultar a política em vigor, mas não pode criar, editar ou negociar percentagens. A distribuição é calculada com base na política aplicável à data de confirmação do recebimento.</Text>
+      {rules.length===0?<Text style={styles.muted}>Ainda não existe uma política publicada para esta moeda. O cálculo fica bloqueado até à configuração pelo RentFlow.</Text>:rules.filter(r=>r.currency_code===currency).map(r=><Text key={r.id} style={styles.muted}>{r.currency_code} · Locador {r.lessor_share_bps/100}% · RentFlow {r.platform_share_bps/100}% · desde {date(r.valid_from)}{r.valid_until?" · até "+date(r.valid_until):" · vigente"}</Text>)}
 
       <Text style={styles.section}>Cobranças e comprovativos ({charges.length})</Text>
       {charges.length===0?<Text style={styles.muted}>Ainda não existem cobranças neste negócio.</Text>:charges.map(charge=><View key={charge.id} style={styles.item}>

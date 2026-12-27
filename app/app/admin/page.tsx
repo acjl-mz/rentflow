@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { PlatformGovernanceManager } from "@/components/workspace/platform-governance-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +28,11 @@ export default async function AdminPage() {
         </article>
         <article className="workspace-card">
           <span className="workspace-card-kicker">GOVERNAÇÃO</span>
-          <h2>Gestão global</h2>
-          <p>Os módulos de gestão global serão disponibilizados progressivamente, com auditoria e permissões específicas.</p>
+          <h2>Governação comercial e documental</h2>
+          <p>Gestão centralizada da comissão da plataforma e da biblioteca oficial de contratos, com registo de auditoria e controlo global.</p>
         </article>
       </section>
+      <PlatformGovernanceManager />
     </main>
   );
 }

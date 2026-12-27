@@ -123,7 +123,7 @@ test("SQL acceptance contract verifies RLS, grants and private storage", () => {
 test("customer proof upload compensates storage when registration fails or throws", () => {
   const uploadApi = read("../app/api/rental/[token]/payments/route.ts");
   assert.ok(uploadApi.includes("cleanupUploadedProof = async () =>"), "uploaded object cleanup callback missing");
-  assert.ok(uploadApi.includes("if(error||!data){await cleanupUploadedProof();"), "RPC error must remove uploaded object");
+  assert.ok(/if\s*\(error\s*\|\|\s*!data\)\s*\{[\s\S]*?await cleanupUploadedProof\(\)/.test(uploadApi), "RPC error must remove uploaded object");
   assert.ok(uploadApi.includes("if(cleanupUploadedProof){try{await cleanupUploadedProof();}"), "thrown RPC/network error must remove uploaded object");
   assert.ok(uploadApi.includes("cleanupUploadedProof=null;"), "successful registration must preserve the proof object");
 });
@@ -197,17 +197,17 @@ test("distribution uses the commercial rule effective when the receipt was confi
 test("finance forms preserve entered values after server-side rejection", () => {
   assert.ok(manager.includes("return true;"), "finance action must report success to form handlers");
   assert.ok(manager.includes("if (saved) { setDescription"), "failed charge creation must preserve the form");
-  assert.ok(manager.includes("if (saved) { setLessor"), "failed rule creation must preserve the form");
+  assert.ok(manager.includes("Comissão definida pela plataforma"), "tenant must see the platform-owned policy rather than a commission editor");
+  assert.ok(rulesApi.includes("status: 403"), "tenant API must reject commission rule creation");
 });
 
 
-test("distribution rule UI supports bounded effective periods and uses local datetime input", () => {
-  assert.ok(manager.includes("localDateTimeInput"), "datetime-local must be initialized in local time");
-  assert.ok(manager.includes("Válida até (opcional)"), "commercial rules must allow a defined end date");
-  assert.ok(manager.includes("valid_until: validUntil ? new Date(validUntil).toISOString() : null"), "rule expiry must be sent to the API");
-  assert.ok(manager.includes("new Date(validUntil) <= new Date(validFrom)"), "invalid effective periods must be blocked in the UI");
+test("distribution policy effective periods are managed only by global admin", () => {
+  const admin = read("../components/workspace/platform-governance-manager.tsx");
+  assert.ok(admin.includes("Válida até (opcional)"), "global admin policy must allow a defined end date");
+  assert.ok(admin.includes("valid_until:validUntil?new Date(validUntil).toISOString():null"), "global admin expiry must be sent to the API");
+  assert.ok(!manager.includes("Parcela da plataforma (%)"), "tenant finance must not expose commission input");
 });
-
 
 test("finance and customer payment interfaces never expose unknown enum codes as raw technical text", () => {
   assert.ok(manager.includes('statusLabels[charge.status] ?? "Estado em actualização"'));
@@ -259,15 +259,12 @@ test("M4 validation workflow includes native mobile TypeScript validation", () =
 });
 
 
-test("native finance distribution-rule dates use clear Mozambique local date input and reject invalid calendar values", () => {
+test("native finance displays read-only centrally managed commission policy", () => {
   const mobile = read("../apps/mobile/app/business-finance.tsx");
-  assert.ok(mobile.includes("DD/MM/AAAA HH:mm"), "mobile finance must not ask users to type ISO timestamps");
-  assert.ok(mobile.includes("formatLocalDateTime(new Date())"), "new rules should default to the current local date and time");
-  assert.ok(mobile.includes("parseLocalDateTime(validFrom)"), "start date must be parsed as local business time");
-  assert.ok(mobile.includes("valid_from:from.toISOString()"), "API must receive a timezone-aware ISO timestamp");
-  assert.ok(mobile.includes("parsed.getDate()===Number(day)"), "invalid calendar dates must not roll over silently");
+  assert.ok(mobile.includes("Política de comissão RentFlow"), "mobile must present the centrally managed policy");
+  assert.ok(!mobile.includes("valid_from:from.toISOString()"), "tenant mobile app must not submit platform policy dates");
+  assert.ok(!mobile.includes("DD/MM/AAAA HH:mm"), "tenant mobile app must not expose commission policy date editor");
 });
-
 
 test("native Customer App provides token-scoped M4 payment lookup and proof submission", () => {
   const mobile = read("../apps/mobile/app/customer-payments.tsx");

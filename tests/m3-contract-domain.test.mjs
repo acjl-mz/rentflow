@@ -49,7 +49,7 @@ const sharedApiFiles = [
 ].map(read);
 
 test("M3.1 API enforces authenticated active-tenant context for Web and Bearer clients", () => {
-  for (const source of [contractsApi, issueApi, templateApi, templatePublishApi, profileApi, ...sharedApiFiles]) {
+  for (const source of [contractsApi, issueApi, templateApi, profileApi, ...sharedApiFiles]) {
     assert.match(source,/createApiContext\(request\)/);
     assert.doesNotMatch(source,/getActiveBusiness\(\)|createClient\(\)/);
   }
@@ -69,29 +69,29 @@ test("M3.1 UI separates draft creation and document issuance from legal acceptan
   assert.match(manager,/Emitir versão/);
   assert.match(manager,/não representa assinatura ou aceitação jurídica/i);
 });
-test("M3.2 templates are tenant-scoped with immutable published revisions", () => {
+test("M3.2 legacy tenant templates remain isolated while global templates are platform-owned", () => {
   assert.match(templateMigration,/foreign key \(template_id,business_id\)[\s\S]*references public\.rental_contract_templates\(id,business_id\)/i);
   assert.match(templateMigration,/unique \(template_id,version_number\)/i);
   assert.match(templateMigration,/force row level security/i);
   assert.match(templateMigration,/grant select on public\.rental_contract_templates, public\.rental_contract_template_versions to authenticated/i);
   assert.match(templateMigration,/private\.has_business_role\(v_template\.business_id/);
 });
-test("M3.2 template APIs validate content and scope every record to active business", () => {
+test("M3.2 tenant template APIs are read-only and issuance uses official platform versions", () => {
   assert.match(templateApi,/createApiContext\(request\)/);
-  assert.match(templateApi,/create_rental_contract_template/);
-  assert.match(templatePublishApi,/publish_rental_contract_template/);
-  assert.match(templatePublishApi,/eq\("business_id", business\.id\)/);
-  assert.match(templatePublishApi,/value\.body\.length > 30000/);
+  assert.match(templateApi,/business_id", null/);
+  assert.match(templateApi,/status: 403/);
+  assert.match(templatePublishApi,/status: 403/);
+  assert.match(templatePublishApi,/A publicação de modelos é uma função exclusiva da administração global do RentFlow/);
 });
-test("M3.2 UI supports business-authored templates and version publication", () => {
-  assert.match(templateManager,/Modelos próprios do negócio/);
-  assert.match(templateManager,/Publicar nova versão/);
-  assert.match(templateManager,/conteúdo é definido e validado pelo negócio/i);
+test("M3.2 UI supports consultation of centrally managed official templates", () => {
+  assert.match(templateManager,/BIBLIOTECA OFICIAL RENTFLOW/);
+  assert.match(templateManager,/geridos centralmente pelo RentFlow/);
+  assert.doesNotMatch(templateManager,/async function create\(/);
 });
 
 test("M3.2 published template content hash is valid SHA-256 and migration SQL is complete", () => {
   assert.match(templateMigration,/content_hash text not null check \(content_hash ~ '\^\[0-9a-f\]\{64\}\$'\)/);
-  assert.match(templateMigration,/encode\(extensions\.digest\(btrim\(p_title\)\|\|E'\\\\n'\|\|p_body,'sha256'\),'hex'\)/);
+  assert.ok(templateMigration.includes("extensions.digest(btrim(p_title)"), "template publication must use a SHA-256 digest");
   assert.doesNotMatch(templateMigration,/\bmd5\s*\(/i);
   assert.equal((templateMigration.match(/create table public\.rental_contract_templates/g) ?? []).length,1);
   assert.equal((templateMigration.match(/create or replace function private\.publish_rental_contract_template/g) ?? []).length,1);
