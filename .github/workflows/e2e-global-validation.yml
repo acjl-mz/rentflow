@@ -28,6 +28,7 @@ on:
       - "components/workspace/workspace-navigation.tsx"
       - "components/e2e/e2e-navigation-harness.tsx"
       - "app/e2e-navigation/**"
+      - "e2e/customer-portal-full-journey.spec.ts"
       - "e2e/tenant-context.spec.ts"
       - "e2e/workspace-navigation.spec.ts"
       - "playwright.config.ts"
