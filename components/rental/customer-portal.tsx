@@ -1,5 +1,5 @@
-import { CustomerPaymentsPortal } from "@/components/rental/customer-payments";
 "use client";
+import { CustomerPaymentsPortal } from "@/components/rental/customer-payments";
 import { useEffect,useState } from "react";
 
 function checklistLabel(value:string){
