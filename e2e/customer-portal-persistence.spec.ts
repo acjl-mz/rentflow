@@ -230,7 +230,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     await lessorPage.getByLabel("Email").fill(first.email);
     await lessorPage.getByLabel("Palavra-passe").fill(first.password);
     await lessorPage.getByRole("button", { name: "Entrar" }).click();
-    await expect(lessorPage).toHaveURL(/\\/app/);
+    await expect(lessorPage).toHaveURL(/\/app/);
     await lessorPage.goto("/app/contracts");
     await expect(lessorPage.getByText(/Pedido de revisão/)).toBeVisible();
     await lessorPage.getByLabel("Quilometragem final (km)").fill("45002");
