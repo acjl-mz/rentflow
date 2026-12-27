@@ -28,6 +28,47 @@ test("global governance APIs reject anonymous access", async ({ request }) => {
   }
 });
 
+test("authenticated regular users cannot access global governance APIs", async ({ page }) => {
+  const email = process.env.NORMAL_E2E_EMAIL;
+  const password = process.env.NORMAL_E2E_PASSWORD;
+  expect(email, "CI must seed an isolated regular-user identity").toBeTruthy();
+  expect(password, "CI must inject an ephemeral regular-user password").toBeTruthy();
+
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email!);
+  await page.getByLabel("Palavra-passe").fill(password!);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/app(?:$|\?)/);
+
+  const templateList = await page.request.get("/api/core/admin/contract-templates");
+  expect(templateList.status()).toBe(403);
+
+  const templateCreate = await page.request.post("/api/core/admin/contract-templates", {
+    data: { name: "Tentativa não autorizada" },
+  });
+  expect(templateCreate.status()).toBe(403);
+
+  const templatePublish = await page.request.post(
+    "/api/core/admin/contract-templates/00000000-0000-4000-8000-000000000001/publish",
+    { data: { title: "Tentativa não autorizada", body: "Sem autorização" } },
+  );
+  expect(templatePublish.status()).toBe(403);
+
+  const ruleList = await page.request.get("/api/core/admin/platform-distribution-rules");
+  expect(ruleList.status()).toBe(403);
+
+  const ruleCreate = await page.request.post("/api/core/admin/platform-distribution-rules", {
+    data: {
+      currency_code: "MZN",
+      lessor_share_bps: 6000,
+      platform_share_bps: 4000,
+      valid_from: new Date(Date.now() - 60_000).toISOString(),
+      valid_until: null,
+    },
+  });
+  expect(ruleCreate.status()).toBe(403);
+});
+
 test("global admin can create and publish an official template and register a distribution policy", async ({ page }) => {
   await signInAsGlobalAdmin(page);
 
