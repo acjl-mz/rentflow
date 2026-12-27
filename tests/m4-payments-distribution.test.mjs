@@ -250,12 +250,12 @@ test("native Business finance maps charge contract UUIDs to human contract numbe
 });
 
 
-test("M4 validation workflow includes native mobile TypeScript validation", () => {
+test("M4 validation workflow remains scoped to Web acceptance", () => {
   const workflow = read("../.github/workflows/m4-validation.yml");
-  assert.ok(workflow.includes("mobile-business:"), "native mobile validation job missing");
-  assert.ok(workflow.includes("working-directory: apps/mobile"), "mobile job must run in the app package");
-  assert.ok(workflow.includes("npm install --no-package-lock"), "CI must not rewrite or require a missing mobile lockfile");
-  assert.ok(workflow.includes("npm run typecheck"), "mobile TypeScript must be checked");
+  assert.ok(!workflow.includes("mobile-business:"), "mobile validation must remain suspended until Web production closure");
+  assert.ok(workflow.includes("m4-browser-e2e:"), "Web browser acceptance job must remain enabled");
+  assert.ok(workflow.includes("e2e/m4-payments.spec.ts"), "Web payment E2E must remain covered");
+  assert.ok(workflow.includes("npm run build"), "Web production build must remain covered");
 });
 
 
