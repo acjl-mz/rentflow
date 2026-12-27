@@ -83,25 +83,38 @@ begin
     raise exception 'M7 authorization assertion failed: global admin could not publish an official template';
   end if;
 
-  -- Successful global changes must leave an attributable platform audit trail.
+end $$;
+
+-- Audit records are deliberately private; inspect them only after leaving
+-- the authenticated role, preserving the isolated admin JWT claim.
+reset role;
+do $$
+declare
+  v_actor uuid := auth.uid();
+  v_template_id uuid;
+begin
   if not exists (
     select 1 from private.platform_configuration_audit
-    where actor_user_id = auth.uid()
+    where actor_user_id = v_actor
       and action = 'platform.distribution_rule.created'
   ) then
     raise exception 'M7 audit assertion failed: platform distribution policy creation was not audited';
   end if;
-  if not exists (
-    select 1 from private.platform_configuration_audit
-    where actor_user_id = auth.uid()
-      and entity_id = v_template_id
-      and action = 'platform.rental_contract_templates.insert'
-  ) then
+
+  select entity_id into v_template_id
+  from private.platform_configuration_audit
+  where actor_user_id = v_actor
+    and action = 'platform.rental_contract_templates.insert'
+  order by created_at desc
+  limit 1;
+
+  if v_template_id is null then
     raise exception 'M7 audit assertion failed: system template creation was not audited';
   end if;
+
   if not exists (
     select 1 from private.platform_configuration_audit
-    where actor_user_id = auth.uid()
+    where actor_user_id = v_actor
       and entity_id = v_template_id
       and action = 'platform.contract_template.published'
   ) then
