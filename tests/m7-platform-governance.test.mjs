@@ -81,8 +81,8 @@ test("issued contracts expose revocable secure tenant web access", () => {
   assert.match(contractManager, /navigator\.clipboard\.writeText/);
   assert.match(tenantAccessApi, /create_rental_customer_access_link/);
   assert.match(tenantAccessApi, /revoke_rental_customer_access_links/);
-  assert.match(tenantAccessApi, /createHash\\("sha256"\\)/);
-  assert.match(tenantAccessApi, /randomBytes\\(32\\)/);
+  assert.match(tenantAccessApi, /createHash\("sha256"\)/);
+  assert.match(tenantAccessApi, /randomBytes\(32\)/);
   assert.match(tenantAccessApi, /7 \\* 24 \\* 60 \\* 60 \* 1000/);
   assert.match(tenantAccessApi, /canManageReservations/);
 });
