@@ -4,6 +4,11 @@ on:
     branches:
       - feat/m7-super-admin-and-business-web
     paths:
+      - "app/api/rental/[token]/**"
+      - "app/rental/[token]/**"
+      - "components/rental/customer-portal.tsx"
+      - "components/rental/customer-payments.tsx"
+      - "e2e/customer-portal-access.spec.ts"
       - "app/api/core/active-business/**"
       - "app/api/core/businesses/**"
       - "app/api/core/vehicles/**"
