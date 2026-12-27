@@ -105,7 +105,7 @@ begin
   from private.platform_configuration_audit
   where actor_user_id = v_actor
     and action = 'platform.rental_contract_templates.insert'
-  order by created_at desc
+  order by ctid desc
   limit 1;
 
   if v_template_id is null then
