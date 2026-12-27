@@ -165,5 +165,5 @@ test("customer portal full journey: issue/revoke link, inspect, upload proof/evi
   expect(revoked.body.revoked).toBe(1);
   expect(linkActive).toBe(false);
   await page.reload();
-  await expect(page.getByRole("alert")).toHaveText("Ligação inválida ou expirada.");
+  await expect(page.locator('p[role="alert"]')).toHaveText("Ligação inválida ou expirada.");
 });
