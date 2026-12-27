@@ -67,6 +67,29 @@ test("public privileged RPC wrappers do not run as SECURITY DEFINER", () => {
   assert.match(wrappers, /revoke all on function private\.create_business_expense/);
 });
 
+test("issued contracts expose revocable secure tenant web access", () => {
+  assert.match(contractManager, /createTenantLink/);
+  assert.match(contractManager, /revokeTenantLinks/);
+  assert.match(contractManager, /\/access-link/);
+  assert.match(contractManager, /navigator\.clipboard\.writeText/);
+  assert.match(migration, /create_rental_customer_access_link/);
+  assert.match(migration, /revoke_rental_customer_access_links/);
+});
+
+test("tenant web portal includes contract, inspection review and payment workflows", () => {
+  const portal = read("../components/rental/customer-portal.tsx");
+  const payments = read("../components/rental/customer-payments.tsx");
+  const paymentApi = read("../app/api/rental/[token]/payments/route.ts");
+  assert.match(portal, /CustomerPaymentsPortal token=\{token\}/);
+  assert.match(portal, /Pedir revisão/);
+  assert.match(portal, /Histórico de revisões/);
+  assert.match(payments, /Submeter comprovativo/);
+  assert.match(payments, /O pagamento é feito directamente ao locador/);
+  assert.match(paymentApi, /register_rental_customer_payment_proof/);
+  assert.match(paymentApi, /business_id: _businessId/);
+  assert.match(paymentApi, /contract_id: _contractId/);
+});
+
 test("business finance screen explains commission policy is platform-controlled", () => {
   assert.match(financeManager, /definidas exclusivamente pela administração global do RentFlow/);
   assert.doesNotMatch(financeManager, /async function createRule/);
