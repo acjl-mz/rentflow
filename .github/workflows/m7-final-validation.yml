@@ -53,7 +53,6 @@ jobs:
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
           eval "$(supabase status -o env)"
           supabase migration up --local
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/m7-platform-governance-privileges.sql
           echo "DB_URL=$DB_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
@@ -85,6 +84,7 @@ jobs:
           SQL
           echo "ADMIN_E2E_EMAIL=$ADMIN_E2E_EMAIL" >> "$GITHUB_ENV"
           echo "ADMIN_E2E_PASSWORD=$ADMIN_E2E_PASSWORD" >> "$GITHUB_ENV"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -v admin_user_id="$user_id" -f tests/m7-platform-governance-privileges.sql
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run consolidated M7 acceptance
