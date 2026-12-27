@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 
 type Reservation = { id: string; status: string; start_at: string; end_at: string; total_amount: number; currency_code: string; vehicles?: { registration_number: string; make: string; model: string } | null; customers?: { full_name: string } | null };
 type Contract = { id: string; reservation_id: string; contract_number: string; status: string; issued_at: string | null; current_version: number | null; created_at: string; snapshot: Record<string, unknown> };
-type TemplateVersion = { id:string; version_number:number; title:string; template_name:string };\ntype TenantLink = { url: string; expires_at: string };
+type TemplateVersion = { id:string; version_number:number; title:string; template_name:string };
+type TenantLink = { url: string; expires_at: string };
 const dateFormat = new Intl.DateTimeFormat("pt-MZ", { dateStyle: "medium", timeStyle: "short" });
 
 export function ContractManager() {
@@ -16,7 +17,8 @@ export function ContractManager() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");\n  const [tenantLinks, setTenantLinks] = useState<Record<string,TenantLink>>({});
+  const [message, setMessage] = useState("");
+  const [tenantLinks, setTenantLinks] = useState<Record<string,TenantLink>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
