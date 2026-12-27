@@ -50,9 +50,12 @@ async function createScenario(label: string): Promise<Scenario> {
     created_by: created.user.id, currency_code: "MZN", country_code: "MZ", timezone: "Africa/Maputo",
   }).select("id").single(), "create test business");
 
-  assertOk(await service.from("business_memberships").insert({
-    business_id: business.id, user_id: created.user.id, role: "owner", status: "active", joined_at: new Date().toISOString(),
-  }).select("id").single(), "assign authenticated lessor as business owner");
+  const ownerMembership = assertOk(await service.from("business_memberships")
+    .select("id,role,status").eq("business_id", business.id).eq("user_id", created.user.id).single(),
+  "verify automatically assigned business owner");
+  if (ownerMembership.role !== "owner" || ownerMembership.status !== "active") {
+    throw new Error("new business owner membership is not active");
+  }
 
   const customer = assertOk(await client.from("customers").insert({
     business_id: business.id, full_name: "Cliente " + label, phone: "+258840000001",
