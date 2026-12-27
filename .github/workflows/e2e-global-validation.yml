@@ -4,6 +4,11 @@ on:
     branches:
       - feat/m7-super-admin-and-business-web
     paths:
+      - "app/api/rental/[token]/**"
+      - "app/rental/[token]/**"
+      - "components/rental/customer-portal.tsx"
+      - "components/rental/customer-payments.tsx"
+      - "e2e/customer-portal-access.spec.ts"
       - "app/api/core/active-business/**"
       - "app/api/core/businesses/**"
       - "app/api/core/vehicles/**"
@@ -28,8 +33,6 @@ on:
       - "components/workspace/workspace-navigation.tsx"
       - "components/e2e/e2e-navigation-harness.tsx"
       - "app/e2e-navigation/**"
-      - "e2e/customer-portal-full-journey.spec.ts"
-      - "e2e/customer-portal-persistence.spec.ts"
       - "e2e/tenant-context.spec.ts"
       - "e2e/workspace-navigation.spec.ts"
       - "playwright.config.ts"
@@ -64,6 +67,7 @@ jobs:
           eval "$(supabase status -o env)"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "::add-mask::$SERVICE_ROLE_KEY"
           echo "NEXT_PRIVATE_SUPABASE_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000" >> "$GITHUB_ENV"
           echo "RENTFLOW_E2E=1" >> "$GITHUB_ENV"
@@ -93,7 +97,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run real tenant isolation and responsive navigation E2E
-        run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts e2e/m5-accounting.spec.ts e2e/m6-expenses.spec.ts e2e/m7-admin-access.spec.ts e2e/business-workflow.spec.ts e2e/customer-portal-full-journey.spec.ts e2e/customer-portal-persistence.spec.ts
+        run: npm run test:e2e -- e2e/customer-portal-access.spec.ts e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts e2e/m5-accounting.spec.ts e2e/m6-expenses.spec.ts e2e/m7-admin-access.spec.ts e2e/business-workflow.spec.ts
         env:
           CI: "true"
       - name: Upload E2E evidence
