@@ -122,3 +122,11 @@ A aceitação técnica do domínio M4 permanece concluída a 100%. Os itens abai
 
 ### Decisão de controlo
 Os pontos marcados como encerrados deixam de constar como pendências de M4. Os pontos em aberto são propriedade exclusiva da aceitação transversal M7 e não podem ser declarados concluídos com base em simulação. A M4 continua fechada tecnicamente a 100%; M7 não fica fechado por esta transferência. Não houve merge, deploy, preview, promoção ou migration remota nesta intervenção.
+
+## Bloqueios de activação da governação financeira — 27-12-2026
+
+- A migração `20261226190000_m7_platform_governance_rules.sql` altera o cálculo de distribuição para exigir uma política global válida para a moeda e o instante de confirmação do pagamento. A migração não cria uma política inicial para MZN.
+- Sem uma política MZN válida, o cálculo devolve erro explícito (`No active RentFlow platform distribution policy is configured for this currency`). Antes de activar esta migração em produção, é necessário aprovar comercial e juridicamente a percentagem e o período de vigência, e preparar a configuração inicial. Não inserir valores presumidos nem permitir que o negócio escolha a comissão.
+- A auditoria read-only de produção confirma que as RPCs legadas `public.create_rental_distribution_rule` e `public.issue_rental_contract` ainda têm EXECUTE para `authenticated`. As funções públicas de criação/publicação de modelos também estão acessíveis a `authenticated`; as implementações privadas fazem verificação de Super Admin, mas a fronteira antiga só será removida após uma migração aprovada e validada.
+- A branch do PR #20 está 81 commits à frente e 1 atrás da linha de produção e contém alterações não relacionadas, incluindo um ficheiro mobile. Não é seguro integrar o PR inteiro nem copiar ficheiros completos sem reconstrução selectiva dos diffs sobre o commit de produção.
+- Decisão de segurança: manter a migração remota, merge e deploy bloqueados até haver taxa MZN aprovada, integração Web selectiva baseada na produção, regressão completa e autorização explícita. Não foram feitas escritas no Supabase remoto.
