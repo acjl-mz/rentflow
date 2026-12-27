@@ -105,7 +105,8 @@ async function api(path: string, init?: RequestInit) {
   return fetch(siteUrl + path, { ...init, headers: { ...(init?.headers ?? {}), "Cache-Control": "no-store" } });
 }
 
-test("M3 portal persistence: authenticated businesses, real Postgres/Storage, independent reads and negative access", async ( { }, testInfo) => {
+test("M3 portal persistence: authenticated businesses, real Postgres/Storage, independent reads and negative access", async () => {
+  const testInfo = test.info();
   test.setTimeout(180_000);
   expect(baseUrl).toBeTruthy();
   expect(anonKey).toBeTruthy();
