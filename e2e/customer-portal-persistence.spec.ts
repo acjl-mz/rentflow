@@ -233,7 +233,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     await expect(lessorPage).toHaveURL(/\/app/);
     // New users have no active-business cookie yet. Wait for the workspace selector
     // to establish it, then navigate through the actual business navigation.
-    await expect(lessorPage.getByText("WORKSPACE ACTIVO")).toBeVisible();
+    await expect(lessorPage.getByText("WORKSPACE ACTIVO", { exact: true })).toBeVisible();
     const contractsLink = lessorPage.getByRole("link", { name: "Contratos" });
     await expect(contractsLink).toBeVisible();
     await contractsLink.click();
