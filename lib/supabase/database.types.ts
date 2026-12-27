@@ -201,6 +201,12 @@ export type Database = {
         }
         Relationships: []
       }
+      rental_platform_distribution_rules: {
+        Row: { id: string; currency_code: string; lessor_share_bps: number; platform_share_bps: number; valid_from: string; valid_until: string | null; created_by: string; created_at: string }
+        Insert: { id?: string; currency_code: string; lessor_share_bps: number; platform_share_bps: number; valid_from: string; valid_until?: string | null; created_by: string; created_at?: string }
+        Update: never
+        Relationships: []
+      }
       rental_payment_distributions: {
         Row: {
           id: string
