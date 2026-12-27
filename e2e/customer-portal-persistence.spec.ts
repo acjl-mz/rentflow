@@ -64,6 +64,14 @@ async function createScenario(label: string): Promise<Scenario> {
     transmission: "automatic", fuel_type: "petrol", seats: 5, daily_rate: 1000, status: "available",
   }).select("id").single(), "create vehicle");
 
+  const templateId = assertOk(await client.rpc("create_rental_contract_template", {
+    p_business_id: business.id, p_name: "E2E " + label + " " + randomBytes(3).toString("hex"),
+    p_description: "Template de contrato isolado do negócio de teste",
+  }), "create business contract template");
+  const templateVersionId = assertOk(await client.rpc("publish_rental_contract_template", {
+    p_template_id: templateId, p_title: "Contrato E2E", p_body: "Contrato {{contract_number}} para {{customer_name}}. Veículo: {{vehicle}}.",
+  }), "publish business contract template");
+
   const reservationId = assertOk(await client.rpc("create_reservation", {
     p_business_id: business.id, p_vehicle_id: vehicle.id, p_customer_id: customer.id,
     p_start_at: new Date(Date.now() + 86400000).toISOString(),
@@ -72,9 +80,9 @@ async function createScenario(label: string): Promise<Scenario> {
   const contractId = assertOk(await client.rpc("create_rental_contract", {
     p_business_id: business.id, p_reservation_id: reservationId,
   }), "create draft contract");
-  assertOk(await client.rpc("issue_rental_contract", {
-    p_contract_id: contractId,
-  }), "issue rental contract");
+  assertOk(await client.rpc("issue_rental_contract_from_template", {
+    p_contract_id: contractId, p_template_version_id: templateVersionId,
+  }), "issue contract from business template");
   const inspectionId = assertOk(await client.rpc("record_rental_vehicle_inspection", {
     p_contract_id: contractId, p_type: "handover", p_odometer: 45000, p_fuel: 75,
     p_checklist: { bodywork: true, tyres: true, lights: true }, p_notes: "Registo original imutável do teste",
