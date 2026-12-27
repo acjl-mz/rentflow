@@ -1,5 +1,5 @@
 # RentFlow — plataforma E2E centralizada (M7)
-**Estado:** infraestrutura base em construção; ainda não estabilizada por evidência verde.
+**Estado:** aceitação integrada Web M7 validada em ambiente local efémero; integração na linha de produção, validação operacional em produção e gates humanos continuam pendentes.
 
 **Estado actualizado em 27-12-2026:** suite integrada M7 executada com sucesso no commit `a12d34d0a756a28583607ccaa113bd0b2e0cf3c8`; ver registo de evidências abaixo. Esta actualização prevalece sobre as limitações históricas datadas de 25-12-2026 mais abaixo. Não representa fecho global de M7 nem autorização de produção.
 
@@ -61,6 +61,9 @@ O E2E integrado exercitou a página pública do locatário e a interface autenti
 
 ## Organização
 M7 é o único milestone que executa campanhas de aceitação funcional, integração, regressão, segurança, acessibilidade, desempenho e E2E dos M1–M6. M1–M6 concentram-se na construção. Verificações locais indispensáveis à engenharia não constituem gates de aceitação.
+
+## Nota de leitura do histórico
+As secções históricas abaixo preservam decisões e limitações registadas em datas anteriores. Quando contradizem a evidência integrada datada de 27-12-2026 acima, prevalece o registo actualizado: a campanha actual aplicou migrations M1–M7 no Supabase local efémero, executou Auth/PostgREST/Storage reais nesse ambiente e validou isolamento multi-tenant com sessões independentes. Isto não equivale a validação no Supabase de produção, nem autoriza merge, migration remota ou deploy.
 
 ## Infraestrutura existente
 - Playwright arranca apenas com `RENTFLOW_E2E=1` e valida o destino Supabase antes de iniciar o servidor.
