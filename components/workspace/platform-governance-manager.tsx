@@ -5,6 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 type Rule = { id:string; currency_code:string; lessor_share_bps:number; platform_share_bps:number; valid_from:string; valid_until:string|null };
 type Template = { id:string; name:string; description:string|null; status:string; current_version:number|null; rental_contract_template_versions?:{id:string;version_number:number;title:string;published_at:string}[] };
 const dateFormat = new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium"});
+const toLocalDateTimeInput = (date:Date) => {
+ const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+ return local.toISOString().slice(0,16);
+};
 
 export function PlatformGovernanceManager(){
  const [rules,setRules]=useState<Rule[]>([]);
@@ -12,7 +16,7 @@ export function PlatformGovernanceManager(){
  const [currency,setCurrency]=useState("MZN");
  const [lessor,setLessor]=useState("");
  const [platform,setPlatform]=useState("");
- const [validFrom,setValidFrom]=useState(()=>new Date().toISOString().slice(0,16));
+ const [validFrom,setValidFrom]=useState(()=>toLocalDateTimeInput(new Date()));
  const [validUntil,setValidUntil]=useState("");
  const [name,setName]=useState("");
  const [description,setDescription]=useState("");
