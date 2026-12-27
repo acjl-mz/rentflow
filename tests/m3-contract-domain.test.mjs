@@ -76,17 +76,24 @@ test("M3.2 templates are tenant-scoped with immutable published revisions", () =
   assert.match(templateMigration,/grant select on public\.rental_contract_templates, public\.rental_contract_template_versions to authenticated/i);
   assert.match(templateMigration,/private\.has_business_role\(v_template\.business_id/);
 });
-test("M3.2 template APIs validate content and scope every record to active business", () => {
-  assert.match(templateApi,/createApiContext\(request\)/);
-  assert.match(templateApi,/create_rental_contract_template/);
-  assert.match(templatePublishApi,/publish_rental_contract_template/);
-  assert.match(templatePublishApi,/eq\("business_id", business\.id\)/);
-  assert.match(templatePublishApi,/value\.body\.length > 30000/);
+test("M7 governance makes business template API read-only and exposes only published global templates", () => {
+  assert.ok(templateApi.includes("createApiContext(request)"));
+  assert.ok(templateApi.includes('.is("business_id", null)'));
+  assert.ok(templateApi.includes('.eq("status", "active")'));
+  assert.ok(templateApi.includes("geridos exclusivamente pelo RentFlow"));
+  assert.ok(templateApi.includes("status: 403"));
+  assert.ok(!templateApi.includes("create_rental_contract_template"));
+  assert.ok(templatePublishApi.includes("createApiContext(request)"));
+  assert.ok(templatePublishApi.includes('eq("business_id", business.id)'));
+  assert.ok(templatePublishApi.includes("publish_rental_contract_template"));
 });
-test("M3.2 UI supports business-authored templates and version publication", () => {
-  assert.match(templateManager,/Modelos próprios do negócio/);
-  assert.match(templateManager,/Publicar nova versão/);
-  assert.match(templateManager,/conteúdo é definido e validado pelo negócio/i);
+test("M7 business template UI is read-only and directs issuance to official versions", () => {
+  assert.ok(templateManager.includes("BIBLIOTECA OFICIAL RENTFLOW"));
+  assert.ok(templateManager.includes("geridos centralmente pelo RentFlow"));
+  assert.ok(!templateManager.includes("async function create("));
+  assert.ok(!templateManager.includes("async function publish("));
+  assert.ok(manager.includes("Seleccione um modelo oficial"));
+  assert.ok(manager.includes("disabled={busy || !templateByContract[item.id]}"));
 });
 
 test("M3.2 published template content hash is valid SHA-256 and migration SQL is complete", () => {

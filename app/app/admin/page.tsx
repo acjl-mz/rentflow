@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { PlatformGovernanceManager } from "@/components/workspace/platform-governance-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +26,14 @@ export default async function AdminPage() {
           <p>A autorização é validada pela função segura do RentFlow Core. Não depende de metadata editável pelo utilizador nem de memberships empresariais.</p>
           <small>Conta autenticada: {user.email}</small>
         </article>
-        <article className="workspace-card">
-          <span className="workspace-card-kicker">GOVERNAÇÃO</span>
-          <h2>Gestão global</h2>
-          <p>Os módulos de gestão global serão disponibilizados progressivamente, com auditoria e permissões específicas.</p>
-        </article>
+      </section>
+      <section className="workspace-section">
+        <div className="workspace-section-heading">
+          <span className="workspace-card-kicker">CONTROLO EXCLUSIVO DA PLATAFORMA</span>
+          <h2>Políticas e modelos oficiais</h2>
+          <p>Configuração central auditável. Os negócios não podem alterar a comissão nem publicar modelos contratuais da plataforma.</p>
+        </div>
+        <PlatformGovernanceManager />
       </section>
     </main>
   );

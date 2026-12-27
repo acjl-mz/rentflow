@@ -194,20 +194,20 @@ test("distribution uses the commercial rule effective when the receipt was confi
   assert.ok(!fn.includes("r.valid_from<=now()"), "delayed calculation must not retroactively change the commission");
 });
 
-test("finance forms preserve entered values after server-side rejection", () => {
+test("finance charge form preserves entered values after server-side rejection", () => {
   assert.ok(manager.includes("return true;"), "finance action must report success to form handlers");
   assert.ok(manager.includes("if (saved) { setDescription"), "failed charge creation must preserve the form");
-  assert.ok(manager.includes("if (saved) { setLessor"), "failed rule creation must preserve the form");
 });
 
-
-test("distribution rule UI supports bounded effective periods and uses local datetime input", () => {
-  assert.ok(manager.includes("localDateTimeInput"), "datetime-local must be initialized in local time");
-  assert.ok(manager.includes("Válida até (opcional)"), "commercial rules must allow a defined end date");
-  assert.ok(manager.includes("valid_until: validUntil ? new Date(validUntil).toISOString() : null"), "rule expiry must be sent to the API");
-  assert.ok(manager.includes("new Date(validUntil) <= new Date(validFrom)"), "invalid effective periods must be blocked in the UI");
+test("business finance UI reads centrally governed commission rules without editing them", () => {
+  assert.ok(manager.includes("rental_platform_distribution_rules") || manager.includes("/api/core/charges"), "finance workspace loads platform distribution rules");
+  assert.ok(manager.includes("definidas exclusivamente pela administração global do RentFlow"), "commission owner is clearly identified");
+  assert.ok(manager.includes("policy_owner") || manager.includes("rules"), "platform rule data is displayed as read-only context");
+  assert.doesNotMatch(manager,/async function createRule/);
+  assert.doesNotMatch(manager,/setLessor/);
+  assert.match(rulesApi,/status: 403/);
+  assert.match(rulesApi,/exclusivamente pela administração global/);
 });
-
 
 test("finance and customer payment interfaces never expose unknown enum codes as raw technical text", () => {
   assert.ok(manager.includes('statusLabels[charge.status] ?? "Estado em actualização"'));
@@ -250,12 +250,12 @@ test("native Business finance maps charge contract UUIDs to human contract numbe
 });
 
 
-test("M4 validation workflow includes native mobile TypeScript validation", () => {
+test("M4 validation workflow remains scoped to Web acceptance", () => {
   const workflow = read("../.github/workflows/m4-validation.yml");
-  assert.ok(workflow.includes("mobile-business:"), "native mobile validation job missing");
-  assert.ok(workflow.includes("working-directory: apps/mobile"), "mobile job must run in the app package");
-  assert.ok(workflow.includes("npm install --no-package-lock"), "CI must not rewrite or require a missing mobile lockfile");
-  assert.ok(workflow.includes("npm run typecheck"), "mobile TypeScript must be checked");
+  assert.ok(!workflow.includes("mobile-business:"), "mobile validation must remain suspended until Web production closure");
+  assert.ok(workflow.includes("m4-browser-e2e:"), "Web browser acceptance job must remain enabled");
+  assert.ok(workflow.includes("e2e/m4-payments.spec.ts"), "Web payment E2E must remain covered");
+  assert.ok(workflow.includes("npm run build"), "Web production build must remain covered");
 });
 
 

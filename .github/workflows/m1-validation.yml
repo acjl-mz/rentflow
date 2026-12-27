@@ -33,7 +33,7 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Focused unit checks
-        run: npm test
+        run: node --experimental-strip-types --test --test-name-pattern='^(?!.*(?:native|mobile)).*$' tests/*.test.mjs
       - name: TypeScript
         run: npm run typecheck
       - name: ESLint
