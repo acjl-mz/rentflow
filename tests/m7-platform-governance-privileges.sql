@@ -1,5 +1,6 @@
 -- Executed only against the disposable local Supabase stack in CI.
--- Validate effective PostgreSQL EXECUTE privileges after the M7 migration.
+-- Validate effective PostgreSQL EXECUTE privileges after the M7 migration,
+-- then exercise the authorization boundary as authenticated non-admin/admin users.
 do $$
 declare
   item record;
@@ -37,3 +38,49 @@ begin
     end if;
   end loop;
 end $$;
+
+-- A normal authenticated identity may invoke the guarded RPCs, but must not
+-- be able to create platform commission policy or create/publish system templates.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+do $$
+begin
+  begin
+    perform public.create_platform_distribution_rule('XTS', 7000, 3000, now() + interval '100 years', null);
+    raise exception 'M7 authorization assertion failed: non-admin created platform distribution rule';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    perform public.create_rental_contract_template(null, 'CI non-admin template', 'Must be rejected');
+    raise exception 'M7 authorization assertion failed: non-admin created system template';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    perform public.publish_rental_contract_template(gen_random_uuid(), 'CI non-admin publish', 'Must be rejected');
+    raise exception 'M7 authorization assertion failed: non-admin published system template';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $$;
+
+-- The separately seeded, isolated global-admin identity must be able to
+-- create a policy and create/publish an official system template.
+select set_config('request.jwt.claim.sub', :'admin_user_id', true);
+do $$
+declare
+  v_template_id uuid;
+  v_version_id uuid;
+begin
+  perform public.create_platform_distribution_rule('XTS', 6000, 4000, now() + interval '100 years', null);
+  v_template_id := public.create_rental_contract_template(null, 'CI M7 ' || gen_random_uuid()::text, 'Isolated acceptance template');
+  v_version_id := public.publish_rental_contract_template(v_template_id, 'CI M7 published', 'Official template body');
+  if v_template_id is null or v_version_id is null then
+    raise exception 'M7 authorization assertion failed: global admin could not publish an official template';
+  end if;
+end $$;
+rollback;
