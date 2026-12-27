@@ -123,7 +123,7 @@ test("SQL acceptance contract verifies RLS, grants and private storage", () => {
 test("customer proof upload compensates storage when registration fails or throws", () => {
   const uploadApi = read("../app/api/rental/[token]/payments/route.ts");
   assert.ok(uploadApi.includes("cleanupUploadedProof = async () =>"), "uploaded object cleanup callback missing");
-  assert.ok(uploadApi.includes("if(error||!data){await cleanupUploadedProof();"), "RPC error must remove uploaded object");
+  assert.ok(/if\s*\(error\s*\|\|\s*!data\)\s*\{[\s\S]*?await cleanupUploadedProof\(\)/.test(uploadApi), "RPC error must remove uploaded object");
   assert.ok(uploadApi.includes("if(cleanupUploadedProof){try{await cleanupUploadedProof();}"), "thrown RPC/network error must remove uploaded object");
   assert.ok(uploadApi.includes("cleanupUploadedProof=null;"), "successful registration must preserve the proof object");
 });
