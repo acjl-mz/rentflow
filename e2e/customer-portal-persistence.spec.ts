@@ -178,12 +178,12 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     expect(Number(paymentRows.amount)).toBe(2000);
     expect(paymentRows.charge_id).toBe(first.chargeId);
     const proofRow = assertOk(await service.from("rental_payment_proofs")
-      .select("storage_bucket,storage_path,sha256,file_size_bytes").eq("payment_transaction_id", proofResult.payment_id).single(), "independent proof metadata read");
+      .select("storage_bucket,storage_path,sha256,file_size_bytes").eq("payment_transaction_id", paymentRows.id).single(), "independent proof metadata read");
     expect(proofRow.storage_bucket).toBe("rentflow-payment-proofs");
     expect(proofRow.sha256).toBe(sha(pdf));
     const storedProof = assertOk(await service.storage.from("rentflow-payment-proofs").download(proofRow.storage_path), "download stored payment proof");
     expect(Buffer.from(await storedProof.arrayBuffer()).equals(pdf)).toBe(true);
-    checks.payment_proof = { passed: true, payment_id: proofResult.payment_id, bucket: proofRow.storage_bucket, sha256: proofRow.sha256, bytes_verified_after_download: true };
+    checks.payment_proof = { passed: true, payment_id: paymentRows.id, bucket: proofRow.storage_bucket, sha256: proofRow.sha256, bytes_verified_after_download: true };
 
     // Upload inspection evidence through the real browser form and private Storage route.
     await page.getByLabel("Adicionar fotografia à inspecção").setInputFiles({
