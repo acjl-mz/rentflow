@@ -105,7 +105,7 @@ async function api(path: string, init?: RequestInit) {
   return fetch(siteUrl + path, { ...init, headers: { ...(init?.headers ?? {}), "Cache-Control": "no-store" } });
 }
 
-test("M3 portal persistence: authenticated businesses, real Postgres/Storage, independent reads and negative access", async () => {
+test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage and negative access", async ({ page }) => {
   const testInfo = test.info();
   test.setTimeout(180_000);
   expect(baseUrl).toBeTruthy();
@@ -154,52 +154,49 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
     expect(new Date(linkRow.expires_at).getTime()).toBeLessThanOrEqual(Date.now() + 7 * 86400000 + 5000);
     checks.access_link = { passed: true, token_hash_matches: true, expiry_days: 7, raw_token_exposed: false };
 
-    const portalBefore = await api("/api/rental/" + first.accessToken);
-    expect(portalBefore.status).toBe(200);
-    const portalData = await portalBefore.json();
-    expect(portalData.contract.id).toBe(first.contractId);
-    expect(portalData.contract.status).toBe("issued");
-    expect(portalData.inspections[0].id).toBe(first.inspectionId);
-    expect(portalData.inspections[0].odometer_km).toBe(45000);
-    checks.portal = { passed: true, http_status: portalBefore.status, contract_status: portalData.contract.status };
+    // Open the real public bearer-link page: all displayed data is loaded from local Supabase.
+    await page.goto("/rental/" + first.accessToken);
+    await expect(page.getByRole("heading", { name: "Contrato E2E" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entrega e devolução" })).toBeVisible();
+    await expect(page.getByText(/45[\s\u00a0]?000 km/)).toBeVisible();
+    await expect(page.getByText("Renda E2E persistente")).toBeVisible();
+    checks.portal = { passed: true, real_browser_page: true, contract_id: first.contractId, inspection_id: first.inspectionId };
 
-    // Real upload to the private payment bucket and registration in Postgres.
-    const proofForm = new FormData();
-    proofForm.set("charge_id", first.chargeId);
-    proofForm.set("amount", "2000");
-    proofForm.set("reference", "RF-PERSIST-" + randomBytes(4).toString("hex"));
-    proofForm.set("file", new Blob([pdf], { type: "application/pdf" }), "payment-proof.pdf");
-    const proofResponse = await api("/api/rental/" + first.accessToken + "/payments", { method: "POST", body: proofForm });
-    expect(proofResponse.status).toBe(201);
-    const proofResult = await proofResponse.json();
-    expect(proofResult.payment_id).toBeTruthy();
+    // Submit the payment proof through the real browser form and production route implementation.
+    const paymentReference = "RF-PERSIST-" + randomBytes(4).toString("hex");
+    await page.getByLabel("Valor transferido").fill("2000");
+    await page.getByLabel("Referência bancária").fill(paymentReference);
+    await page.getByLabel("Comprovativo (PDF, JPEG ou PNG)").setInputFiles({
+      name: "payment-proof.pdf", mimeType: "application/pdf", buffer: pdf,
+    });
+    await page.getByRole("button", { name: "Submeter comprovativo" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Comprovativo submetido" })).toBeVisible();
 
     const paymentRows = assertOk(await service.from("rental_payment_transactions")
-      .select("id,status,amount,charge_id").eq("id", proofResult.payment_id).single(), "independent payment read");
+      .select("id,status,amount,charge_id").eq("charge_id", first.chargeId).order("created_at", { ascending: false }).limit(1).single(), "independent payment read");
     expect(paymentRows.status).toBe("proof_submitted");
     expect(Number(paymentRows.amount)).toBe(2000);
     expect(paymentRows.charge_id).toBe(first.chargeId);
     const proofRow = assertOk(await service.from("rental_payment_proofs")
-      .select("storage_bucket,storage_path,sha256,file_size_bytes").eq("payment_transaction_id", proofResult.payment_id).single(), "independent proof metadata read");
+      .select("storage_bucket,storage_path,sha256,file_size_bytes").eq("payment_transaction_id", paymentRows.id).single(), "independent proof metadata read");
     expect(proofRow.storage_bucket).toBe("rentflow-payment-proofs");
     expect(proofRow.sha256).toBe(sha(pdf));
     const storedProof = assertOk(await service.storage.from("rentflow-payment-proofs").download(proofRow.storage_path), "download stored payment proof");
     expect(Buffer.from(await storedProof.arrayBuffer()).equals(pdf)).toBe(true);
-    checks.payment_proof = { passed: true, payment_id: proofResult.payment_id, bucket: proofRow.storage_bucket, sha256: proofRow.sha256, bytes_verified_after_download: true };
+    checks.payment_proof = { passed: true, payment_id: paymentRows.id, bucket: proofRow.storage_bucket, sha256: proofRow.sha256, bytes_verified_after_download: true };
 
-    // Real upload to private vehicle evidence bucket through the bearer-token endpoint.
-    const evidenceForm = new FormData();
-    evidenceForm.set("inspection_id", first.inspectionId);
-    evidenceForm.set("caption", "Fotografia real da porta traseira");
-    evidenceForm.set("file", new Blob([png], { type: "image/png" }), "inspection.png");
-    const evidenceResponse = await api("/api/rental/" + first.accessToken + "/evidence", { method: "POST", body: evidenceForm });
-    expect(evidenceResponse.status).toBe(201);
-    const evidenceResult = await evidenceResponse.json();
-    expect(evidenceResult.evidence_id).toBeTruthy();
+    // Upload inspection evidence through the real browser form and private Storage route.
+    await page.getByLabel("Adicionar fotografia à inspecção").setInputFiles({
+      name: "inspection.png", mimeType: "image/png", buffer: png,
+    });
+    await page.getByLabel("Legenda (opcional)").fill("Fotografia real da porta traseira");
+    await page.getByRole("button", { name: "Enviar fotografia" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Fotografia adicionada" })).toBeVisible();
+    await expect(page.getByText("1 evidência(s) associada(s)")).toBeVisible();
 
     const evidenceRow = assertOk(await service.from("rental_inspection_evidence")
       .select("id,storage_bucket,storage_path,sha256,caption,customer_access_link_id,uploaded_by")
-      .eq("id", evidenceResult.evidence_id).single(), "independent evidence metadata read");
+      .eq("inspection_id", first.inspectionId).eq("caption", "Fotografia real da porta traseira").single(), "independent evidence metadata read");
     expect(evidenceRow.storage_bucket).toBe("rentflow-vehicle-documents");
     expect(evidenceRow.sha256).toBe(sha(png));
     expect(evidenceRow.caption).toBe("Fotografia real da porta traseira");
@@ -207,14 +204,13 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
     expect(evidenceRow.uploaded_by).toBeNull();
     const storedEvidence = assertOk(await service.storage.from("rentflow-vehicle-documents").download(evidenceRow.storage_path), "download stored inspection evidence");
     expect(Buffer.from(await storedEvidence.arrayBuffer()).equals(png)).toBe(true);
-    checks.inspection_photo = { passed: true, evidence_id: evidenceResult.evidence_id, bucket: evidenceRow.storage_bucket, sha256: evidenceRow.sha256, bytes_verified_after_download: true };
+    checks.inspection_photo = { passed: true, evidence_id: evidenceRow.id, bucket: evidenceRow.storage_bucket, sha256: evidenceRow.sha256, bytes_verified_after_download: true };
 
-    // Tenant asks for review through the public API; database enforces exactly 48 hours.
-    const reviewResponse = await api("/api/rental/" + first.accessToken, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ inspection_id: first.inspectionId, reason: "Peço revisão do risco na porta traseira." }),
-    });
-    expect(reviewResponse.status).toBe(201);
+    // Tenant requests the inspection review through the real portal UI.
+    await page.getByLabel("Discorda deste registo? Indique os pontos a rever").fill("Peço revisão do risco na porta traseira.");
+    await page.getByRole("button", { name: "Pedir revisão" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "48 horas" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Histórico de revisões" })).toBeVisible();
     const inspectionBeforeResolution = assertOk(await service.from("rental_vehicle_inspections")
       .select("status,odometer_km,fuel_percent,checklist,notes,review_requested_at,review_deadline")
       .eq("id", first.inspectionId).single(), "read inspection before lessor resolution");
@@ -228,13 +224,28 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
     expect(review.reason).toBe("Peço revisão do risco na porta traseira.");
     checks.review_request = { passed: true, review_id: review.id, status: review.status, enforced_deadline_hours: 48 };
 
-    // Only the authenticated lessor of this business may finalize the review.
-    assertOk(await first.client.rpc("finalize_rental_inspection_review", {
-      p_inspection_id: first.inspectionId, p_odometer: 45002, p_fuel: 70,
-      p_checklist: { bodywork: false, tyres: true, lights: true },
-      p_notes: "Actualização após análise da fotografia.",
-      p_resolution: "Risco confirmado após revisão da fotografia.",
-    }), "lessor finalizes inspection review");
+    // The lessor signs in through the real Web login and resolves the review in Contract Operations.
+    const lessorPage = await page.context().newPage();
+    await lessorPage.goto("/login");
+    await lessorPage.getByLabel("Email").fill(first.email);
+    await lessorPage.getByLabel("Palavra-passe").fill(first.password);
+    await lessorPage.getByRole("button", { name: "Entrar" }).click();
+    await expect(lessorPage).toHaveURL(/\/app/);
+    // New users have no active-business cookie yet. Wait for the workspace selector
+    // to establish it, then navigate through the actual business navigation.
+    await expect(lessorPage.getByText("WORKSPACE ACTIVO", { exact: true })).toBeVisible();
+    const contractsLink = lessorPage.getByRole("link", { name: "Contratos" });
+    await expect(contractsLink).toBeVisible();
+    await contractsLink.click();
+    await expect(lessorPage).toHaveURL(/\/app\/contracts/);
+    await expect(lessorPage.getByText("Pedido de revisão:", { exact: true })).toBeVisible();
+    await lessorPage.getByLabel("Quilometragem final (km)").fill("45002");
+    await lessorPage.getByLabel("Combustível final (%)").fill("70");
+    await lessorPage.getByLabel("Checklist final (JSON)").fill(JSON.stringify({ bodywork: false, tyres: true, lights: true }));
+    await lessorPage.getByLabel("Observações finais").fill("Actualização após análise da fotografia.");
+    await lessorPage.getByLabel("Fundamento/justificação da actualização").fill("Risco confirmado após revisão da fotografia.");
+    await lessorPage.getByRole("button", { name: "Registar estado final" }).click();
+    await expect(lessorPage.getByRole("status").filter({ hasText: "Revisão final registada como nova versão" })).toBeVisible();
 
     // A fresh client independently re-reads all persisted records and history.
     const independent = createClient(baseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -258,6 +269,11 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
     expect(resolvedReview.resolved_by).toBe(first.userId);
     checks.lessor_resolution = { passed: true, status: resolvedReview.status, original_inspection_preserved: true, revision_count: revisions.length, revision_odometer_km: revisions[0].odometer_km };
 
+    // The live page reflects the lessor's new revision while preserving the original inspection.
+    await page.reload();
+    await expect(page.getByText("Actualização final #1")).toBeVisible();
+    await expect(page.getByText("Risco confirmado após revisão da fotografia.", { exact: true })).toBeVisible();
+
     const portalAfter = await api("/api/rental/" + first.accessToken);
     expect(portalAfter.status).toBe(200);
     const finalPortal = await portalAfter.json();
@@ -269,7 +285,7 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
     const finalPayments = await paymentsAfter.json();
     expect(finalPayments.charges[0].payments[0].status).toBe("proof_submitted");
     expect(finalPayments.charges[0].pending_amount).toBe(2000);
-    checks.independent_persistence = { passed: true, fresh_service_client_read: true, payment_and_evidence_metadata_verified: true, portal_and_payment_api_reflect_persisted_data: true };
+    checks.independent_persistence = { passed: true, real_browser_ui_journey: true, fresh_service_client_read: true, payment_and_evidence_metadata_verified: true, portal_and_payment_api_reflect_persisted_data: true };
 
     // Cross-business access: token A cannot read or mutate contract/inspection B.
     const crossReview = await api("/api/rental/" + first.accessToken, {
