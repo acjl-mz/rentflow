@@ -107,5 +107,5 @@ begin
   ) then
     raise exception 'M7 audit assertion failed: system template publication was not audited';
   end if;
-end $;
+end $$;
 rollback;
