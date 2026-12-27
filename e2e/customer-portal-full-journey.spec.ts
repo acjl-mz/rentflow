@@ -86,7 +86,9 @@ test("customer portal full journey: issue/revoke link, inspect, upload proof/evi
   });
   await page.route(`**/api/rental/${token}/payments`, async route => {
     if (route.request().method() === "POST") {
-      const body = (await route.request().postDataBuffer()).toString("utf8");
+      const buffer = await route.request().postDataBuffer();
+      expect(buffer).not.toBeNull();
+      const body = buffer?.toString("utf8") ?? "";
       expect(body).toContain(chargeId);
       expect(body).toContain("E2E-PORTAL-001");
       proofCount += 1;
