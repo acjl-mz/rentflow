@@ -34,6 +34,61 @@ create table private.platform_configuration_audit (
 );
 revoke all on private.platform_configuration_audit from public, anon, authenticated;
 
+-- Global system templates have no business_id. Route their audit trail to
+-- the platform-owned audit log rather than tenant audit_events, whose
+-- business_id is intentionally NOT NULL.
+create or replace function private.audit_operational_record()
+returns trigger language plpgsql security definer set search_path='pg_catalog'
+as $
+declare
+  v_row jsonb;
+  v_before jsonb;
+  v_actor uuid;
+begin
+  if tg_op='DELETE' then
+    v_row := to_jsonb(old);
+    v_before := v_row;
+  else
+    v_row := to_jsonb(new);
+    if tg_op='UPDATE' then v_before := to_jsonb(old); end if;
+  end if;
+
+  v_actor := coalesce((select auth.uid()), nullif(v_row->>'created_by','')::uuid);
+
+  if nullif(v_row->>'business_id','') is null then
+    if v_actor is null then
+      raise exception 'Platform audit actor is required' using errcode='23502';
+    end if;
+    insert into private.platform_configuration_audit(
+      actor_user_id, action, entity_type, entity_id, before_data, after_data
+    ) values (
+      v_actor,
+      'platform.' || lower(tg_table_name) || '.' || lower(tg_op),
+      tg_table_name,
+      (v_row->>'id')::uuid,
+      v_before,
+      v_row
+    );
+  else
+    insert into public.audit_events(
+      business_id,actor_user_id,action,entity_type,entity_id,before_data,after_data,metadata
+    ) values (
+      (v_row->>'business_id')::uuid,
+      v_actor,
+      lower(tg_table_name)||'.'||lower(tg_op),
+      tg_table_name,
+      v_row->>'id',
+      v_before,
+      case when tg_op='DELETE' then null else v_row end,
+      jsonb_build_object('source','database_trigger')
+    );
+  end if;
+
+  if tg_op='DELETE' then return old; else return new; end if;
+end;
+$;
+revoke all on function private.audit_operational_record() from public,anon,authenticated;
+
 create or replace function private.create_platform_distribution_rule(
   p_currency_code text,
   p_lessor_share_bps integer,
