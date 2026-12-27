@@ -36,7 +36,7 @@ type Scenario = {
   accessLinkId: string;
 };
 
-async function createScenario(label: string, templateVersionId: string): Promise<Scenario> {
+async function createScenario(label: string): Promise<Scenario> {
   const email = "rentflow-" + label + "-" + randomBytes(5).toString("hex") + "@example.test";
   const password = randomBytes(24).toString("hex");
   const created = assertOk(await service.auth.admin.createUser({
@@ -49,6 +49,10 @@ async function createScenario(label: string, templateVersionId: string): Promise
     name: "RentFlow " + label + " " + randomBytes(3).toString("hex"),
     created_by: created.user.id, currency_code: "MZN", country_code: "MZ", timezone: "Africa/Maputo",
   }).select("id").single(), "create test business");
+
+  assertOk(await service.from("business_memberships").insert({
+    business_id: business.id, user_id: created.user.id, role: "owner", status: "active", joined_at: new Date().toISOString(),
+  }).select("id").single(), "assign authenticated lessor as business owner");
 
   const customer = assertOk(await client.from("customers").insert({
     business_id: business.id, full_name: "Cliente " + label, phone: "+258840000001",
@@ -68,9 +72,9 @@ async function createScenario(label: string, templateVersionId: string): Promise
   const contractId = assertOk(await client.rpc("create_rental_contract", {
     p_business_id: business.id, p_reservation_id: reservationId,
   }), "create draft contract");
-  assertOk(await client.rpc("issue_rental_contract_from_template", {
-    p_contract_id: contractId, p_template_version_id: templateVersionId,
-  }), "issue contract from published template");
+  assertOk(await client.rpc("issue_rental_contract", {
+    p_contract_id: contractId,
+  }), "issue rental contract");
   const inspectionId = assertOk(await client.rpc("record_rental_vehicle_inspection", {
     p_contract_id: contractId, p_type: "handover", p_odometer: 45000, p_fuel: 75,
     p_checklist: { bodywork: true, tyres: true, lights: true }, p_notes: "Registo original imutável do teste",
@@ -106,18 +110,8 @@ test("M3 portal persistence: authenticated businesses, real Postgres/Storage, in
   expect(adminEmail).toBeTruthy();
   expect(adminPassword).toBeTruthy();
 
-  const platformAdmin: any = createClient(baseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  assertOk(await platformAdmin.auth.signInWithPassword({ email: adminEmail, password: adminPassword }), "authenticate seeded global administrator");
-  const templateId = assertOk(await platformAdmin.rpc("create_rental_contract_template", {
-    p_business_id: null, p_name: "E2E " + randomBytes(5).toString("hex"),
-    p_description: "Template isolado para aceitação de persistência",
-  }), "create system template");
-  const templateVersionId = assertOk(await platformAdmin.rpc("publish_rental_contract_template", {
-    p_template_id: templateId, p_title: "Contrato E2E", p_body: "Contrato {{contract_number}} para {{customer_name}}. Veículo: {{vehicle}}.",
-  }), "publish system template");
-
-  const first = await createScenario("lessor-a", templateVersionId);
-  const second = await createScenario("lessor-b", templateVersionId);
+  const first = await createScenario("lessor-a");
+  const second = await createScenario("lessor-b");
 
   try {
     // Valid bearer link and its seven-day expiry are persisted as a token hash only.
