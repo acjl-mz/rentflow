@@ -76,17 +76,24 @@ test("M3.2 templates are tenant-scoped with immutable published revisions", () =
   assert.match(templateMigration,/grant select on public\.rental_contract_templates, public\.rental_contract_template_versions to authenticated/i);
   assert.match(templateMigration,/private\.has_business_role\(v_template\.business_id/);
 });
-test("M3.2 template APIs validate content and scope every record to active business", () => {
-  assert.match(templateApi,/createApiContext\(request\)/);
-  assert.match(templateApi,/create_rental_contract_template/);
+test("M7 governance makes business template API read-only and exposes only published global templates", () => {
+  assert.match(templateApi,/createApiContext\\(request\\)/);
+  assert.match(templateApi,/\\.is\\("business_id", null\\)/);
+  assert.match(templateApi,/\\.eq\\("status", "active"\\)/);
+  assert.match(templateApi,/geridos exclusivamente pelo RentFlow/);
+  assert.match(templateApi,/status: 403/);
+  assert.doesNotMatch(templateApi,/create_rental_contract_template/);
+  assert.match(templatePublishApi,/createApiContext\\(request\\)/);
+  assert.match(templatePublishApi,/eq\\("business_id", business\\.id\\)/);
   assert.match(templatePublishApi,/publish_rental_contract_template/);
-  assert.match(templatePublishApi,/eq\("business_id", business\.id\)/);
-  assert.match(templatePublishApi,/value\.body\.length > 30000/);
 });
-test("M3.2 UI supports business-authored templates and version publication", () => {
-  assert.match(templateManager,/Modelos próprios do negócio/);
-  assert.match(templateManager,/Publicar nova versão/);
-  assert.match(templateManager,/conteúdo é definido e validado pelo negócio/i);
+test("M7 business template UI is read-only and directs issuance to official versions", () => {
+  assert.match(templateManager,/BIBLIOTECA OFICIAL RENTFLOW/);
+  assert.match(templateManager,/geridos centralmente pelo RentFlow/);
+  assert.doesNotMatch(templateManager,/async function create\\(/);
+  assert.doesNotMatch(templateManager,/async function publish\\(/);
+  assert.match(manager,/Seleccione um modelo oficial/);
+  assert.match(manager,/disabled=\\{busy \\|\\| !templateByContract\\[item\\.id\\]\\}/);
 });
 
 test("M3.2 published template content hash is valid SHA-256 and migration SQL is complete", () => {
