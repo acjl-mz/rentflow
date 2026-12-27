@@ -89,9 +89,10 @@ test("issued contracts expose revocable secure tenant web access", () => {
 
 test("tenant web portal includes contract, inspection review and payment workflows", () => {
   const portal = read("../components/rental/customer-portal.tsx");
+  const portalPage = read("../app/rental/[token]/page.tsx");
   const payments = read("../components/rental/customer-payments.tsx");
   const paymentApi = read("../app/api/rental/[token]/payments/route.ts");
-  assert.match(portal, /CustomerPaymentsPortal token=\{token\}/);
+  assert.match(portalPage, /CustomerPaymentsPortal token=\{token\}/);
   assert.match(portal, /Pedir revisão/);
   assert.match(portal, /Histórico de revisões/);
   assert.match(payments, /Submeter comprovativo/);
