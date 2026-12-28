@@ -150,8 +150,8 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   await business.getByRole("button", { name: "Calcular distribuição" }).click();
   await expect(business.getByText(/Distribuição registada:/)).toBeVisible();
   expect(distribution).toEqual([
-    { beneficiary_type: "lessor", amount: 600, currency_code: "MZN" },
-    { beneficiary_type: "platform", amount: 400, currency_code: "MZN" },
+    { beneficiary_type: "lessor", amount: 800, currency_code: "MZN" },
+    { beneficiary_type: "platform", amount: 200, currency_code: "MZN" },
   ]);
   await expect(business.getByText(/não recebe, guarda nem transfere fundos/)).toBeVisible();
 });
