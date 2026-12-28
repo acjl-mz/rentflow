@@ -20,7 +20,9 @@ begin
       ('public.publish_rental_contract_template(uuid,text,text)', true),
       ('private.publish_rental_contract_template(uuid,text,text)', true),
       ('public.issue_rental_contract_from_template(uuid,uuid)', true),
-      ('private.issue_rental_contract_from_template(uuid,uuid)', true)
+      ('private.issue_rental_contract_from_template(uuid,uuid)', true),
+      ('public.list_platform_configuration_audit(integer)', true),
+      ('private.list_platform_configuration_audit(integer)', true)
     ) as checks(signature, authenticated_expected)
   loop
     fn := to_regprocedure(item.signature);
@@ -62,6 +64,11 @@ begin
   if has_table_privilege('anon','private.platform_configuration_audit','SELECT')
      or has_table_privilege('authenticated','private.platform_configuration_audit','SELECT') then
     raise exception 'M7 audit privacy assertion failed: tenant/anon can read platform audit';
+  end if;
+  if has_table_privilege('anon','private.platform_configuration_audit','INSERT')
+     or has_table_privilege('authenticated','private.platform_configuration_audit','INSERT')
+     or has_table_privilege('service_role','private.platform_configuration_audit','INSERT') then
+    raise exception 'M7 audit integrity assertion failed: direct audit INSERT privilege is granted';
   end if;
   if has_table_privilege('anon','public.rental_platform_distribution_rules','SELECT')
      or has_table_privilege('anon','public.rental_contract_templates','SELECT')
@@ -193,6 +200,10 @@ begin
         and entity_type='rental_contract_template_versions'
         and action='platform.rental_contract_template_versions.insert') <> 2 then
     raise exception 'M7 audit assertion failed: template revision insert history incomplete';
+  end if;
+  if (select count(*) from public.list_platform_configuration_audit(200)
+      where actor_user_id=v_actor and entity_id=v_template_id) < 3 then
+    raise exception 'M7 audit access assertion failed: Super Admin cannot read template audit history through guarded RPC';
   end if;
 end $$;
 
