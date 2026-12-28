@@ -59,3 +59,58 @@ revoke update, delete, truncate on table public.rental_contract_template_version
 
 comment on function private.reject_governance_history_mutation() is
   'Rejects mutation of append-only RentFlow governance evidence and published global revisions.';
+
+
+-- Super Admin-only read surface for the private governance audit.
+create or replace function private.list_platform_configuration_audit(p_limit integer default 100)
+returns table(
+  id bigint,
+  actor_user_id uuid,
+  action text,
+  entity_type text,
+  entity_id uuid,
+  before_data jsonb,
+  after_data jsonb,
+  occurred_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = 'pg_catalog'
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode='28000';
+  end if;
+  if not private.is_global_admin() then
+    raise exception 'Global administrator permission required' using errcode='42501';
+  end if;
+  return query
+    select a.id,a.actor_user_id,a.action,a.entity_type,a.entity_id,
+           a.before_data,a.after_data,a.occurred_at
+      from private.platform_configuration_audit a
+     order by a.occurred_at desc,a.id desc
+     limit greatest(1,least(coalesce(p_limit,100),200));
+end;
+$$;
+revoke all on function private.list_platform_configuration_audit(integer) from public,anon,authenticated,service_role;
+grant execute on function private.list_platform_configuration_audit(integer) to authenticated;
+
+create or replace function public.list_platform_configuration_audit(p_limit integer default 100)
+returns table(
+  id bigint,
+  actor_user_id uuid,
+  action text,
+  entity_type text,
+  entity_id uuid,
+  before_data jsonb,
+  after_data jsonb,
+  occurred_at timestamptz
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$ select * from private.list_platform_configuration_audit($1); $$;
+revoke all on function public.list_platform_configuration_audit(integer) from public,anon;
+grant execute on function public.list_platform_configuration_audit(integer) to authenticated;
