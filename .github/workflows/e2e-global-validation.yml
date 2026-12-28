@@ -18,6 +18,7 @@ on:
       - "components/workspace/profitability-report.tsx"
       - "e2e/m5-accounting.spec.ts"
       - "e2e/m6-expenses.spec.ts"
+      - "e2e/m6-real-profitability.spec.ts"
       - "e2e/m7-admin-access.spec.ts"
       - "e2e/business-workflow.spec.ts"
       - "e2e/support/**"
@@ -93,7 +94,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run real tenant isolation and responsive navigation E2E
-        run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts e2e/m5-accounting.spec.ts e2e/m6-expenses.spec.ts e2e/m7-admin-access.spec.ts e2e/business-workflow.spec.ts e2e/customer-portal-full-journey.spec.ts e2e/customer-portal-persistence.spec.ts
+        run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts e2e/m5-accounting.spec.ts e2e/m6-expenses.spec.ts e2e/m6-real-profitability.spec.ts e2e/m7-admin-access.spec.ts e2e/business-workflow.spec.ts e2e/customer-portal-full-journey.spec.ts e2e/customer-portal-persistence.spec.ts
         env:
           CI: "true"
       - name: Upload E2E evidence
