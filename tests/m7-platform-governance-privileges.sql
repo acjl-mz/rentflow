@@ -76,14 +76,53 @@ declare
   v_template_id uuid;
   v_version_id uuid;
 begin
-  perform public.create_platform_distribution_rule('XTS', 6000, 4000, now() + interval '100 years', null);
-  v_template_id := public.create_rental_contract_template(null, 'CI M7 ' || gen_random_uuid()::text, 'Isolated acceptance template');
-  v_version_id := public.publish_rental_contract_template(v_template_id, 'CI M7 published', 'Official template body');
-  if v_template_id is null or v_version_id is null then
-    raise exception 'M7 authorization assertion failed: global admin could not publish an official template';
-  end if;
+  declare
+    v_policy_id uuid;
+    v_valid_from timestamptz := now() + interval '100 years';
+    v_valid_until timestamptz := now() + interval '101 years';
+    v_lessor integer;
+    v_platform integer;
+    v_read_from timestamptz;
+    v_read_until timestamptz;
+    v_second_version_id uuid;
+    v_version_count integer;
+    v_hashes integer;
+  begin
+    v_policy_id := public.create_platform_distribution_rule('XTS', 8000, 2000, v_valid_from, v_valid_until);
+    select lessor_share_bps, platform_share_bps, valid_from, valid_until
+      into v_lessor, v_platform, v_read_from, v_read_until
+      from public.rental_platform_distribution_rules where id=v_policy_id;
+    if v_lessor <> 8000 or v_platform <> 2000 or v_read_from <> v_valid_from or v_read_until <> v_valid_until then
+      raise exception 'M7 persistence assertion failed: policy read-back does not match submitted values and period';
+    end if;
 
-end $$;
+    v_template_id := public.create_rental_contract_template(null, 'CI M7 ' || gen_random_uuid()::text, 'Isolated acceptance template');
+    v_version_id := public.publish_rental_contract_template(v_template_id, 'CI M7 published v1', 'Official template body version one');
+    v_second_version_id := public.publish_rental_contract_template(v_template_id, 'CI M7 published v2', 'Official template body version two');
+    if v_template_id is null or v_version_id is null or v_second_version_id is null then
+      raise exception 'M7 authorization assertion failed: global admin could not publish an official template';
+    end if;
+    select count(*) into v_version_count from public.rental_contract_template_versions
+      where template_id=v_template_id and business_id is null;
+    select count(distinct content_hash) into v_hashes from public.rental_contract_template_versions
+      where template_id=v_template_id and business_id is null;
+    if v_version_count <> 2 or v_hashes <> 2 or
+       (select current_version from public.rental_contract_templates where id=v_template_id) <> 2 then
+      raise exception 'M7 versioning assertion failed: publication did not preserve two immutable distinct versions';
+    end if;
+    if (select count(*) from private.platform_configuration_audit
+        where actor_user_id=auth.uid() and entity_id=v_policy_id
+          and action='platform.distribution_rule.created') <> 1 then
+      raise exception 'M7 audit assertion failed: policy audit missing or duplicated';
+    end if;
+    if (select count(*) from private.platform_configuration_audit
+        where actor_user_id=auth.uid() and entity_id=v_template_id
+          and action='platform.contract_template.published') <> 2 then
+      raise exception 'M7 audit assertion failed: template publication history incomplete';
+    end if;
+  end;
+
+end $;
 
 -- Audit records are deliberately private; inspect them only after leaving
 -- the authenticated role, preserving the isolated admin JWT claim.
