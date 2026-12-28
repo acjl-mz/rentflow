@@ -202,9 +202,10 @@ begin
   end if;
 
   if (select count(*) from private.platform_configuration_audit
-      where actor_user_id=v_actor and entity_id=v_template_id
+      where actor_user_id=v_actor
         and entity_type='rental_contract_template_versions'
-        and action='platform.rental_contract_template_versions.insert') <> 2 then
+        and action='platform.rental_contract_template_versions.insert'
+        and after_data->>'template_id'=v_template_id::text) <> 2 then
     raise exception 'M7 audit assertion failed: template revision insert history incomplete';
   end if;
   if (select count(*) from public.list_platform_configuration_audit(200)
