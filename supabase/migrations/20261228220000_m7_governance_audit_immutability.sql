@@ -115,9 +115,9 @@ create trigger global_contract_template_versions_no_truncate
 -- privileges. SECURITY DEFINER governance RPCs remain the sole write path.
 revoke insert, update, delete, truncate on table private.platform_configuration_audit
   from public, anon, authenticated, service_role;
-revoke update, delete, truncate on table public.rental_platform_distribution_rules
+revoke insert, update, delete, truncate on table public.rental_platform_distribution_rules
   from public, anon, authenticated, service_role;
-revoke update, delete, truncate on table public.rental_contract_template_versions
+revoke insert, update, delete, truncate on table public.rental_contract_template_versions
   from public, anon, authenticated, service_role;
 
 comment on function private.reject_governance_history_mutation() is
@@ -152,7 +152,7 @@ create trigger global_contract_templates_no_truncate
   before truncate on public.rental_contract_templates
   for each statement execute function private.reject_governance_history_mutation();
 
-revoke truncate on table public.rental_contract_templates
+revoke insert, update, delete, truncate on table public.rental_contract_templates
   from public, anon, authenticated, service_role;
 
 -- Super Admin-only read surface for the private governance audit.
