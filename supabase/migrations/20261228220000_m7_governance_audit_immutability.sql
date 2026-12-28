@@ -1,3 +1,67 @@
+-- Audit attribution must identify the authenticated actor, never silently
+-- substitute the original creator when a service context has no user identity.
+create or replace function private.audit_operational_record()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'pg_catalog'
+as $
+declare
+  v_row jsonb;
+  v_before jsonb;
+  v_after jsonb;
+  v_actor uuid := (select auth.uid());
+begin
+  if v_actor is null then
+    raise exception 'Authenticated audit actor is required'
+      using errcode = '28000';
+  end if;
+
+  if tg_op = 'INSERT' then
+    v_row := to_jsonb(new);
+    v_after := v_row;
+  elsif tg_op = 'UPDATE' then
+    v_row := to_jsonb(new);
+    v_before := to_jsonb(old);
+    v_after := v_row;
+  else
+    v_row := to_jsonb(old);
+    v_before := v_row;
+    v_after := jsonb_build_object('deleted', true);
+  end if;
+
+  if nullif(v_row->>'business_id','') is null then
+    insert into private.platform_configuration_audit(
+      actor_user_id, action, entity_type, entity_id, before_data, after_data
+    ) values (
+      v_actor,
+      'platform.' || lower(tg_table_name) || '.' || lower(tg_op),
+      tg_table_name,
+      (v_row->>'id')::uuid,
+      v_before,
+      v_after
+    );
+  else
+    insert into public.audit_events(
+      business_id, actor_user_id, action, entity_type, entity_id,
+      before_data, after_data, metadata
+    ) values (
+      (v_row->>'business_id')::uuid,
+      v_actor,
+      lower(tg_table_name)||'.'||lower(tg_op),
+      tg_table_name,
+      v_row->>'id',
+      v_before,
+      v_after,
+      jsonb_build_object('source','database_trigger')
+    );
+  end if;
+
+  if tg_op = 'DELETE' then return old; else return new; end if;
+end;
+$;
+revoke all on function private.audit_operational_record() from public, anon, authenticated, service_role;
+
 -- M7.3: make platform governance history append-only at the database boundary.
 -- Privileged application paths must use the audited SECURITY DEFINER RPCs;
 -- even service_role cannot rewrite or erase governance evidence.
