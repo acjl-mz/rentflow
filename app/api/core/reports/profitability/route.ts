@@ -2,7 +2,7 @@ import {NextResponse} from "next/server";
 import {createApiContext} from "@/lib/auth/api-context";
 import {getBusinessPermissions} from "@/lib/core/business-permissions";
 export const dynamic="force-dynamic";
-const validDate=(v:string|null)=>!!v&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"));
+const validDate=(v:string|null)=>{if(!v||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const parsed=new Date(v+"T00:00:00Z");return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===v;};
 export async function GET(request:Request){
  const context=await createApiContext(request);if(!context.ok)return NextResponse.json({error:context.error},{status:context.status});
  const {supabase,business}=context;if(!business)return NextResponse.json({error:"Seleccione um negócio activo."},{status:409});
