@@ -108,9 +108,9 @@ test("global admin can create and publish an official template and register a di
   const validFrom = new Date(Date.now() - 60_000).toISOString();
   const rule = await page.request.post("/api/core/admin/platform-distribution-rules", {
     data: {
-      currency_code: "MZN",
-      lessor_share_bps: 6000,
-      platform_share_bps: 4000,
+      currency_code: "USD",
+      lessor_share_bps: 8000,
+      platform_share_bps: 2000,
       valid_from: validFrom,
       valid_until: null,
     },
