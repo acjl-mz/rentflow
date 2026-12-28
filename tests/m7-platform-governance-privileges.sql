@@ -104,7 +104,13 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $$;
+  begin
+    perform public.list_platform_configuration_audit(100);
+    raise exception 'M7 authorization assertion failed: non-admin read platform audit';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $;
 
 -- The separately seeded, isolated global-admin identity must be able to
 -- create a policy and create/publish an official system template.
@@ -342,6 +348,34 @@ begin
   exception when sqlstate '55000' then v_blocked := true;
   end;
   if not v_blocked then raise exception 'M7 immutability assertion failed: governance audit DELETE was accepted'; end if;
+
+  v_blocked := false;
+  begin
+    truncate table public.rental_platform_distribution_rules;
+  exception when sqlstate '55000' then v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'M7 immutability assertion failed: platform policy TRUNCATE was accepted'; end if;
+
+  v_blocked := false;
+  begin
+    truncate table public.rental_contract_template_versions;
+  exception when sqlstate '55000' then v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'M7 immutability assertion failed: template version TRUNCATE was accepted'; end if;
+
+  v_blocked := false;
+  begin
+    truncate table public.rental_contract_templates;
+  exception when sqlstate '55000' then v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'M7 immutability assertion failed: official template catalogue TRUNCATE was accepted'; end if;
+
+  v_blocked := false;
+  begin
+    truncate table private.platform_configuration_audit;
+  exception when sqlstate '55000' then v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'M7 immutability assertion failed: governance audit TRUNCATE was accepted'; end if;
 
   if (select platform_share_bps from public.rental_platform_distribution_rules where id=v_rule_id) <> 2000
      or (select title from public.rental_contract_template_versions where id=v_version_id)='tampered'
