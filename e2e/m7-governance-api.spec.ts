@@ -200,6 +200,9 @@ test("Super Admin manages MZN commission and official templates through the Web 
   await expect(page.getByRole("status")).toContainText("Versão oficial publicada.");
   await expect(page.getByText(`Modelo visual E2E ${suffix}`, { exact: true })).toBeVisible();
   await expect(page.getByText(`v1 · Versão visual E2E ${suffix}`)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Histórico de governação" })).toBeVisible();
+  await expect(page.getByText("platform.contract_template.published").last()).toBeVisible();
+  await expect(page.getByText("platform.rental_contract_templates.insert").last()).toBeVisible();
   await page.screenshot({ path: "test-results/m7-super-admin-panel.png", fullPage: true });
 });
 
