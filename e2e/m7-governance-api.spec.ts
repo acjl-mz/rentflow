@@ -122,16 +122,35 @@ test("global admin can create and publish an official template and register a di
   const rules = await page.request.get("/api/core/admin/platform-distribution-rules");
   expect(rules.status()).toBe(200);
   const ruleList = await rules.json();
-  expect(ruleList.rules).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({
-        id: rulePayload.rule_id,
-        currency_code: "USD",
-        lessor_share_bps: 8000,
-        platform_share_bps: 2000,
-      }),
-    ]),
-  );
+  const persistedRule = ruleList.rules.find((item: { id: string }) => item.id === rulePayload.rule_id);
+  expect(persistedRule).toMatchObject({
+    id: rulePayload.rule_id,
+    currency_code: "USD",
+    lessor_share_bps: 8000,
+    platform_share_bps: 2000,
+    valid_until: null,
+  });
+  expect(new Date(persistedRule.valid_from).toISOString()).toBe(validFrom);
+
+  const overlappingRule = await page.request.post("/api/core/admin/platform-distribution-rules", {
+    data: {
+      currency_code: "USD",
+      lessor_share_bps: 7000,
+      platform_share_bps: 3000,
+      valid_from: new Date(Date.now() - 30_000).toISOString(),
+      valid_until: null,
+    },
+  });
+  expect(overlappingRule.status()).toBe(422);
+
+  const afterRejectedOverlap = await page.request.get("/api/core/admin/platform-distribution-rules");
+  expect(afterRejectedOverlap.status()).toBe(200);
+  const afterRejectedPayload = await afterRejectedOverlap.json();
+  expect(afterRejectedPayload.rules.filter((item: { currency_code: string }) => item.currency_code === "USD")).toHaveLength(1);
+  expect(afterRejectedPayload.rules.find((item: { id: string }) => item.id === rulePayload.rule_id)).toMatchObject({
+    lessor_share_bps: 8000,
+    platform_share_bps: 2000,
+  });
 });
 
 test("Super Admin manages MZN commission and official templates through the Web panel", async ({ page }) => {
@@ -146,9 +165,21 @@ test("Super Admin manages MZN commission and official templates through the Web 
   await expect(page.getByLabel("Comissão RentFlow (%)")).toHaveValue("20");
   await page.getByLabel("Parcela do locador (%)").fill("80");
   await page.getByLabel("Comissão RentFlow (%)").fill("20");
+  const mznValidFrom = new Date(await page.getByLabel("Válida desde").inputValue()).toISOString();
   await page.getByRole("button", { name: "Publicar política global" }).click();
   await expect(page.getByRole("status")).toContainText("Política global registada.");
   await expect(page.getByRole("cell", { name: "20%" }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Comissão da plataforma" })).toBeVisible();
+  const persistedMznResponse = await page.request.get("/api/core/admin/platform-distribution-rules");
+  expect(persistedMznResponse.status()).toBe(200);
+  const persistedMznRules = await persistedMznResponse.json();
+  const persistedMznRule = persistedMznRules.rules.find((item: { currency_code: string; platform_share_bps: number }) =>
+    item.currency_code === "MZN" && item.platform_share_bps === 2000
+  );
+  expect(persistedMznRule).toBeTruthy();
+  expect(persistedMznRule.lessor_share_bps).toBe(8000);
+  expect(new Date(persistedMznRule.valid_from).toISOString()).toBe(mznValidFrom);
 
   await page.getByLabel("Nome do modelo").fill(`Modelo visual E2E ${suffix}`);
   await page.getByLabel("Descrição").fill("Criado pelo painel Web em ambiente local de CI.");
