@@ -142,6 +142,8 @@ test("Super Admin manages MZN commission and official templates through the Web 
   await expect(page.getByRole("heading", { name: "Comissão da plataforma" })).toBeVisible();
 
   const suffix = Date.now();
+  await expect(page.getByLabel("Parcela do locador (%)")).toHaveValue("80");
+  await expect(page.getByLabel("Comissão RentFlow (%)")).toHaveValue("20");
   await page.getByLabel("Parcela do locador (%)").fill("80");
   await page.getByLabel("Comissão RentFlow (%)").fill("20");
   await page.getByRole("button", { name: "Publicar política global" }).click();
