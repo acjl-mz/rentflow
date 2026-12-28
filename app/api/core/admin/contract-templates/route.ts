@@ -27,8 +27,9 @@ export async function GET() {
         .order("version_number", { ascending: false })
     : { data: [], error: null };
   if (versionsError) return NextResponse.json({ error: "Não foi possível consultar as versões oficiais." }, { status: 500 });
-  const versionsByTemplate = new Map<string, NonNullable<typeof versions>> ();
-  for (const version of versions ?? []) {
+  type OfficialTemplateVersion = { id: string; template_id: string; version_number: number; title: string; published_at: string | null; content_hash: string | null };
+  const versionsByTemplate = new Map<string, OfficialTemplateVersion[]>();
+  for (const version of (versions ?? []) as OfficialTemplateVersion[]) {
     const current = versionsByTemplate.get(version.template_id) ?? [];
     current.push(version);
     versionsByTemplate.set(version.template_id, current);
