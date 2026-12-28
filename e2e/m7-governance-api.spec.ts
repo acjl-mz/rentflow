@@ -17,6 +17,7 @@ test("global governance APIs reject anonymous access", async ({ request }) => {
   const paths = [
     "/api/core/admin/contract-templates",
     "/api/core/admin/platform-distribution-rules",
+    "/api/core/admin/governance-audit",
     "/api/core/admin/contract-templates/00000000-0000-4000-8000-000000000001/publish",
   ];
 
@@ -60,6 +61,9 @@ test("authenticated regular users cannot access global governance APIs", async (
 
   const ruleList = await page.request.get("/api/core/admin/platform-distribution-rules");
   expect(ruleList.status()).toBe(403);
+
+  const auditList = await page.request.get("/api/core/admin/governance-audit");
+  expect(auditList.status()).toBe(403);
 
   const ruleCreate = await page.request.post("/api/core/admin/platform-distribution-rules", {
     data: {
@@ -156,6 +160,10 @@ test("global admin can create and publish an official template and register a di
 test("Super Admin manages MZN commission and official templates through the Web panel", async ({ page }) => {
   await signInAsGlobalAdmin(page);
   await page.goto("/app/admin");
+
+  const audit = await page.request.get("/api/core/admin/governance-audit?limit=100");
+  expect(audit.status()).toBe(200);
+  expect((await audit.json()).entries).toEqual(expect.any(Array));
 
   await expect(page.getByRole("heading", { name: "Centro de administração" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Comissão da plataforma" })).toBeVisible();
