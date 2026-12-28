@@ -605,6 +605,7 @@ export type Database = {
       decide_reservation_extension: { Args: { p_extension_id: string; p_decision: string; p_decision_note?: string | null }; Returns: string }
       update_pending_reservation: { Args: { p_business_id: string; p_reservation_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string }; Returns: string }
       is_global_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      list_platform_configuration_audit: { Args: { p_limit?: number }; Returns: Array<{ id: number; actor_user_id: string; action: string; entity_type: string; entity_id: string; before_data: Json | null; after_data: Json | null; occurred_at: string }> }
       create_reservation: { Args: { p_business_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string; p_notes?: string | null }; Returns: string }
       create_business: {
         Args: {
