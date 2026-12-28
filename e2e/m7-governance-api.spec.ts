@@ -40,6 +40,10 @@ test("authenticated regular users cannot access global governance APIs", async (
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/app(?:$|\?)/);
 
+  const adminPage = await page.request.get("/app/admin");
+  expect(adminPage.status()).toBe(307);
+  expect(adminPage.headers().location).toContain("/app");
+
   const templateList = await page.request.get("/api/core/admin/contract-templates");
   expect(templateList.status()).toBe(403);
 
@@ -130,6 +134,33 @@ test("global admin can create and publish an official template and register a di
   );
 });
 
+test("Super Admin manages MZN commission and official templates through the Web panel", async ({ page }) => {
+  await signInAsGlobalAdmin(page);
+  await page.goto("/app/admin");
+
+  await expect(page.getByRole("heading", { name: "Centro de administração" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Comissão da plataforma" })).toBeVisible();
+
+  const suffix = Date.now();
+  await page.getByLabel("Parcela do locador (%)").fill("65");
+  await page.getByLabel("Comissão RentFlow (%)").fill("35");
+  await page.getByRole("button", { name: "Publicar política global" }).click();
+  await expect(page.getByRole("status")).toContainText("Política global registada.");
+  await expect(page.getByRole("cell", { name: "35%" }).first()).toBeVisible();
+
+  await page.getByLabel("Nome do modelo").fill(`Modelo visual E2E ${suffix}`);
+  await page.getByLabel("Descrição").fill("Criado pelo painel Web em ambiente local de CI.");
+  await page.getByRole("button", { name: "Criar modelo oficial" }).click();
+  await expect(page.getByRole("status")).toContainText("Modelo oficial criado em rascunho.");
+
+  await page.getByLabel("Título da versão").fill(`Versão visual E2E ${suffix}`);
+  await page.getByLabel("Texto oficial aprovado").fill("Conteúdo de teste sem validade jurídica.");
+  await page.getByRole("button", { name: "Publicar nova versão" }).click();
+  await expect(page.getByRole("status")).toContainText("Versão oficial publicada.");
+  await expect(page.getByText(`Modelo visual E2E ${suffix}`)).toBeVisible();
+  await expect(page.getByText(`v1 · Versão visual E2E ${suffix}`)).toBeVisible();
+});
+
 test("global governance APIs validate malformed input before database writes", async ({ page }) => {
   await signInAsGlobalAdmin(page);
 
@@ -148,6 +179,17 @@ test("global governance APIs validate malformed input before database writes", a
     },
   });
   expect(invalidRule.status()).toBe(422);
+
+  const invalidPeriod = await page.request.post("/api/core/admin/platform-distribution-rules", {
+    data: {
+      currency_code: "MZN",
+      lessor_share_bps: 6000,
+      platform_share_bps: 4000,
+      valid_from: "2026-12-29T00:00:00.000Z",
+      valid_until: "2026-12-28T00:00:00.000Z",
+    },
+  });
+  expect(invalidPeriod.status()).toBe(422);
 
   const invalidPublish = await page.request.post(
     "/api/core/admin/contract-templates/not-a-uuid/publish",
