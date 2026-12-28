@@ -37,11 +37,11 @@ begin
       raise exception 'M7 privilege assertion failed: anon can execute %', item.signature;
     end if;
   end loop;
-end $;
+end $$;
 
 -- Tenant/anonymous roles have no direct write path to global rules, official
 -- templates, immutable template revisions, or the private governance audit.
-do $
+do $$
 declare
   v_table text;
 begin
@@ -68,7 +68,7 @@ begin
      or has_table_privilege('anon','public.rental_contract_template_versions','SELECT') then
     raise exception 'M7 anonymous read assertion failed: anon can read global governance data';
   end if;
-end $;
+end $$;
 
 -- A normal authenticated identity may invoke the guarded RPCs, but must not
 -- be able to create platform commission policy or create/publish system templates.
