@@ -246,7 +246,8 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     await expect(contractsLink).toBeVisible();
     await contractsLink.click();
     await expect(lessorPage).toHaveURL(/\/app\/contracts/);
-    await expect(lessorPage.getByText("Pedido de revisão:", { exact: true })).toBeVisible();
+    await expect(lessorPage.getByText(/Pedido de revisão:/)).toBeVisible();
+    await expect(lessorPage.getByText("Peço revisão do risco na porta traseira.", { exact: true })).toBeVisible();
     await lessorPage.screenshot({ path: "test-results/m3-lessor-review-desktop.png", fullPage: true });
     await lessorPage.getByLabel("Quilometragem final (km)").fill("45002");
     await lessorPage.getByLabel("Combustível final (%)").fill("70");
