@@ -37,7 +37,38 @@ begin
       raise exception 'M7 privilege assertion failed: anon can execute %', item.signature;
     end if;
   end loop;
-end $$;
+end $;
+
+-- Tenant/anonymous roles have no direct write path to global rules, official
+-- templates, immutable template revisions, or the private governance audit.
+do $
+declare
+  v_table text;
+begin
+  foreach v_table in array array[
+    'public.rental_platform_distribution_rules',
+    'public.rental_contract_templates',
+    'public.rental_contract_template_versions'
+  ] loop
+    if has_table_privilege('anon',v_table,'INSERT')
+       or has_table_privilege('anon',v_table,'UPDATE')
+       or has_table_privilege('anon',v_table,'DELETE')
+       or has_table_privilege('authenticated',v_table,'INSERT')
+       or has_table_privilege('authenticated',v_table,'UPDATE')
+       or has_table_privilege('authenticated',v_table,'DELETE') then
+      raise exception 'M7 direct-write assertion failed: tenant/anon table mutation privilege on %',v_table;
+    end if;
+  end loop;
+  if has_table_privilege('anon','private.platform_configuration_audit','SELECT')
+     or has_table_privilege('authenticated','private.platform_configuration_audit','SELECT') then
+    raise exception 'M7 audit privacy assertion failed: tenant/anon can read platform audit';
+  end if;
+  if has_table_privilege('anon','public.rental_platform_distribution_rules','SELECT')
+     or has_table_privilege('anon','public.rental_contract_templates','SELECT')
+     or has_table_privilege('anon','public.rental_contract_template_versions','SELECT') then
+    raise exception 'M7 anonymous read assertion failed: anon can read global governance data';
+  end if;
+end $;
 
 -- A normal authenticated identity may invoke the guarded RPCs, but must not
 -- be able to create platform commission policy or create/publish system templates.
