@@ -49,6 +49,13 @@ test("M6 profitability API aggregates persisted reservations and expenses for th
   expect(report.period).toEqual({from:"2026-12-01",to:"2026-12-28"});
   expect(report.summary).toEqual({completed_rentals:1,revenue:6000,expenses:1500,operating_result:4500});
   expect(report.by_vehicle).toContainEqual(expect.objectContaining({vehicle_id:vehicle.data.id,revenue:6000,expenses:1500,operating_result:4500}));
+  const narrower=await fetch("http://127.0.0.1:3000/api/core/reports/profitability?from=2026-12-21&to=2026-12-28",{headers});
+  expect(narrower.status).toBe(200);
+  const narrowerReport=await narrower.json() as {period:{from:string;to:string};summary:{completed_rentals:number;revenue:number;expenses:number;operating_result:number}};
+  expect(narrowerReport.period).toEqual({from:"2026-12-21",to:"2026-12-28"});
+  expect(narrowerReport.summary).toEqual({completed_rentals:0,revenue:0,expenses:0,operating_result:0});
+  const impossibleDate=await fetch("http://127.0.0.1:3000/api/core/reports/profitability?from=2026-02-31&to=2026-03-01",{headers});
+  expect(impossibleDate.status).toBe(422);
  }finally{
   // This test runs only against a disposable local Supabase instance in CI.
   // Keep audit-linked fixtures intact; the workflow destroys the entire stack.
