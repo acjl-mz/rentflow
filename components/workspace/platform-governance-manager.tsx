@@ -37,8 +37,8 @@ export function PlatformGovernanceManager(){
  const load=useCallback(async()=>{
   setLoading(true);setError("");
   try{
-   const [r,t]=await Promise.all([request("/api/core/admin/platform-distribution-rules"),request("/api/core/admin/contract-templates")]);
-   setRules(r.rules??[]);setTemplates(t.templates??[]);
+   const [r,t,a]=await Promise.all([request("/api/core/admin/platform-distribution-rules"),request("/api/core/admin/contract-templates"),request("/api/core/admin/governance-audit?limit=100")]);
+   setRules(r.rules??[]);setTemplates(t.templates??[]);setAudit(a.entries??[]);
   }catch(e){setError(e instanceof Error?e.message:"Falha ao carregar governação.");}
   finally{setLoading(false);}
  },[]);
@@ -102,6 +102,11 @@ export function PlatformGovernanceManager(){
    </div>
    <h3>Modelos e versões</h3>
    {templates.length===0?<p>Ainda não existem modelos oficiais.</p>:<div className="table-wrap"><table><thead><tr><th>MODELO</th><th>ESTADO</th><th>VERSÕES</th></tr></thead><tbody>{templates.map(t=><tr key={t.id}><td><b>{t.name}</b><small>{t.description??"—"}</small></td><td>{t.status==="active"?"Activo":"Rascunho"}</td><td>{(t.rental_contract_template_versions??[]).map(v=>"v"+v.version_number+" · "+v.title).join("; ")||"Sem versões publicadas"}</td></tr>)}</tbody></table></div>}
+  </article>
+  <article className="workspace-card">
+   <span className="workspace-card-kicker">TRILHO DE AUDITORIA PRIVADO</span><h2>Histórico de governação</h2>
+   <p>Registos cronológicos de criação e publicação de políticas e modelos oficiais. Esta consulta está disponível exclusivamente ao Super Admin; os dados de origem e as alterações ficam preservados para rastreabilidade.</p>
+   {loading?<p>A carregar auditoria…</p>:audit.length===0?<p>Ainda não existem operações de governação registadas.</p>:<div className="table-wrap"><table><thead><tr><th>DATA</th><th>ACTOR</th><th>OPERAÇÃO</th><th>ENTIDADE</th><th>ANTES / DEPOIS</th></tr></thead><tbody>{audit.map(entry=><tr key={entry.id}><td>{new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium",timeStyle:"short"}).format(new Date(entry.occurred_at))}</td><td><code>{entry.actor_user_id}</code></td><td>{entry.action}</td><td><span>{entry.entity_type}</span><small><code>{entry.entity_id}</code></small></td><td><details><summary>Consultar alterações</summary><p><b>Antes</b></p><pre>{JSON.stringify(entry.before_data,null,2)??"—"}</pre><p><b>Depois</b></p><pre>{JSON.stringify(entry.after_data,null,2)??"—"}</pre></details></td></tr>)}</tbody></table></div>}
   </article>
  </section>;
 }
