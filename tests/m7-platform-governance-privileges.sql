@@ -110,7 +110,7 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $;
+end $$;
 
 -- The separately seeded, isolated global-admin identity must be able to
 -- create a policy and create/publish an official system template.
