@@ -32,6 +32,8 @@ test("M6 profitability API aggregates persisted reservations and expenses for th
 
   const reservation=await client.rpc("create_reservation",{p_business_id:businessId!,p_vehicle_id:vehicle.data.id,p_customer_id:null,p_start_at:"2026-12-19T10:00:00.000Z",p_end_at:"2026-12-20T10:00:00.000Z",p_notes:"M6 real persistence E2E"});
   expect(reservation.error).toBeNull();
+  const confirmed=await client.from("reservations").update({status:"confirmed"}).eq("id",reservation.data);
+  expect(confirmed.error).toBeNull();
   const completed=await client.from("reservations").update({status:"completed"}).eq("id",reservation.data);
   expect(completed.error).toBeNull();
 
