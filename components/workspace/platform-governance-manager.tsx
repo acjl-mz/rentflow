@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 type Rule = { id:string; currency_code:string; lessor_share_bps:number; platform_share_bps:number; valid_from:string; valid_until:string|null };
+type AuditEntry = { id:number; actor_user_id:string; action:string; entity_type:string; entity_id:string; before_data:unknown; after_data:unknown; occurred_at:string };
 type Template = { id:string; name:string; description:string|null; status:string; current_version:number|null; rental_contract_template_versions?:{id:string;version_number:number;title:string;published_at:string}[] };
 const dateFormat = new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium"});
 const toLocalDateTimeInput = (date:Date) => {
@@ -12,7 +13,7 @@ const toLocalDateTimeInput = (date:Date) => {
 
 export function PlatformGovernanceManager(){
  const [rules,setRules]=useState<Rule[]>([]);
- const [templates,setTemplates]=useState<Template[]>([]);
+ const [templates,setTemplates]=useState<Template[]>([]);\n const [audit,setAudit]=useState<AuditEntry[]>([]);
  const [currency,setCurrency]=useState("MZN");
  // Initial commercial policy: 80% lessor / 20% RentFlow. Super Admin may change it here.
  const [lessor,setLessor]=useState("80");
