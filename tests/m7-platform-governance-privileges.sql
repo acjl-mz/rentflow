@@ -125,6 +125,20 @@ begin
     raise exception 'M7 persistence assertion failed: policy read-back does not match submitted values and period';
   end if;
 
+  -- A second rule for the same currency may not overlap the first rule's
+  -- effective period, and the rejected attempt must not mutate the first row.
+  begin
+    perform public.create_platform_distribution_rule(
+      'XTS', 7000, 3000, v_valid_from + interval '1 day', v_valid_until
+    );
+    raise exception 'M7 overlap assertion failed: overlapping policy was accepted';
+  exception when exclusion_violation then
+    null;
+  end;
+  if (select count(*) from public.rental_platform_distribution_rules where currency_code='XTS') <> 1 then
+    raise exception 'M7 overlap assertion failed: rejected policy changed the persisted rule set';
+  end if;
+
   v_template_id := public.create_rental_contract_template(null, 'CI M7 ' || gen_random_uuid()::text, 'Isolated acceptance template');
   v_version_one := public.publish_rental_contract_template(v_template_id, 'CI M7 published v1', 'Official template body version one');
   v_version_two := public.publish_rental_contract_template(v_template_id, 'CI M7 published v2', 'Official template body version two');
