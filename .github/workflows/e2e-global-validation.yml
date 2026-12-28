@@ -31,6 +31,8 @@ on:
       - "app/e2e-navigation/**"
       - "e2e/customer-portal-full-journey.spec.ts"
       - "e2e/customer-portal-persistence.spec.ts"
+      - "components/rental/customer-portal.tsx"
+      - "app/globals.css"
       - "e2e/tenant-context.spec.ts"
       - "e2e/workspace-navigation.spec.ts"
       - "playwright.config.ts"
