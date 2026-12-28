@@ -352,21 +352,21 @@ begin
 
   v_blocked := false;
   begin
-    truncate table public.rental_platform_distribution_rules;
+    truncate table public.rental_platform_distribution_rules cascade;
   exception when sqlstate '55000' then v_blocked := true;
   end;
   if not v_blocked then raise exception 'M7 immutability assertion failed: platform policy TRUNCATE was accepted'; end if;
 
   v_blocked := false;
   begin
-    truncate table public.rental_contract_template_versions;
+    truncate table public.rental_contract_template_versions cascade;
   exception when sqlstate '55000' then v_blocked := true;
   end;
   if not v_blocked then raise exception 'M7 immutability assertion failed: template version TRUNCATE was accepted'; end if;
 
   v_blocked := false;
   begin
-    truncate table public.rental_contract_templates;
+    truncate table public.rental_contract_templates cascade;
   exception when sqlstate '55000' then v_blocked := true;
   end;
   if not v_blocked then raise exception 'M7 immutability assertion failed: official template catalogue TRUNCATE was accepted'; end if;
