@@ -61,6 +61,29 @@ comment on function private.reject_governance_history_mutation() is
   'Rejects mutation of append-only RentFlow governance evidence and published global revisions.';
 
 
+
+-- Attach the audit writer to the system and legacy template tables. Without
+-- these triggers, the helper exists but template lifecycle changes are not
+-- actually written to the platform audit stream.
+drop trigger if exists rental_contract_templates_governance_audit on public.rental_contract_templates;
+create trigger rental_contract_templates_governance_audit
+  after insert or update or delete on public.rental_contract_templates
+  for each row execute function private.audit_operational_record();
+
+drop trigger if exists rental_contract_template_versions_governance_audit on public.rental_contract_template_versions;
+create trigger rental_contract_template_versions_governance_audit
+  after insert or update or delete on public.rental_contract_template_versions
+  for each row execute function private.audit_operational_record();
+
+-- A global template may be retired through a future explicit lifecycle
+-- operation, but must never be physically deleted from governance history.
+drop trigger if exists global_contract_templates_no_delete on public.rental_contract_templates;
+create trigger global_contract_templates_no_delete
+  before delete on public.rental_contract_templates
+  for each row
+  when (old.business_id is null)
+  execute function private.reject_governance_history_mutation();
+
 -- Super Admin-only read surface for the private governance audit.
 create or replace function private.list_platform_configuration_audit(p_limit integer default 100)
 returns table(
