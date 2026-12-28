@@ -434,11 +434,12 @@ export type Database = {
         ]
       }
       rental_contracts: {
-        Row: { id: string; business_id: string; reservation_id: string; status: string; contract_number: string; snapshot: Json; issued_at: string | null; current_version: number | null; created_by: string; created_at: string; updated_at: string }
-        Insert: { id?: string; business_id: string; reservation_id: string; status?: string; contract_number: string; snapshot: Json; issued_at?: string | null; current_version?: number | null; created_by: string; created_at?: string; updated_at?: string }
-        Update: { status?: string; issued_at?: string | null; current_version?: number | null; updated_at?: string }
+        Row: { id: string; business_id: string; reservation_id: string; status: string; contract_number: string; snapshot: Json; issued_at: string | null; current_version: number | null; template_version_id: string | null; document_title: string | null; document_body: string | null; document_hash: string | null; created_by: string; created_at: string; updated_at: string }
+        Insert: { id?: string; business_id: string; reservation_id: string; status?: string; contract_number: string; snapshot: Json; issued_at?: string | null; current_version?: number | null; template_version_id?: string | null; document_title?: string | null; document_body?: string | null; document_hash?: string | null; created_by: string; created_at?: string; updated_at?: string }
+        Update: { status?: string; issued_at?: string | null; current_version?: number | null; template_version_id?: string | null; document_title?: string | null; document_body?: string | null; document_hash?: string | null; updated_at?: string }
         Relationships: [
-          { foreignKeyName: "rental_contracts_reservation_business_fkey"; columns: ["reservation_id","business_id"]; isOneToOne: false; referencedRelation: "reservations"; referencedColumns: ["id","business_id"] }
+          { foreignKeyName: "rental_contracts_reservation_business_fkey"; columns: ["reservation_id","business_id"]; isOneToOne: false; referencedRelation: "reservations"; referencedColumns: ["id","business_id"] },
+          { foreignKeyName: "rental_contracts_template_version_id_fkey"; columns: ["template_version_id"]; isOneToOne: false; referencedRelation: "rental_contract_template_versions"; referencedColumns: ["id"] }
         ]
       }
       rental_contract_versions: {
