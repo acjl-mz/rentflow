@@ -274,4 +274,63 @@ begin
 end $m7test$;
 reset role;
 
+
+-- Published governance state and its audit trail are append-only even for
+-- privileged database sessions. These failures must leave the original rows intact.
+do $
+declare
+  v_rule_id uuid;
+  v_template_id uuid;
+  v_version_id uuid;
+  v_audit_id bigint;
+  v_blocked boolean;
+begin
+  select id into v_rule_id from public.rental_platform_distribution_rules where currency_code='XTS';
+  select id into v_template_id from public.rental_contract_templates
+   where business_id is null and name like 'CI M7 %' order by created_at desc limit 1;
+  select id into v_version_id from public.rental_contract_template_versions
+   where template_id=v_template_id and business_id is null order by version_number limit 1;
+  select id into v_audit_id from private.platform_configuration_audit
+   where entity_id=v_rule_id and action='platform.distribution_rule.created' limit 1;
+
+  if v_rule_id is null or v_template_id is null or v_version_id is null or v_audit_id is null then
+    raise exception 'M7 immutability fixture incomplete';
+  end if;
+
+  v_blocked := false;
+  begin
+    update public.rental_platform_distribution_rules set platform_share_bps=1900 where id=v_rule_id;
+  exception when sqlstate '55000' then v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'M7 immutability assertion failed: platform policy UPDATE was accepted'; end if;
+
+  v_blocked := false;
+  begin
+    delete from public.rental_platform_distribution_rules where id=v_rule_id;
+  exception when sqlstate '55000' then v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'M7 immutability assertion failed: platform policy DELETE was accepted'; end if;
+
+  v_blocked := false;
+  begin
+    update public.rental_contract_template_versions set title='tampered' where id=v_version_id;
+  exception when sqlstate '55000' then v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'M7 immutability assertion failed: published template version UPDATE was accepted'; end if;
+
+  v_blocked := false;
+  begin
+    delete from private.platform_configuration_audit where id=v_audit_id;
+  exception when sqlstate '55000' then v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'M7 immutability assertion failed: governance audit DELETE was accepted'; end if;
+
+  if (select platform_share_bps from public.rental_platform_distribution_rules where id=v_rule_id) <> 2000
+     or (select title from public.rental_contract_template_versions where id=v_version_id)='tampered'
+     or not exists(select 1 from private.platform_configuration_audit where id=v_audit_id) then
+    raise exception 'M7 immutability assertion failed: protected evidence changed after rejected mutation';
+  end if;
+end $;
+
+
 rollback;
