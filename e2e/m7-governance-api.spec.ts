@@ -40,7 +40,7 @@ test("authenticated regular users cannot access global governance APIs", async (
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/app(?:$|\?)/);
 
-  const adminPage = await page.request.get("/app/admin");
+  const adminPage = await page.request.get("/app/admin", { maxRedirects: 0 });
   expect(adminPage.status()).toBe(307);
   expect(adminPage.headers().location).toContain("/app");
 
@@ -63,9 +63,9 @@ test("authenticated regular users cannot access global governance APIs", async (
 
   const ruleCreate = await page.request.post("/api/core/admin/platform-distribution-rules", {
     data: {
-      currency_code: "MZN",
-      lessor_share_bps: 6000,
-      platform_share_bps: 4000,
+      currency_code: "USD",
+      lessor_share_bps: 8000,
+      platform_share_bps: 2000,
       valid_from: new Date(Date.now() - 60_000).toISOString(),
       valid_until: null,
     },
@@ -126,9 +126,9 @@ test("global admin can create and publish an official template and register a di
     expect.arrayContaining([
       expect.objectContaining({
         id: rulePayload.rule_id,
-        currency_code: "MZN",
-        lessor_share_bps: 6000,
-        platform_share_bps: 4000,
+        currency_code: "USD",
+        lessor_share_bps: 8000,
+        platform_share_bps: 2000,
       }),
     ]),
   );
@@ -142,11 +142,11 @@ test("Super Admin manages MZN commission and official templates through the Web 
   await expect(page.getByRole("heading", { name: "Comissão da plataforma" })).toBeVisible();
 
   const suffix = Date.now();
-  await page.getByLabel("Parcela do locador (%)").fill("65");
-  await page.getByLabel("Comissão RentFlow (%)").fill("35");
+  await page.getByLabel("Parcela do locador (%)").fill("80");
+  await page.getByLabel("Comissão RentFlow (%)").fill("20");
   await page.getByRole("button", { name: "Publicar política global" }).click();
   await expect(page.getByRole("status")).toContainText("Política global registada.");
-  await expect(page.getByRole("cell", { name: "35%" }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "20%" }).first()).toBeVisible();
 
   await page.getByLabel("Nome do modelo").fill(`Modelo visual E2E ${suffix}`);
   await page.getByLabel("Descrição").fill("Criado pelo painel Web em ambiente local de CI.");
@@ -159,6 +159,7 @@ test("Super Admin manages MZN commission and official templates through the Web 
   await expect(page.getByRole("status")).toContainText("Versão oficial publicada.");
   await expect(page.getByText(`Modelo visual E2E ${suffix}`)).toBeVisible();
   await expect(page.getByText(`v1 · Versão visual E2E ${suffix}`)).toBeVisible();
+  await page.screenshot({ path: "test-results/m7-super-admin-panel.png", fullPage: true });
 });
 
 test("global governance APIs validate malformed input before database writes", async ({ page }) => {
