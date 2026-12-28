@@ -16,10 +16,28 @@ export async function GET() {
   const context = await adminContext();
   if ("response" in context) return context.response;
   const { data, error } = await context.supabase.from("rental_contract_templates")
-    .select("id,name,description,status,current_version,created_at,updated_at,rental_contract_template_versions(id,version_number,title,published_at,content_hash)")
+    .select("id,name,description,status,current_version,created_at,updated_at")
     .is("business_id", null).order("updated_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Não foi possível consultar os modelos oficiais." }, { status: 500 });
-  return NextResponse.json({ templates: data ?? [] }, { headers: { "Cache-Control": "private, no-store" } });
+  const templateIds = (data ?? []).map((template) => template.id);
+  const { data: versions, error: versionsError } = templateIds.length
+    ? await context.supabase.from("rental_contract_template_versions")
+        .select("id,template_id,version_number,title,published_at,content_hash")
+        .is("business_id", null).in("template_id", templateIds)
+        .order("version_number", { ascending: false })
+    : { data: [], error: null };
+  if (versionsError) return NextResponse.json({ error: "Não foi possível consultar as versões oficiais." }, { status: 500 });
+  const versionsByTemplate = new Map<string, NonNullable<typeof versions>> ();
+  for (const version of versions ?? []) {
+    const current = versionsByTemplate.get(version.template_id) ?? [];
+    current.push(version);
+    versionsByTemplate.set(version.template_id, current);
+  }
+  const templates = (data ?? []).map((template) => ({
+    ...template,
+    rental_contract_template_versions: versionsByTemplate.get(template.id) ?? [],
+  }));
+  return NextResponse.json({ templates }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: NextRequest) {
