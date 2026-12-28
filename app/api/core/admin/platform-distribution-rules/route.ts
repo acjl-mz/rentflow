@@ -29,13 +29,16 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Dados inválidos." }, { status: 422 });
   const value = body as Record<string, unknown>;
+  const validFromTime = typeof value.valid_from === "string" ? Date.parse(value.valid_from) : Number.NaN;
+  const validUntilTime = typeof value.valid_until === "string" ? Date.parse(value.valid_until) : null;
   if (Object.keys(value).some((key) => !["currency_code","lessor_share_bps","platform_share_bps","valid_from","valid_until"].includes(key)) ||
       typeof value.currency_code !== "string" || !/^[A-Z]{3}$/.test(value.currency_code) ||
       typeof value.lessor_share_bps !== "number" || !Number.isInteger(value.lessor_share_bps) || typeof value.platform_share_bps !== "number" || !Number.isInteger(value.platform_share_bps) ||
       (value.lessor_share_bps as number) < 0 || (value.platform_share_bps as number) < 0 ||
       (value.lessor_share_bps as number) + (value.platform_share_bps as number) !== 10000 ||
-      typeof value.valid_from !== "string" || Number.isNaN(Date.parse(value.valid_from)) ||
-      (value.valid_until !== null && value.valid_until !== undefined && (typeof value.valid_until !== "string" || Number.isNaN(Date.parse(value.valid_until))))) {
+      !Number.isFinite(validFromTime) ||
+      (value.valid_until !== null && value.valid_until !== undefined &&
+        (typeof value.valid_until !== "string" || !Number.isFinite(validUntilTime) || validUntilTime <= validFromTime))) {
     return NextResponse.json({ error: "A distribuição deve totalizar 100% e ter período válido." }, { status: 422 });
   }
   const { data, error } = await context.supabase.rpc("create_platform_distribution_rule", {
