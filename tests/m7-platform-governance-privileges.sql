@@ -125,7 +125,7 @@ end $$;
 -- Exercise the actual M7 distribution RPC against a confirmed MZN payment
 -- with no active platform policy. The fixture and ledger assertions are
 -- contained in this transaction and are rolled back at the end of this file.
-do $
+do $m7test$
 declare
   v_user uuid := auth.uid();
   v_business uuid := gen_random_uuid();
@@ -176,10 +176,10 @@ begin
   end if;
 
   perform set_config('rentflow.m7_no_policy_payment_id',v_payment::text,true);
-end $;
+end $m7test$;
 
 set local role authenticated;
-do $
+do $m7test$
 declare
   v_payment uuid := current_setting('rentflow.m7_no_policy_payment_id')::uuid;
   v_error_seen boolean := false;
@@ -203,7 +203,7 @@ begin
   ) then
     raise exception 'M7 fail-closed assertion failed: distribution ledger rows were written without an active platform policy';
   end if;
-end $;
+end $m7test$;
 reset role;
 
 rollback;
