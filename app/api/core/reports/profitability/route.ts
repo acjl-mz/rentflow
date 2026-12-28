@@ -14,7 +14,7 @@ export async function GET(request:Request){
  const endExclusive=new Date(Date.parse(to+"T00:00:00Z")+86400000).toISOString();
  const [reservations,expenses,vehicles]=await Promise.all([
   supabase.from("reservations").select("id,vehicle_id,total_amount,currency_code,start_at,end_at,vehicles(registration_number,make,model)").eq("business_id",business.id).eq("status","completed").eq("currency_code",currencyCode).gte("end_at",from+"T00:00:00.000Z").lt("end_at",endExclusive).limit(5000),
-  supabase.from("business_expenses").select("id,vehicle_id,category,amount,currency_code,expense_date").eq("business_id",business.id).eq("currency_code",business.currency_code).gte("expense_date",from).lte("expense_date",to).limit(5000),
+  supabase.from("business_expenses").select("id,vehicle_id,category,amount,currency_code,expense_date").eq("business_id",business.id).eq("currency_code",currencyCode).gte("expense_date",from).lte("expense_date",to).limit(5000),
   supabase.from("vehicles").select("id,registration_number,make,model").eq("business_id",business.id).limit(2000)
  ]);
  const failed=[reservations,expenses,vehicles].find(x=>x.error);if(failed)return NextResponse.json({error:"Não foi possível calcular a rentabilidade do período."},{status:500});
