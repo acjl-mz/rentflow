@@ -11,12 +11,12 @@ test("M6 profitability API aggregates persisted reservations and expenses for th
  const admin=createClient(url!,serviceKey!,{auth:{autoRefreshToken:false,persistSession:false}});
  const email="rentflow-m6-real-"+crypto.randomUUID()+"@example.test";
  const password=crypto.randomUUID()+"Aa1!";
- let userId:string|undefined;
  let businessId:string|undefined;
  try{
   const created=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:"RentFlow M6 Real E2E"}});
   expect(created.error).toBeNull();
-  userId=created.data.user.id;
+  const createdUser=created.data.user;
+  if(!createdUser) throw new Error("Supabase Auth did not return the created test user.");
   const client=createClient(url!,publishableKey!,{auth:{autoRefreshToken:false,persistSession:false}});
   const signed=await client.auth.signInWithPassword({email,password});
   expect(signed.error).toBeNull();
@@ -28,6 +28,7 @@ test("M6 profitability API aggregates persisted reservations and expenses for th
   businessId=business.data as string;
   const vehicle=await client.from("vehicles").insert({business_id:businessId,registration_number:"M6-"+crypto.randomUUID().slice(0,8),make:"Toyota",model:"Corolla",daily_rate:6000,status:"available"}).select("id").single();
   expect(vehicle.error).toBeNull();
+  if(!vehicle.data) throw new Error("Supabase did not return the created test vehicle.");
 
   const reservation=await client.rpc("create_reservation",{p_business_id:businessId!,p_vehicle_id:vehicle.data.id,p_customer_id:null,p_start_at:"2026-12-19T10:00:00.000Z",p_end_at:"2026-12-20T10:00:00.000Z",p_notes:"M6 real persistence E2E"});
   expect(reservation.error).toBeNull();
@@ -47,7 +48,7 @@ test("M6 profitability API aggregates persisted reservations and expenses for th
   expect(report.summary).toEqual({completed_rentals:1,revenue:6000,expenses:1500,operating_result:4500});
   expect(report.by_vehicle).toContainEqual(expect.objectContaining({vehicle_id:vehicle.data.id,revenue:6000,expenses:1500,operating_result:4500}));
  }finally{
-  if(businessId){const removedBusiness=await admin.from("businesses").delete().eq("id",businessId);expect(removedBusiness.error).toBeNull();}
-  if(userId){const removedUser=await admin.auth.admin.deleteUser(userId);expect(removedUser.error).toBeNull();}
+  // This test runs only against a disposable local Supabase instance in CI.
+  // Keep audit-linked fixtures intact; the workflow destroys the entire stack.
  }
 });
