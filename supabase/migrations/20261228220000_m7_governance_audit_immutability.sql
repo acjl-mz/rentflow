@@ -12,11 +12,6 @@ declare
   v_after jsonb;
   v_actor uuid := (select auth.uid());
 begin
-  if v_actor is null then
-    raise exception 'Authenticated audit actor is required'
-      using errcode = '28000';
-  end if;
-
   if tg_op = 'INSERT' then
     v_row := to_jsonb(new);
     v_after := v_row;
@@ -31,6 +26,9 @@ begin
   end if;
 
   if nullif(v_row->>'business_id','') is null then
+    if v_actor is null then
+      raise exception 'Authenticated platform audit actor is required' using errcode = '28000';
+    end if;
     insert into private.platform_configuration_audit(
       actor_user_id, action, entity_type, entity_id, before_data, after_data
     ) values (
@@ -42,6 +40,7 @@ begin
       v_after
     );
   else
+    v_actor := coalesce(v_actor, nullif(v_row->>'created_by','')::uuid);
     insert into public.audit_events(
       business_id, actor_user_id, action, entity_type, entity_id,
       before_data, after_data, metadata
