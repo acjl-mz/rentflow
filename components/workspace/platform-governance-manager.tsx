@@ -13,7 +13,8 @@ const toLocalDateTimeInput = (date:Date) => {
 
 export function PlatformGovernanceManager(){
  const [rules,setRules]=useState<Rule[]>([]);
- const [templates,setTemplates]=useState<Template[]>([]);\n const [audit,setAudit]=useState<AuditEntry[]>([]);
+ const [templates,setTemplates]=useState<Template[]>([]);
+ const [audit,setAudit]=useState<AuditEntry[]>([]);
  const [currency,setCurrency]=useState("MZN");
  // Initial commercial policy: 80% lessor / 20% RentFlow. Super Admin may change it here.
  const [lessor,setLessor]=useState("80");
