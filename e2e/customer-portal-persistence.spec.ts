@@ -105,7 +105,7 @@ async function api(path: string, init?: RequestInit) {
   return fetch(siteUrl + path, { ...init, headers: { ...(init?.headers ?? {}), "Cache-Control": "no-store" } });
 }
 
-test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage and negative access", async ({ page }) => {
+test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage and negative access", async ({ page, browser }) => {
   const testInfo = test.info();
   test.setTimeout(180_000);
   expect(baseUrl).toBeTruthy();
@@ -225,7 +225,8 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     checks.review_request = { passed: true, review_id: review.id, status: review.status, enforced_deadline_hours: 48 };
 
     // The lessor signs in through the real Web login and resolves the review in Contract Operations.
-    const lessorPage = await page.context().newPage();
+    const lessorContext = await browser.newContext();
+    const lessorPage = await lessorContext.newPage();
     await lessorPage.goto("/login");
     await lessorPage.getByLabel("Email").fill(first.email);
     await lessorPage.getByLabel("Palavra-passe").fill(first.password);
@@ -246,6 +247,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     await lessorPage.getByLabel("Fundamento/justificação da actualização").fill("Risco confirmado após revisão da fotografia.");
     await lessorPage.getByRole("button", { name: "Registar estado final" }).click();
     await expect(lessorPage.getByRole("status").filter({ hasText: "Revisão final registada como nova versão" })).toBeVisible();
+    await lessorContext.close();
 
     // A fresh client independently re-reads all persisted records and history.
     const independent = createClient(baseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
