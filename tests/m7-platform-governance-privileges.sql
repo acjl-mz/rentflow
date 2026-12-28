@@ -74,7 +74,6 @@ select set_config('request.jwt.claim.sub', :'admin_user_id', true);
 do $$
 declare
   v_template_id uuid;
-  v_version_id uuid;
   v_policy_id uuid;
   v_valid_from timestamptz := now() + interval '100 years';
   v_valid_until timestamptz := now() + interval '101 years';
@@ -82,80 +81,70 @@ declare
   v_platform integer;
   v_read_from timestamptz;
   v_read_until timestamptz;
-  v_second_version_id uuid;
+  v_version_one uuid;
+  v_version_two uuid;
   v_version_count integer;
-  v_hashes integer;
+  v_hash_count integer;
 begin
-    v_policy_id := public.create_platform_distribution_rule('XTS', 8000, 2000, v_valid_from, v_valid_until);
-    select lessor_share_bps, platform_share_bps, valid_from, valid_until
-      into v_lessor, v_platform, v_read_from, v_read_until
-      from public.rental_platform_distribution_rules where id=v_policy_id;
-    if v_lessor <> 8000 or v_platform <> 2000 or v_read_from <> v_valid_from or v_read_until <> v_valid_until then
-      raise exception 'M7 persistence assertion failed: policy read-back does not match submitted values and period';
-    end if;
+  v_policy_id := public.create_platform_distribution_rule('XTS', 8000, 2000, v_valid_from, v_valid_until);
+  select lessor_share_bps, platform_share_bps, valid_from, valid_until
+    into v_lessor, v_platform, v_read_from, v_read_until
+    from public.rental_platform_distribution_rules where id=v_policy_id;
+  if v_lessor <> 8000 or v_platform <> 2000 or v_read_from <> v_valid_from or v_read_until <> v_valid_until then
+    raise exception 'M7 persistence assertion failed: policy read-back does not match submitted values and period';
+  end if;
 
-    v_template_id := public.create_rental_contract_template(null, 'CI M7 ' || gen_random_uuid()::text, 'Isolated acceptance template');
-    v_version_id := public.publish_rental_contract_template(v_template_id, 'CI M7 published v1', 'Official template body version one');
-    v_second_version_id := public.publish_rental_contract_template(v_template_id, 'CI M7 published v2', 'Official template body version two');
-    if v_template_id is null or v_version_id is null or v_second_version_id is null then
-      raise exception 'M7 authorization assertion failed: global admin could not publish an official template';
-    end if;
-    select count(*) into v_version_count from public.rental_contract_template_versions
-      where template_id=v_template_id and business_id is null;
-    select count(distinct content_hash) into v_hashes from public.rental_contract_template_versions
-      where template_id=v_template_id and business_id is null;
-    if v_version_count <> 2 or v_hashes <> 2 or
-       (select current_version from public.rental_contract_templates where id=v_template_id) <> 2 then
-      raise exception 'M7 versioning assertion failed: publication did not preserve two immutable distinct versions';
-    end if;
-    if (select count(*) from private.platform_configuration_audit
-        where actor_user_id=auth.uid() and entity_id=v_policy_id
-          and action='platform.distribution_rule.created') <> 1 then
-      raise exception 'M7 audit assertion failed: policy audit missing or duplicated';
-    end if;
-    if (select count(*) from private.platform_configuration_audit
-        where actor_user_id=auth.uid() and entity_id=v_template_id
-          and action='platform.contract_template.published') <> 2 then
-      raise exception 'M7 audit assertion failed: template publication history incomplete';
-    end if;
-  end;
-
-end $;
+  v_template_id := public.create_rental_contract_template(null, 'CI M7 ' || gen_random_uuid()::text, 'Isolated acceptance template');
+  v_version_one := public.publish_rental_contract_template(v_template_id, 'CI M7 published v1', 'Official template body version one');
+  v_version_two := public.publish_rental_contract_template(v_template_id, 'CI M7 published v2', 'Official template body version two');
+  if v_template_id is null or v_version_one is null or v_version_two is null then
+    raise exception 'M7 authorization assertion failed: global admin could not publish an official template';
+  end if;
+  select count(*) into v_version_count from public.rental_contract_template_versions
+    where template_id=v_template_id and business_id is null;
+  select count(distinct content_hash) into v_hash_count from public.rental_contract_template_versions
+    where template_id=v_template_id and business_id is null;
+  if v_version_count <> 2 or v_hash_count <> 2 or
+     (select current_version from public.rental_contract_templates where id=v_template_id) <> 2 then
+    raise exception 'M7 versioning assertion failed: publication did not preserve two immutable distinct versions';
+  end if;
+  if (select count(*) from private.platform_configuration_audit
+      where actor_user_id=auth.uid() and entity_id=v_policy_id
+        and action='platform.distribution_rule.created') <> 1 then
+    raise exception 'M7 audit assertion failed: policy audit missing or duplicated';
+  end if;
+  if (select count(*) from private.platform_configuration_audit
+      where actor_user_id=auth.uid() and entity_id=v_template_id
+        and action='platform.contract_template.published') <> 2 then
+    raise exception 'M7 audit assertion failed: template publication history incomplete';
+  end if;
+end $$;
 
 -- Audit records are deliberately private; inspect them only after leaving
 -- the authenticated role, preserving the isolated admin JWT claim.
 reset role;
 do $$
 declare
-  v_actor uuid := auth.uid();
+  v_actor uuid := :'admin_user_id'::uuid;
   v_template_id uuid;
 begin
   if not exists (
     select 1 from private.platform_configuration_audit
-    where actor_user_id = v_actor
-      and action = 'platform.distribution_rule.created'
+    where actor_user_id=v_actor and action='platform.distribution_rule.created'
   ) then
     raise exception 'M7 audit assertion failed: platform distribution policy creation was not audited';
   end if;
-
   select entity_id into v_template_id
-  from private.platform_configuration_audit
-  where actor_user_id = v_actor
-    and action = 'platform.rental_contract_templates.insert'
-  order by ctid desc
-  limit 1;
-
+    from private.platform_configuration_audit
+   where actor_user_id=v_actor and action='platform.rental_contract_templates.insert'
+   order by id desc limit 1;
   if v_template_id is null then
     raise exception 'M7 audit assertion failed: system template creation was not audited';
   end if;
-
-  if not exists (
-    select 1 from private.platform_configuration_audit
-    where actor_user_id = v_actor
-      and entity_id = v_template_id
-      and action = 'platform.contract_template.published'
-  ) then
-    raise exception 'M7 audit assertion failed: system template publication was not audited';
+  if (select count(*) from private.platform_configuration_audit
+      where actor_user_id=v_actor and entity_id=v_template_id
+        and action='platform.contract_template.published') <> 2 then
+    raise exception 'M7 audit assertion failed: template publication history incomplete';
   end if;
 end $$;
 
