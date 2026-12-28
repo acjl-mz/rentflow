@@ -125,7 +125,7 @@ end $$;
 reset role;
 do $$
 declare
-  v_actor uuid := :'admin_user_id'::uuid;
+  v_actor uuid := current_setting('request.jwt.claim.sub')::uuid;
   v_template_id uuid;
 begin
   if not exists (
