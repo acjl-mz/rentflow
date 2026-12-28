@@ -161,6 +161,13 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     await expect(page.getByText(/45[\s\u00a0]?000 km/)).toBeVisible();
     await expect(page.getByText("Renda E2E persistente")).toBeVisible();
     checks.portal = { passed: true, real_browser_page: true, contract_id: first.contractId, inspection_id: first.inspectionId };
+    await page.screenshot({ path: "test-results/m3-tenant-portal-desktop.png", fullPage: true });
+    const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    const mobilePage = await mobileContext.newPage();
+    await mobilePage.goto("/rental/" + first.accessToken);
+    await expect(mobilePage.getByRole("heading", { name: "Contrato E2E" })).toBeVisible();
+    await mobilePage.screenshot({ path: "test-results/m3-tenant-portal-mobile.png", fullPage: true });
+    await mobileContext.close();
 
     // Submit the payment proof through the real browser form and production route implementation.
     const paymentReference = "RF-PERSIST-" + randomBytes(4).toString("hex");
@@ -240,6 +247,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     await contractsLink.click();
     await expect(lessorPage).toHaveURL(/\/app\/contracts/);
     await expect(lessorPage.getByText("Pedido de revisão:", { exact: true })).toBeVisible();
+    await lessorPage.screenshot({ path: "test-results/m3-lessor-review-desktop.png", fullPage: true });
     await lessorPage.getByLabel("Quilometragem final (km)").fill("45002");
     await lessorPage.getByLabel("Combustível final (%)").fill("70");
     await lessorPage.getByLabel("Checklist final (JSON)").fill(JSON.stringify({ bodywork: false, tyres: true, lights: true }));
