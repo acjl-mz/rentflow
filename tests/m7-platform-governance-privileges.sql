@@ -142,7 +142,8 @@ begin
   insert into public.businesses(id,name,created_by)
   values(v_business,'M7 fail-closed E2E ' || v_business::text,v_user);
   insert into public.business_memberships(business_id,user_id,role,status,joined_at)
-  values(v_business,v_user,'finance','active',now());
+  values(v_business,v_user,'finance','active',now())
+  on conflict (business_id,user_id) do update set role='finance',status='active',joined_at=now();
   insert into public.vehicles(id,business_id,registration_number,make,model,daily_rate)
   values(v_vehicle,v_business,'M7-' || left(replace(v_vehicle::text,'-',''),10),'Test','Vehicle',1000);
   insert into public.reservations(
