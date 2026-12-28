@@ -12,6 +12,7 @@ test("M6 profitability API aggregates persisted reservations and expenses for th
  const email="rentflow-m6-real-"+crypto.randomUUID()+"@example.test";
  const password=crypto.randomUUID()+"Aa1!";
  let userId:string|undefined;
+ let businessId:string|undefined;
  try{
   const created=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:"RentFlow M6 Real E2E"}});
   expect(created.error).toBeNull();
@@ -24,16 +25,16 @@ test("M6 profitability API aggregates persisted reservations and expenses for th
 
   const business=await client.rpc("create_business",{p_name:"M6 E2E "+crypto.randomUUID().slice(0,8),p_business_type:"rental_operator"});
   expect(business.error).toBeNull();
-  const businessId=business.data as string;
+  businessId=business.data as string;
   const vehicle=await client.from("vehicles").insert({business_id:businessId,registration_number:"M6-"+crypto.randomUUID().slice(0,8),make:"Toyota",model:"Corolla",daily_rate:6000,status:"available"}).select("id").single();
   expect(vehicle.error).toBeNull();
 
-  const reservation=await client.rpc("create_reservation",{p_business_id:businessId,p_vehicle_id:vehicle.data.id,p_customer_id:null,p_start_at:"2026-12-19T10:00:00.000Z",p_end_at:"2026-12-20T10:00:00.000Z",p_notes:"M6 real persistence E2E"});
+  const reservation=await client.rpc("create_reservation",{p_business_id:businessId!,p_vehicle_id:vehicle.data.id,p_customer_id:null,p_start_at:"2026-12-19T10:00:00.000Z",p_end_at:"2026-12-20T10:00:00.000Z",p_notes:"M6 real persistence E2E"});
   expect(reservation.error).toBeNull();
   const completed=await client.from("reservations").update({status:"completed"}).eq("id",reservation.data);
   expect(completed.error).toBeNull();
 
-  const headers={"Authorization":"Bearer "+accessToken,"x-rentflow-business-id":businessId,"Content-Type":"application/json"};
+  const headers={"Authorization":"Bearer "+accessToken,"x-rentflow-business-id":businessId!,"Content-Type":"application/json"};
   const expense=await fetch("http://127.0.0.1:3000/api/core/expenses",{method:"POST",headers,body:JSON.stringify({vehicle_id:vehicle.data.id,category:"fuel",description:"Combustível M6 E2E persistido",amount:1500,expense_date:"2026-12-20",reference:"M6-REAL-E2E"})});
   expect(expense.status).toBe(201);
   const expenseBody=await expense.json() as {expense_id?:string};
@@ -46,6 +47,7 @@ test("M6 profitability API aggregates persisted reservations and expenses for th
   expect(report.summary).toEqual({completed_rentals:1,revenue:6000,expenses:1500,operating_result:4500});
   expect(report.by_vehicle).toContainEqual(expect.objectContaining({vehicle_id:vehicle.data.id,revenue:6000,expenses:1500,operating_result:4500}));
  }finally{
-  if(userId){const removed=await admin.auth.admin.deleteUser(userId);expect(removed.error).toBeNull();}
+  if(businessId){const removedBusiness=await admin.from("businesses").delete().eq("id",businessId);expect(removedBusiness.error).toBeNull();}
+  if(userId){const removedUser=await admin.auth.admin.deleteUser(userId);expect(removedUser.error).toBeNull();}
  }
 });
