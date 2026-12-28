@@ -148,6 +148,14 @@ create trigger global_contract_templates_no_delete
   when (old.business_id is null)
   execute function private.reject_governance_history_mutation();
 
+drop trigger if exists global_contract_templates_no_truncate on public.rental_contract_templates;
+create trigger global_contract_templates_no_truncate
+  before truncate on public.rental_contract_templates
+  for each statement execute function private.reject_governance_history_mutation();
+
+revoke truncate on table public.rental_contract_templates
+  from public, anon, authenticated, service_role;
+
 -- Super Admin-only read surface for the private governance audit.
 create or replace function private.list_platform_configuration_audit(p_limit integer default 100)
 returns table(
