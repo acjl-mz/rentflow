@@ -75,19 +75,17 @@ do $$
 declare
   v_template_id uuid;
   v_version_id uuid;
+  v_policy_id uuid;
+  v_valid_from timestamptz := now() + interval '100 years';
+  v_valid_until timestamptz := now() + interval '101 years';
+  v_lessor integer;
+  v_platform integer;
+  v_read_from timestamptz;
+  v_read_until timestamptz;
+  v_second_version_id uuid;
+  v_version_count integer;
+  v_hashes integer;
 begin
-  declare
-    v_policy_id uuid;
-    v_valid_from timestamptz := now() + interval '100 years';
-    v_valid_until timestamptz := now() + interval '101 years';
-    v_lessor integer;
-    v_platform integer;
-    v_read_from timestamptz;
-    v_read_until timestamptz;
-    v_second_version_id uuid;
-    v_version_count integer;
-    v_hashes integer;
-  begin
     v_policy_id := public.create_platform_distribution_rule('XTS', 8000, 2000, v_valid_from, v_valid_until);
     select lessor_share_bps, platform_share_bps, valid_from, valid_until
       into v_lessor, v_platform, v_read_from, v_read_until
