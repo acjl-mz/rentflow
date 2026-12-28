@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
       (value.lessor_share_bps as number) + (value.platform_share_bps as number) !== 10000 ||
       !Number.isFinite(validFromTime) ||
       (value.valid_until !== null && value.valid_until !== undefined &&
-        (validUntil === null || !Number.isFinite(validUntilTime) || validUntilTime <= validFromTime))) {
+        (validUntil === null || validUntilTime === null || !Number.isFinite(validUntilTime) || validUntilTime <= validFromTime))) {
     return NextResponse.json({ error: "A distribuição deve totalizar 100% e ter período válido." }, { status: 422 });
   }
   const { data, error } = await context.supabase.rpc("create_platform_distribution_rule", {
