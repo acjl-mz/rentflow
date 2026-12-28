@@ -139,16 +139,6 @@ begin
      (select current_version from public.rental_contract_templates where id=v_template_id) <> 2 then
     raise exception 'M7 versioning assertion failed: publication did not preserve two immutable distinct versions';
   end if;
-  if (select count(*) from private.platform_configuration_audit
-      where actor_user_id=auth.uid() and entity_id=v_policy_id
-        and action='platform.distribution_rule.created') <> 1 then
-    raise exception 'M7 audit assertion failed: policy audit missing or duplicated';
-  end if;
-  if (select count(*) from private.platform_configuration_audit
-      where actor_user_id=auth.uid() and entity_id=v_template_id
-        and action='platform.contract_template.published') <> 2 then
-    raise exception 'M7 audit assertion failed: template publication history incomplete';
-  end if;
 end $$;
 
 -- Audit records are deliberately private; inspect them only after leaving
@@ -159,11 +149,17 @@ declare
   v_actor uuid := current_setting('request.jwt.claim.sub')::uuid;
   v_template_id uuid;
 begin
-  if not exists (
-    select 1 from private.platform_configuration_audit
-    where actor_user_id=v_actor and action='platform.distribution_rule.created'
-  ) then
-    raise exception 'M7 audit assertion failed: platform distribution policy creation was not audited';
+  if (
+    select count(*)
+      from private.platform_configuration_audit a
+      join public.rental_platform_distribution_rules r on r.id=a.entity_id
+     where a.actor_user_id=v_actor
+       and a.action='platform.distribution_rule.created'
+       and r.currency_code='XTS'
+       and r.lessor_share_bps=8000
+       and r.platform_share_bps=2000
+  ) <> 1 then
+    raise exception 'M7 audit assertion failed: exact platform distribution policy audit missing or duplicated';
   end if;
   select entity_id into v_template_id
     from private.platform_configuration_audit
