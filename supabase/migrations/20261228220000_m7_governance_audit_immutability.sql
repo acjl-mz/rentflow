@@ -5,7 +5,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = 'pg_catalog'
-as $
+as $m7audit$
 declare
   v_row jsonb;
   v_before jsonb;
@@ -59,7 +59,7 @@ begin
 
   if tg_op = 'DELETE' then return old; else return new; end if;
 end;
-$;
+$m7audit$;
 revoke all on function private.audit_operational_record() from public, anon, authenticated, service_role;
 
 -- M7.3: make platform governance history append-only at the database boundary.
