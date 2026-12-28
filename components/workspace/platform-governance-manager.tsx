@@ -14,8 +14,9 @@ export function PlatformGovernanceManager(){
  const [rules,setRules]=useState<Rule[]>([]);
  const [templates,setTemplates]=useState<Template[]>([]);
  const [currency,setCurrency]=useState("MZN");
- const [lessor,setLessor]=useState("");
- const [platform,setPlatform]=useState("");
+ // Initial commercial policy: 80% lessor / 20% RentFlow. Super Admin may change it here.
+ const [lessor,setLessor]=useState("80");
+ const [platform,setPlatform]=useState("20");
  const [validFrom,setValidFrom]=useState(()=>toLocalDateTimeInput(new Date()));
  const [validUntil,setValidUntil]=useState("");
  const [name,setName]=useState("");
