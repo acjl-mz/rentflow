@@ -47,6 +47,5 @@ test("M6 profitability API aggregates persisted reservations and expenses for th
   expect(report.by_vehicle).toContainEqual(expect.objectContaining({vehicle_id:vehicle.data.id,revenue:6000,expenses:1500,operating_result:4500}));
  }finally{
   if(userId){const removed=await admin.auth.admin.deleteUser(userId);expect(removed.error).toBeNull();}
-  await admin.auth.signOut();
  }
 });
