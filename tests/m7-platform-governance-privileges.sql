@@ -187,6 +187,13 @@ begin
         and action='platform.contract_template.published') <> 2 then
     raise exception 'M7 audit assertion failed: template publication history incomplete';
   end if;
+
+  if (select count(*) from private.platform_configuration_audit
+      where actor_user_id=v_actor and entity_id=v_template_id
+        and entity_type='rental_contract_template_versions'
+        and action='platform.rental_contract_template_versions.insert') <> 2 then
+    raise exception 'M7 audit assertion failed: template revision insert history incomplete';
+  end if;
 end $$;
 
 -- Exercise the actual M7 distribution RPC against a confirmed MZN payment
