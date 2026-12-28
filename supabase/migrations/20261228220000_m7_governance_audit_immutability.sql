@@ -114,7 +114,7 @@ create trigger global_contract_template_versions_no_truncate
 
 -- Defence in depth: no API or service credential receives direct destructive
 -- privileges. SECURITY DEFINER governance RPCs remain the sole write path.
-revoke update, delete, truncate on table private.platform_configuration_audit
+revoke insert, update, delete, truncate on table private.platform_configuration_audit
   from public, anon, authenticated, service_role;
 revoke update, delete, truncate on table public.rental_platform_distribution_rules
   from public, anon, authenticated, service_role;
