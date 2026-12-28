@@ -121,4 +121,89 @@ begin
     raise exception 'M7 audit assertion failed: system template publication was not audited';
   end if;
 end $$;
+
+-- Exercise the actual M7 distribution RPC against a confirmed MZN payment
+-- with no active platform policy. The fixture and ledger assertions are
+-- contained in this transaction and are rolled back at the end of this file.
+do $
+declare
+  v_user uuid := auth.uid();
+  v_business uuid := gen_random_uuid();
+  v_vehicle uuid := gen_random_uuid();
+  v_reservation uuid := gen_random_uuid();
+  v_contract uuid := gen_random_uuid();
+  v_charge uuid := gen_random_uuid();
+  v_payment uuid := gen_random_uuid();
+begin
+  if v_user is null then
+    raise exception 'M7 fail-closed test requires the isolated authenticated admin identity';
+  end if;
+
+  insert into public.businesses(id,name,created_by)
+  values(v_business,'M7 fail-closed E2E ' || v_business::text,v_user);
+  insert into public.business_memberships(business_id,user_id,role,status,joined_at)
+  values(v_business,v_user,'finance','active',now());
+  insert into public.vehicles(id,business_id,registration_number,make,model,daily_rate)
+  values(v_vehicle,v_business,'M7-' || left(replace(v_vehicle::text,'-',''),10),'Test','Vehicle',1000);
+  insert into public.reservations(
+    id,business_id,vehicle_id,start_at,end_at,status,daily_rate_snapshot,billable_days,total_amount,currency_code,created_by
+  ) values(
+    v_reservation,v_business,v_vehicle,now()-interval '3 days',now()-interval '2 days',
+    'completed',1000,1,1000,'MZN',v_user
+  );
+  insert into public.rental_contracts(
+    id,business_id,reservation_id,status,contract_number,snapshot,issued_at,current_version,created_by
+  ) values(
+    v_contract,v_business,v_reservation,'issued','M7-' || left(replace(v_contract::text,'-',''),12),
+    jsonb_build_object('fixture','M7 no-policy distribution test'),now(),1,v_user
+  );
+  insert into public.rental_charges(
+    id,business_id,contract_id,charge_type,description,amount,currency_code,status,created_by
+  ) values(v_charge,v_business,v_contract,'rental','M7 fail-closed test charge',1000,'MZN','paid',v_user);
+  insert into public.rental_payment_transactions(
+    id,business_id,charge_id,method,status,amount,currency_code,idempotency_key,created_by,confirmed_by,confirmed_at
+  ) values(
+    v_payment,v_business,v_charge,'bank_transfer','confirmed',1000,'MZN',
+    'm7-no-policy-' || v_payment::text,v_user,v_user,now()
+  );
+
+  if exists(
+    select 1 from public.rental_platform_distribution_rules r
+    where r.currency_code='MZN' and r.valid_from<=now()
+      and (r.valid_until is null or r.valid_until>now())
+  ) then
+    raise exception 'M7 fail-closed fixture invalid: an active MZN platform rule exists';
+  end if;
+
+  perform set_config('rentflow.m7_no_policy_payment_id',v_payment::text,true);
+end $;
+
+set local role authenticated;
+do $
+declare
+  v_payment uuid := current_setting('rentflow.m7_no_policy_payment_id')::uuid;
+  v_error_seen boolean := false;
+begin
+  begin
+    perform public.calculate_rental_payment_distribution(v_payment);
+  exception when sqlstate '22023' then
+    if sqlerrm not like 'No active RentFlow platform distribution policy is configured for this currency%' then
+      raise;
+    end if;
+    v_error_seen := true;
+  end;
+
+  if not v_error_seen then
+    raise exception 'M7 fail-closed assertion failed: MZN distribution succeeded without an active platform policy';
+  end if;
+
+  if exists(
+    select 1 from public.rental_payment_distributions
+    where payment_transaction_id=v_payment
+  ) then
+    raise exception 'M7 fail-closed assertion failed: distribution ledger rows were written without an active platform policy';
+  end if;
+end $;
+reset role;
+
 rollback;
