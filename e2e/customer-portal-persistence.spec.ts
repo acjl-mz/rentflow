@@ -127,7 +127,61 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
   }), "global administrator publishes system contract template");
 
   const first = await createScenario("lessor-a", templateVersionId);
-  const second = await createScenario("lessor-b", templateVersionId);
+  const firstContractAtIssue = assertOk(await service.from("rental_contracts")
+    .select("id,contract_number,template_version_id,document_title,document_body,document_hash")
+    .eq("id", first.contractId).single(), "read first issued contract snapshot");
+  const firstIssuedVersion = assertOk(await service.from("rental_contract_versions")
+    .select("version_number,content,content_hash")
+    .eq("contract_id", first.contractId).single(), "read first immutable contract version");
+  expect(firstContractAtIssue.template_version_id).toBe(templateVersionId);
+  expect(firstContractAtIssue.document_title).toBe("Contrato E2E");
+  expect(firstIssuedVersion.version_number).toBe(1);
+  expect(firstIssuedVersion.content_hash).toBe(firstContractAtIssue.document_hash);
+  expect(firstIssuedVersion.content.template_version_id).toBe(templateVersionId);
+  expect(firstIssuedVersion.content.template_version).toBe(1);
+  expect(firstIssuedVersion.content.title).toBe("Contrato E2E");
+  expect(firstIssuedVersion.content.body).toContain(firstContractAtIssue.contract_number);
+  expect(firstIssuedVersion.content.body).toContain("Cliente lessor-a");
+  expect(firstContractAtIssue.document_body).toBe(firstIssuedVersion.content.body);
+
+  // Publishing v2 must not rewrite the already issued v1 contract or its immutable version.
+  const templateVersionTwoId = assertOk(await platformAdmin.rpc("publish_rental_contract_template", {
+    p_template_id: templateId,
+    p_title: "Contrato E2E v2",
+    p_body: "REVISAO 2 — {{contract_number}} | {{customer_name}} | {{vehicle}}.",
+  }), "global administrator publishes system template v2");
+  const firstContractAfterV2 = assertOk(await service.from("rental_contracts")
+    .select("template_version_id,document_title,document_body,document_hash")
+    .eq("id", first.contractId).single(), "re-read first contract after publishing v2");
+  const firstIssuedVersionAfterV2 = assertOk(await service.from("rental_contract_versions")
+    .select("version_number,content,content_hash")
+    .eq("contract_id", first.contractId).single(), "re-read immutable v1 contract version");
+  expect(firstContractAfterV2).toEqual({
+    template_version_id: firstContractAtIssue.template_version_id,
+    document_title: firstContractAtIssue.document_title,
+    document_body: firstContractAtIssue.document_body,
+    document_hash: firstContractAtIssue.document_hash,
+  });
+  expect(firstIssuedVersionAfterV2).toEqual(firstIssuedVersion);
+
+  // A second tenant must be able to issue the new global revision independently.
+  const second = await createScenario("lessor-b", templateVersionTwoId);
+  const secondIssuedVersion = assertOk(await service.from("rental_contract_versions")
+    .select("version_number,content,content_hash")
+    .eq("contract_id", second.contractId).single(), "read second tenant issued v2 contract");
+  const secondContract = assertOk(await service.from("rental_contracts")
+    .select("template_version_id,document_title,document_body,document_hash")
+    .eq("id", second.contractId).single(), "read second tenant contract snapshot");
+  expect(secondContract.template_version_id).toBe(templateVersionTwoId);
+  expect(secondContract.document_title).toBe("Contrato E2E v2");
+  expect(secondIssuedVersion.version_number).toBe(1);
+  expect(secondIssuedVersion.content.template_version_id).toBe(templateVersionTwoId);
+  expect(secondIssuedVersion.content.template_version).toBe(2);
+  expect(secondIssuedVersion.content.title).toBe("Contrato E2E v2");
+  expect(secondIssuedVersion.content.body).toContain("REVISAO 2");
+  expect(secondContract.document_body).toBe(secondIssuedVersion.content.body);
+  expect(secondContract.document_hash).toBe(secondIssuedVersion.content_hash);
+
   const evidence: Record<string, unknown> = {
     schema: "rentflow.m3.customer-portal-persistence.v1",
     generated_at: new Date().toISOString(),
@@ -146,6 +200,16 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
   const checks = evidence.checks as Record<string, unknown>;
 
   try {
+    checks.contract_template_issuance = {
+      passed: true,
+      first_tenant_template_version: 1,
+      second_tenant_template_version: 2,
+      first_contract_immutable_after_v2: true,
+      global_template_shared_across_businesses: true,
+      first_contract_hash: firstContractAtIssue.document_hash,
+      second_contract_hash: secondContract.document_hash,
+    };
+
     // Valid bearer link and its seven-day expiry are persisted as a token hash only.
     const linkRow = assertOk(await service.from("rental_customer_access_links")
       .select("id,token_hash,expires_at,revoked_at").eq("id", first.accessLinkId).single(), "read persisted access link");
