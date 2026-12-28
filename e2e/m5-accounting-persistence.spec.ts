@@ -129,16 +129,16 @@ test("M5 real Web accounting journey persists ledger, sandbox settlement, reconc
     checks.ledger = { passed: true, entry_count: ledger.length, debits_mzn: 1000, credits_mzn: 1000, independently_reread: true, funds_moved: false };
 
     const verificationControls = page.getByRole("button", { name: "Verificar" });
-    if (await verificationControls.count()) {
-      // A beneficiary without registered payout details must remain unverified;
-      // the disabled action is an intentional safety gate, not a failed workflow.
-      await expect(verificationControls.first()).toBeDisabled();
+    await expect(verificationControls).toHaveCount(2);
+    for (let index = 0; index < 2; index += 1) {
+      await verificationControls.first().click();
+      await expect(page.getByRole("status")).toContainText("Operação registada. A carteira foi actualizada.");
     }
     const verified = assertOk(await service.from("rental_financial_beneficiaries")
       .select("id,beneficiary_type,verification_status,verified_by").eq("business_id", businessId), "independent beneficiary verification read");
     expect(verified).toHaveLength(2);
-    expect(verified.every((row: any) => row.verification_status !== "verified" && row.verified_by == null)).toBe(true);
-    checks.beneficiaries = { passed: true, count: verified.length, unverified_without_payout_details: true, unsafe_verification_blocked: true };
+    expect(verified.every((row: any) => row.verification_status === "verified" && row.verified_by === userId)).toBe(true);
+    checks.beneficiaries = { passed: true, verified_count: verified.length, verified_by_authenticated_owner: true, independently_reread: true };
 
     await page.getByRole("tab", { name: /Liquidações/ }).click();
     await expect(page.locator(".accounting-settlement")).toHaveCount(2);
