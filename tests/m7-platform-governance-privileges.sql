@@ -277,7 +277,7 @@ reset role;
 
 -- Published governance state and its audit trail are append-only even for
 -- privileged database sessions. These failures must leave the original rows intact.
-do $
+do $$
 declare
   v_rule_id uuid;
   v_template_id uuid;
@@ -330,7 +330,7 @@ begin
      or not exists(select 1 from private.platform_configuration_audit where id=v_audit_id) then
     raise exception 'M7 immutability assertion failed: protected evidence changed after rejected mutation';
   end if;
-end $;
+end $$;
 
 
 rollback;
