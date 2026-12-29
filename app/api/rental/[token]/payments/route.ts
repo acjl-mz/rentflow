@@ -59,6 +59,12 @@ export async function POST(request:Request,{params}:{params:Promise<{token:strin
   const sha256=createHash("sha256").update(bytes).digest("hex");
   const {data:ctx,error:ctxError}=await s.rpc("get_rental_customer_payments",{p_token:token});
   if(ctxError||!ctx)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
+  const businessIdForMode=(ctx as {business_id?:string}).business_id;
+  if(!businessIdForMode)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
+  const {data:paymentSettings,error:settingsError}=await s.from("rental_business_payment_settings").select("collection_mode").eq("business_id",businessIdForMode).maybeSingle();
+  if(settingsError)return NextResponse.json({error:"Não foi possível validar o canal de pagamento."},{status:503,headers});
+  if(paymentSettings?.collection_mode==="rentflow_mpesa_api")
+    return NextResponse.json({error:"Este locador utiliza pagamento integrado M-Pesa. A submissão de comprovativos por canais próprios está desactivada para este contrato."},{status:409,headers});
   const charge=(ctx as {charges?:{id:string;currency_code:string;status:string}[]}).charges?.find(x=>x.id===chargeId);
   if(!charge||["paid","cancelled","expired"].includes(charge.status))return NextResponse.json({error:"Cobrança indisponível para pagamento."},{status:404,headers});
   const businessId=(ctx as {business_id?:string}).business_id;
