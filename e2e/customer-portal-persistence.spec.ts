@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase test schema is intentionally dynamic; RPC contracts are exercised against the migrated local database. */
 import { createClient } from "@supabase/supabase-js";
+import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
@@ -19,6 +20,45 @@ const assertOk = (result: any, label: string): any => {
   if (result.error || result.data == null) throw new Error(label + ": " + (result.error?.message ?? "empty result"));
   return result.data;
 };
+
+
+function createLegacyPrivateTemplateVersion(businessId: string, ownerId: string): string {
+  const dbUrl = process.env.DB_URL;
+  if (!dbUrl) throw new Error("DB_URL is required for the isolated legacy-template fixture");
+  const name = "Private legacy " + randomBytes(4).toString("hex");
+  const title = "Template privado A";
+  const body = "Privado de A — {{contract_number}}";
+  // Legacy private templates can exist historically, but current tenant APIs
+  // correctly prohibit creating or publishing them. Seed this compatibility
+  // fixture through the isolated local Postgres superuser connection.
+  const sql = String.raw`select set_config('request.jwt.claim.sub', :'owner_id', false);
+with template as (
+  insert into public.rental_contract_templates (business_id, name, description, status, current_version, created_by)
+  values (:'business_id'::uuid, :'template_name', 'Fixture legado privado para teste de isolamento', 'active', 1, :'owner_id'::uuid)
+  returning id, business_id
+), version as (
+  insert into public.rental_contract_template_versions
+    (business_id, template_id, version_number, title, body, content_hash, published_by)
+  select business_id, id, 1, :'template_title', :'template_body', :'content_hash', :'owner_id'::uuid
+    from template
+  returning id
+)
+select id from version;`;
+  const output = execFileSync("psql", [
+    dbUrl, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1",
+    "-v", "business_id=" + businessId,
+    "-v", "owner_id=" + ownerId,
+    "-v", "template_name=" + name,
+    "-v", "template_title=" + title,
+    "-v", "template_body=" + body,
+    "-v", "content_hash=" + createHash("sha256").update(title + "\\n" + body).digest("hex"),
+  ], { input: sql, encoding: "utf8" }).trim();
+  const versionId = output.split(/\r?\n/).filter(Boolean).at(-1);
+  if (!versionId || !/^[0-9a-f-]{36}$/i.test(versionId)) {
+    throw new Error("Could not seed the isolated legacy private template version: " + output);
+  }
+  return versionId;
+}
 
 type Scenario = {
   userId: string;
@@ -182,30 +222,32 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
   expect(secondContract.document_body).toBe(secondIssuedVersion.content.body);
   expect(secondContract.document_hash).toBe(secondIssuedVersion.content_hash);
 
-  // Negative tenant-isolation proof: a private legacy template owned by tenant A
-  // must be rejected when tenant B attempts to issue a contract from that revision.
-  const privateTemplateId = assertOk(await first.client.rpc("create_rental_contract_template", {
-    p_business_id: first.businessId,
-    p_name: "Private legacy " + randomBytes(4).toString("hex"),
-    p_description: "Fixture privado para prova negativa de isolamento",
-  }), "tenant A creates private legacy template");
-  const privateTemplateVersionId = assertOk(await first.client.rpc("publish_rental_contract_template", {
-    p_template_id: privateTemplateId,
-    p_title: "Template privado A",
-    p_body: "Privado de A — {{contract_number}}",
-  }), "tenant A publishes private legacy template");
+  // Negative tenant-isolation proof: seed a pre-M7 private legacy revision.
+  // New private templates are correctly forbidden by the tenant-facing API.
+  const privateTemplateVersionId = createLegacyPrivateTemplateVersion(first.businessId, first.userId);
   const foreignDraftContractId = assertOk(await second.client.rpc("create_rental_contract", {
     p_business_id: second.businessId,
     p_reservation_id: second.reservationId,
   }), "tenant B creates draft contract for private-template rejection");
-  const foreignTemplateAttempt = await second.client.rpc("issue_rental_contract_from_template", {
+  // The issuance RPC only resolves global templates; a private legacy revision
+  // is not an eligible system template and must be rejected without issuance.
+  const foreignTemplateApiAttempt = await second.client.rpc("issue_rental_contract_from_template", {
     p_contract_id: foreignDraftContractId,
     p_template_version_id: privateTemplateVersionId,
   });
-  expect(foreignTemplateAttempt.data).toBeNull();
-  expect(foreignTemplateAttempt.error).not.toBeNull();
-  expect(foreignTemplateAttempt.error?.code).toBe("23514");
-  expect(foreignTemplateAttempt.error?.message).toContain("belongs to another business");
+  expect(foreignTemplateApiAttempt.data).toBeNull();
+  expect(foreignTemplateApiAttempt.error).not.toBeNull();
+  expect(foreignTemplateApiAttempt.error?.code).toBe("P0002");
+  expect(foreignTemplateApiAttempt.error?.message).toContain("Published RentFlow system template not found");
+  // Exercise the database-level scope trigger independently of the RPC filter.
+  const foreignTemplateScopeAttempt = await service.from("rental_contracts")
+    .update({ template_version_id: privateTemplateVersionId })
+    .eq("id", foreignDraftContractId)
+    .select("id");
+  expect(foreignTemplateScopeAttempt.data).toBeNull();
+  expect(foreignTemplateScopeAttempt.error).not.toBeNull();
+  expect(foreignTemplateScopeAttempt.error?.code).toBe("23514");
+  expect(foreignTemplateScopeAttempt.error?.message).toContain("belongs to another business");
   const rejectedDraft = assertOk(await service.from("rental_contracts")
     .select("business_id,status,template_version_id,document_hash")
     .eq("id", foreignDraftContractId).single(), "independently read draft after foreign template rejection");
@@ -241,7 +283,8 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
       first_contract_immutable_after_v2: true,
       global_template_shared_across_businesses: true,
       private_template_cross_business_rejected: true,
-      private_template_rejection_sqlstate: foreignTemplateAttempt.error.code,
+      private_template_api_rejection_sqlstate: foreignTemplateApiAttempt.error.code,
+      private_template_scope_guard_sqlstate: foreignTemplateScopeAttempt.error.code,
       rejected_draft_remained_unissued: rejectedDraft.template_version_id === null && rejectedDraftVersions.length === 0,
       first_contract_hash: firstContractAtIssue.document_hash,
       second_contract_hash: secondContract.document_hash,
