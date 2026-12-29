@@ -18,6 +18,7 @@ test("global governance APIs reject anonymous access", async ({ request }) => {
     "/api/core/admin/contract-templates",
     "/api/core/admin/platform-distribution-rules",
     "/api/core/admin/governance-audit",
+    "/api/core/admin/documents",
     "/api/core/admin/contract-templates/00000000-0000-4000-8000-000000000001/publish",
   ];
 
@@ -64,6 +65,11 @@ test("authenticated regular users cannot access global governance APIs", async (
 
   const auditList = await page.request.get("/api/core/admin/governance-audit");
   expect(auditList.status()).toBe(403);
+
+  const documentList = await page.request.get("/api/core/admin/documents");
+  expect(documentList.status()).toBe(403);
+  const documentCreate = await page.request.post("/api/core/admin/documents");
+  expect(documentCreate.status()).toBe(403);
 
   const ruleCreate = await page.request.post("/api/core/admin/platform-distribution-rules", {
     data: {
@@ -285,4 +291,63 @@ test("global governance APIs validate malformed input before database writes", a
     { data: { title: "Versão inválida", body: "Conteúdo" } },
   );
   expect(invalidPublish.status()).toBe(422);
+});
+
+
+test("Super Admin stores manual platform content and uploads/reads a private file through real local Supabase Storage", async ({ page }) => {
+  await signInAsGlobalAdmin(page);
+  await page.goto("/app/admin");
+
+  const library = page.locator("article.workspace-card").filter({ hasText: "BIBLIOTECA DO SUPER ADMIN" });
+  await expect(library.getByRole("heading", { name: "Documentos e conteúdos da plataforma" })).toBeVisible();
+
+  const suffix = Date.now();
+  const manualTitle = `Conteúdo manual M7 ${suffix}`;
+  const manualContent = `Instrução operacional de teste ${suffix}. Este conteúdo é consultado manualmente e não requer avaliação automática.`;
+  await library.getByLabel("Título").fill(manualTitle);
+  await library.getByLabel("Categoria").selectOption("guide");
+  await library.getByLabel("Descrição").fill("Conteúdo manual criado no ambiente local isolado de aceitação.");
+  await library.getByLabel("Ou inserir conteúdo manual").fill(manualContent);
+  await library.getByRole("button", { name: "Guardar na biblioteca" }).click();
+  await expect(library.getByRole("status")).toContainText("Documento guardado na biblioteca.");
+
+  const manualResponse = await page.request.get("/api/core/admin/documents");
+  expect(manualResponse.status()).toBe(200);
+  const manualPayload = await manualResponse.json();
+  expect(manualPayload.documents).toEqual(expect.arrayContaining([
+    expect.objectContaining({
+      title: manualTitle,
+      category: "guide",
+      source_type: "manual",
+      content_text: manualContent,
+      storage_path: null,
+    }),
+  ]));
+
+  const fileTitle = `Ficheiro privado M7 ${suffix}`;
+  const fileContent = `RentFlow private Storage round-trip ${suffix}\nDocumento de teste; sem dados pessoais.\n`;
+  await library.getByLabel("Título").fill(fileTitle);
+  await library.getByLabel("Categoria").selectOption("policy");
+  await library.getByLabel("Descrição").fill("Ficheiro carregado e lido no Storage privado local.");
+  await library.getByLabel("Upload (PDF, Word, Excel, imagem ou TXT)").setInputFiles({
+    name: `rentflow-m7-storage-${suffix}.txt`,
+    mimeType: "text/plain",
+    buffer: Buffer.from(fileContent, "utf8"),
+  });
+  await library.getByRole("button", { name: "Guardar na biblioteca" }).click();
+  await expect(library.getByRole("status")).toContainText("Documento guardado na biblioteca.");
+
+  const fileResponse = await page.request.get("/api/core/admin/documents");
+  expect(fileResponse.status()).toBe(200);
+  const filePayload = await fileResponse.json();
+  const uploaded = filePayload.documents.find((document: {
+    title: string; source_type: string; storage_path: string | null; download_url: string | null;
+  }) => document.title === fileTitle);
+  expect(uploaded).toMatchObject({ source_type: "upload" });
+  expect(uploaded.storage_path).toMatch(/^global\\/[0-9a-f-]+\\//i);
+  expect(uploaded.download_url).toBeTruthy();
+
+  const downloaded = await page.request.get(uploaded.download_url);
+  expect(downloaded.status()).toBe(200);
+  expect(await downloaded.text()).toBe(fileContent);
 });
