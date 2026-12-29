@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 
 type Payment = { id: string; method: string; status: string; amount: number; currency_code: string; created_at: string; provider_reference: string | null; rejection_reason: string | null };
-type Charge = { id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; paid_amount: number; pending_amount: number; outstanding_amount: number; payments: Payment[] };\ntype LessorChannel = {id:string;channel_type:string;label:string;account_name:string;account_number:string;bank_name:string|null;branch_name:string|null;instructions:string};\ntype LessorPayment = {collection_mode:string;channels:LessorChannel[];api_fee_payer:string|null;api_fee_rate_bps:number;api_provider:string|null};
+type Charge = { id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; paid_amount: number; pending_amount: number; outstanding_amount: number; payments: Payment[] };
+type LessorChannel = {id:string;channel_type:string;label:string;account_name:string;account_number:string;bank_name:string|null;branch_name:string|null;instructions:string};
+type LessorPayment = {collection_mode:string;channels:LessorChannel[];api_fee_payer:string|null;api_fee_rate_bps:number;api_provider:string|null};
 
 const paymentStatus: Record<string, string> = {
   proof_submitted: "Comprovativo submetido", under_review: "Em verificação",
@@ -17,7 +19,8 @@ const money = (value: number, code: string) => new Intl.NumberFormat("pt-MZ", { 
 const date = (value: string) => new Intl.DateTimeFormat("pt-MZ", { dateStyle: "medium" }).format(new Date(value));
 
 export function CustomerPaymentsPortal({ token }: { token: string }) {
-  const [charges, setCharges] = useState<Charge[]>([]);\n  const [lessorPayment, setLessorPayment] = useState<LessorPayment|null>(null);
+  const [charges, setCharges] = useState<Charge[]>([]);
+  const [lessorPayment, setLessorPayment] = useState<LessorPayment|null>(null);
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [refs, setRefs] = useState<Record<string, string>>({});
@@ -30,7 +33,8 @@ export function CustomerPaymentsPortal({ token }: { token: string }) {
     const response = await fetch("/api/rental/" + token + "/payments", { cache: "no-store" });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error ?? "Não foi possível carregar cobranças.");
-    setCharges(Array.isArray(payload.charges) ? payload.charges : []);\n    setLessorPayment(payload.lessor_payment ?? null);
+    setCharges(Array.isArray(payload.charges) ? payload.charges : []);
+    setLessorPayment(payload.lessor_payment ?? null);
   }
 
   useEffect(() => {
