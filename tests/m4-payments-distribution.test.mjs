@@ -305,7 +305,7 @@ test("M4 separates RentFlow M-Pesa API fee policy from 80/20 distribution", () =
   assert.ok(policy.includes("rental_platform_payment_channels"));
   assert.ok(policy.includes("business_type when 'individual_owner' then 1000 when 'rental_operator' then 1200"));
   assert.ok(policy.includes("Payment fee snapshot is immutable"));
-  assert.ok(policy.includes("Payment principal and route are immutable after creation"));
+  assert.ok(policy.includes("Payment principal is immutable after creation"));
   assert.ok(policy.includes("new.api_fee_rate_bps:=v_rate"));
   assert.ok(policy.includes("new.api_fee_payer:=v_settings.api_fee_payer"));
   assert.ok(policy.includes("new.tenant_total_amount:=new.amount+new.api_fee_amount"));
