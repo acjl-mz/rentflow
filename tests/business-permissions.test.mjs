@@ -67,3 +67,11 @@ test("M2 vehicle status reservation guard conflicts are returned as HTTP 409", (
   assert.match(vehicleRoute, /updateError\.code === "23514"/);
   assert.match(vehicleRoute, /status: updateError\.code === "23505" \|\| updateError\.code === "23514" \|\| updateError\.code === "23P01" \? 409 : 400/);
 });
+
+test("M2 partial business settings updates preserve omitted fields", () => {
+  const route = read("../app/api/core/business-settings/route.ts");
+  assert.match(route, /p_name: merged\.name/);
+  assert.match(route, /p_business_type: merged\.business_type/);
+  assert.match(route, /p_currency_code: merged\.currency_code/);
+  assert.match(route, /patch\.legal_name === null[\s\S]*current\.legal_name/);
+});
