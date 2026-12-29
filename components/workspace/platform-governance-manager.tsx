@@ -6,6 +6,10 @@ type Rule = { id:string; currency_code:string; lessor_share_bps:number; platform
 type AuditEntry = { id:number; actor_user_id:string; action:string; entity_type:string; entity_id:string; before_data:unknown; after_data:unknown; occurred_at:string };
 type Template = { id:string; name:string; description:string|null; status:string; current_version:number|null; rental_contract_template_versions?:{id:string;version_number:number;title:string;published_at:string}[] };
 const dateFormat = new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium"});
+function localDateTimeValue(date:Date){
+ const pad=(value:number)=>String(value).padStart(2,"0");
+ return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 export function PlatformGovernanceManager(){
  const [rules,setRules]=useState<Rule[]>([]);
@@ -38,7 +42,12 @@ export function PlatformGovernanceManager(){
   }catch(e){setError(e instanceof Error?e.message:"Falha ao carregar governação.");}
   finally{setLoading(false);}
  },[]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{
+  void load();
+  // Pre-fill the effective date with the current browser-local time. This
+  // avoids a hidden mandatory field leaving the 80/20 policy impossible to submit.
+  setValidFrom(current=>current||localDateTimeValue(new Date()));
+ },[load]);
  async function run(action:()=>Promise<void>){
   setBusy(true);setError("");setNotice("");
   try{await action();await load();}
@@ -77,7 +86,7 @@ export function PlatformGovernanceManager(){
     <label>Moeda<select value={currency} onChange={e=>setCurrency(e.target.value)}><option value="MZN">MZN</option><option value="USD">USD</option><option value="ZAR">ZAR</option><option value="EUR">EUR</option></select></label>
     <label>Parcela do locador (%)<input type="number" min="0" max="100" step="0.01" value={lessor} onChange={e=>setLessor(e.target.value)}/></label>
     <label>Comissão RentFlow (%)<input type="number" min="0" max="100" step="0.01" value={platform} onChange={e=>setPlatform(e.target.value)}/></label>
-    <label>Válida desde<input type="datetime-local" required value={validFrom} onChange={e=>setValidFrom(e.target.value)}/></label>
+    <label>Válida desde<input type="datetime-local" required value={validFrom} onChange={e=>setValidFrom(e.target.value)}/><small>Preenchida automaticamente com a data e hora locais; pode ajustar antes de publicar.</small></label>
     <label>Válida até (opcional)<input type="datetime-local" min={validFrom} value={validUntil} onChange={e=>setValidUntil(e.target.value)}/></label>
     <button className="auth-submit" type="button" disabled={busy||loading||!validFrom||!lessor||!platform||Math.round(Number(lessor)*100)+Math.round(Number(platform)*100)!==10000||(validUntil!==""&&new Date(validUntil)<=new Date(validFrom))} onClick={()=>void saveRule()}>Publicar política global</button>
    </div>
