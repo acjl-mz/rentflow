@@ -8,6 +8,8 @@ type Distribution = { beneficiary_type: string; amount: number; currency_code: s
 type Payment = { id: string; status: string; amount: number; currency_code: string; method: string; provider_reference: string | null; created_at: string; proofs: Proof[]; distributions: Distribution[] };
 type Charge = { id: string; contract_id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; paid_amount: number; pending_amount: number; outstanding_amount: number; payments: Payment[] };
 type Rule = { id: string; lessor_share_bps: number; platform_share_bps: number; valid_from: string; valid_until: string | null; currency_code: string };
+type PaymentSettings = {collection_mode:string;api_fee_payer:string};
+type Channel = {id:string;channel_type:string;label:string;account_name:string;account_number:string;bank_name:string|null;branch_name:string|null;instructions:string;is_active:boolean};
 
 const statusLabels: Record<string, string> = {
   unpaid: "Por pagar", partially_paid: "Parcialmente paga", paid: "Paga",
@@ -24,6 +26,15 @@ export function PaymentManager({ currency }: { currency: string }) {
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [charges, setCharges] = useState<Charge[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
+  const [paymentSettings,setPaymentSettings]=useState<PaymentSettings>({collection_mode:"lessor_channels",api_fee_payer:"lessor_deducted"});
+  const [lessorChannels,setLessorChannels]=useState<Channel[]>([]);
+  const [platformChannels,setPlatformChannels]=useState<Channel[]>([]);
+  const [channelType,setChannelType]=useState("mpesa");
+  const [channelLabel,setChannelLabel]=useState("M-Pesa");
+  const [channelAccountName,setChannelAccountName]=useState("");
+  const [channelAccountNumber,setChannelAccountNumber]=useState("");
+  const [channelBank,setChannelBank]=useState("");
+  const [channelInstructions,setChannelInstructions]=useState("");
   const [contractId, setContractId] = useState("");
   const [type, setType] = useState("rental");
   const [description, setDescription] = useState("");
@@ -38,15 +49,19 @@ export function PaymentManager({ currency }: { currency: string }) {
   const contractNumbers = useMemo(() => new Map(contracts.map((contract) => [contract.id, contract.contract_number])), [contracts]);
 
   async function load() {
-    const [contractResponse, chargeResponse] = await Promise.all([
+    const [contractResponse, chargeResponse, settingsResponse] = await Promise.all([
       fetch("/api/core/contracts", { cache: "no-store" }),
       fetch("/api/core/charges", { cache: "no-store" }),
+      fetch("/api/core/payment-settings", { cache: "no-store" }),
     ]);
-    const [contractPayload, chargePayload] = await Promise.all([contractResponse.json(), chargeResponse.json()]);
-    if (!contractResponse.ok || !chargeResponse.ok) throw new Error(contractPayload.error ?? chargePayload.error ?? "Falha ao carregar dados financeiros.");
+    const [contractPayload, chargePayload, settingsPayload] = await Promise.all([contractResponse.json(), chargeResponse.json(), settingsResponse.json()]);
+    if (!contractResponse.ok || !chargeResponse.ok || !settingsResponse.ok) throw new Error(contractPayload.error ?? chargePayload.error ?? settingsPayload.error ?? "Falha ao carregar dados financeiros.");
     setContracts(Array.isArray(contractPayload.contracts) ? contractPayload.contracts : []);
     setCharges(Array.isArray(chargePayload.charges) ? chargePayload.charges : []);
     setRules(Array.isArray(chargePayload.rules) ? chargePayload.rules : []);
+    setPaymentSettings(settingsPayload.settings ?? {collection_mode:"lessor_channels",api_fee_payer:"lessor_deducted"});
+    setLessorChannels(settingsPayload.lessor_channels ?? []);
+    setPlatformChannels(settingsPayload.platform_channels ?? []);
   }
 
   useEffect(() => {
@@ -67,6 +82,20 @@ export function PaymentManager({ currency }: { currency: string }) {
       setError(caught instanceof Error ? caught.message : "Falha na operação.");
       return false;
     } finally { setBusy(false); }
+  }
+
+  async function savePaymentSettings(next:Partial<PaymentSettings>) {
+    const updated={...paymentSettings,...next};
+    const ok=await action("/api/core/payment-settings",updated,"PUT");
+    if(ok)setPaymentSettings(updated);
+  }
+  async function addChannel(event:React.FormEvent) {
+    event.preventDefault();
+    const ok=await action("/api/core/payment-channels",{channel_type:channelType,label:channelLabel,account_name:channelAccountName,account_number:channelAccountNumber,bank_name:channelBank||null,instructions:channelInstructions});
+    if(ok){setChannelAccountName("");setChannelAccountNumber("");setChannelBank("");setChannelInstructions("");}
+  }
+  async function toggleChannel(channel:Channel) {
+    await action("/api/core/payment-channels/"+channel.id,{is_active:!channel.is_active},"PATCH");
   }
 
   async function createCharge(event: React.FormEvent) {
@@ -92,6 +121,46 @@ export function PaymentManager({ currency }: { currency: string }) {
         <button className="auth-submit" disabled={busy || loading || !contractId}>{busy ? "A guardar…" : "Criar cobrança"}</button>
       </form>
       {contracts.filter((contract) => contract.status === "issued").length === 0 && !loading && <p className="workspace-empty">Não existem contratos emitidos disponíveis para cobrança.</p>}
+    </article>
+
+    <article className="workspace-card">
+      <span className="workspace-card-kicker">CONFIGURAÇÃO DE RECEBIMENTOS</span>
+      <h2>Escolha dos canais de pagamento</h2>
+      <p>O negócio escolhe se recebe através da API M-Pesa integrada RentFlow ou se apresenta os seus próprios canais. A comissão 80/20 da plataforma mantém-se independente da taxa de serviço da API.</p>
+      <label>Canal de cobrança
+        <select value={paymentSettings.collection_mode} onChange={e=>void savePaymentSettings({collection_mode:e.target.value})} disabled={busy}>
+          <option value="lessor_channels">Utilizar os meus canais de pagamento</option>
+          <option value="rentflow_mpesa_api">Utilizar API M-Pesa integrada RentFlow</option>
+        </select>
+      </label>
+      {paymentSettings.collection_mode==="rentflow_mpesa_api" ? <>
+        <p>A taxa é fixada pela RentFlow: 12% para empresas e 10% para proprietários individuais, segundo a classificação registada do negócio.</p>
+        <label>Quem suporta a taxa?
+          <select value={paymentSettings.api_fee_payer} onChange={e=>void savePaymentSettings({api_fee_payer:e.target.value})} disabled={busy}>
+            <option value="lessor_deducted">Descontar ao valor líquido do locador</option>
+            <option value="tenant_added">Acrescentar ao valor pago pelo inquilino</option>
+          </select>
+        </label>
+        <p className="contract-legal-note">A integração M-Pesa só poderá processar pagamentos depois da configuração das credenciais oficiais e validação de callbacks. A escolha fica registada por transacção. Não altera a regra 80/20.</p>
+      </> : <>
+        <h3>Os meus canais</h3>
+        {lessorChannels.map(channel=><div className="payment-row" key={channel.id}>
+          <span><b>{channel.label} · {channel.channel_type.toUpperCase()}</b><small>{channel.account_name} · {channel.account_number}</small><small>{channel.bank_name??""} {channel.instructions}</small></span>
+          <button type="button" className="secondary-button" disabled={busy} onClick={()=>void toggleChannel(channel)}>{channel.is_active?"Desactivar":"Activar"}</button>
+        </div>)}
+        <form className="template-publish-grid" onSubmit={addChannel}>
+          <label>Tipo<select value={channelType} onChange={e=>setChannelType(e.target.value)}><option value="mpesa">M-Pesa</option><option value="emola">e-Mola</option><option value="mkesh">M-Kesh</option><option value="bank">Banco</option></select></label>
+          <label>Nome apresentado<input required value={channelLabel} onChange={e=>setChannelLabel(e.target.value)} maxLength={100}/></label>
+          <label>Nome do titular<input required value={channelAccountName} onChange={e=>setChannelAccountName(e.target.value)} maxLength={160}/></label>
+          <label>Número / conta<input required value={channelAccountNumber} onChange={e=>setChannelAccountNumber(e.target.value)} maxLength={120}/></label>
+          {channelType==="bank"&&<label>Banco<input value={channelBank} onChange={e=>setChannelBank(e.target.value)}/></label>}
+          <label>Instruções<textarea value={channelInstructions} onChange={e=>setChannelInstructions(e.target.value)} maxLength={1000}/></label>
+          <button className="auth-submit" disabled={busy}>Adicionar canal</button>
+        </form>
+      </>}
+      <h3>Canais oficiais RentFlow</h3>
+      <p>Estes canais são utilizados pelo locador para pagar valores devidos à plataforma. Não são canais de recebimento das rendas dos inquilinos.</p>
+      {platformChannels.length===0?<p>A administração RentFlow ainda não publicou canais oficiais.</p>:platformChannels.map(channel=><div className="payment-row" key={channel.id}><span><b>{channel.label} · {channel.channel_type.toUpperCase()}</b><small>{channel.account_name} · {channel.account_number}</small><small>{channel.bank_name??""} {channel.instructions}</small></span></div>)}
     </article>
 
     <article className="workspace-card">
