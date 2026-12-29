@@ -240,7 +240,7 @@ export type Database = {
           payment_transaction_id: string
           rule_id: string | null
           platform_rule_id: string | null
-          beneficiary_type: string
+          beneficiary_type: "lessor" | "platform" | "platform_api_fee"
           amount: number
           currency_code: string
           calculated_at: string
