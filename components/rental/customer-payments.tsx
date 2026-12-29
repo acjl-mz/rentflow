@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 type Payment = { id: string; method: string; status: string; amount: number; currency_code: string; created_at: string; provider_reference: string | null; rejection_reason: string | null };
-type Charge = { id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; paid_amount: number; pending_amount: number; outstanding_amount: number; payments: Payment[] };
+type Charge = { id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; paid_amount: number; pending_amount: number; outstanding_amount: number; payments: Payment[] };\ntype LessorChannel = {id:string;channel_type:string;label:string;account_name:string;account_number:string;bank_name:string|null;branch_name:string|null;instructions:string};\ntype LessorPayment = {collection_mode:string;channels:LessorChannel[];api_fee_payer:string|null;api_fee_rate_bps:number;api_provider:string|null};
 
 const paymentStatus: Record<string, string> = {
   proof_submitted: "Comprovativo submetido", under_review: "Em verificação",
@@ -17,7 +17,7 @@ const money = (value: number, code: string) => new Intl.NumberFormat("pt-MZ", { 
 const date = (value: string) => new Intl.DateTimeFormat("pt-MZ", { dateStyle: "medium" }).format(new Date(value));
 
 export function CustomerPaymentsPortal({ token }: { token: string }) {
-  const [charges, setCharges] = useState<Charge[]>([]);
+  const [charges, setCharges] = useState<Charge[]>([]);\n  const [lessorPayment, setLessorPayment] = useState<LessorPayment|null>(null);
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [refs, setRefs] = useState<Record<string, string>>({});
@@ -30,7 +30,7 @@ export function CustomerPaymentsPortal({ token }: { token: string }) {
     const response = await fetch("/api/rental/" + token + "/payments", { cache: "no-store" });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error ?? "Não foi possível carregar cobranças.");
-    setCharges(Array.isArray(payload.charges) ? payload.charges : []);
+    setCharges(Array.isArray(payload.charges) ? payload.charges : []);\n    setLessorPayment(payload.lessor_payment ?? null);
   }
 
   useEffect(() => {
@@ -66,6 +66,17 @@ export function CustomerPaymentsPortal({ token }: { token: string }) {
     <p>Consulte os valores associados ao seu contrato e envie o comprovativo da transferência. O pagamento é feito directamente ao locador; o RentFlow apenas regista o comprovativo e acompanha a validação. O envio não confirma o pagamento.</p>
     {error && <p className="workspace-error" role="alert">{error}</p>}
     {notice && <p className="contract-success" role="status">{notice}</p>}
+    {lessorPayment && <section className="payment-customer-charge">
+      <h3>Como pagar ao locador</h3>
+      {lessorPayment.collection_mode === "rentflow_mpesa_api" ? <>
+        <p>Pagamento integrado pela API M-Pesa RentFlow. Taxa de serviço: {lessorPayment.api_fee_rate_bps/100}% ({lessorPayment.api_fee_payer === "tenant_added" ? "acrescentada ao valor do inquilino" : "descontada ao valor do locador"}). O valor final será apresentado antes da confirmação.</p>
+      </> : <>
+        <p>O pagamento é efectuado directamente ao locador pelos canais abaixo. Estes pagamentos não têm a taxa da API RentFlow.</p>
+        {lessorPayment.channels.length===0 ? <p>O locador ainda não publicou canais de pagamento.</p> : lessorPayment.channels.map(channel=><div className="payment-customer-history" key={channel.id}>
+          <b>{channel.label} · {channel.channel_type.toUpperCase()}</b><p>{channel.account_name} · {channel.account_number}</p>{channel.bank_name&&<p>{channel.bank_name}{channel.branch_name?" · "+channel.branch_name:""}</p>}{channel.instructions&&<small>{channel.instructions}</small>}
+        </div>)}
+      </>}
+    </section>}
     {loading ? <p role="status">A carregar cobranças…</p> : charges.length === 0 ? <div className="workspace-empty"><b>Ainda não existem cobranças.</b><p>Quando o locador emitir uma cobrança para este contrato, poderá consultar aqui o valor, vencimento e estado do pagamento.</p></div> : charges.map((charge) => <section key={charge.id} className="payment-customer-charge">
       <div className="payment-charge-heading"><b>{charge.description}</b><span className={"status " + (charge.status === "paid" ? "confirmed" : "pending")}>{chargeStatus[charge.status] ?? "Em processamento"}</span></div>
       <div className="payment-balance-grid"><div><small>Valor cobrado</small><b>{money(charge.amount, charge.currency_code)}</b></div><div><small>Confirmado</small><b>{money(charge.paid_amount, charge.currency_code)}</b></div><div><small>Em validação</small><b>{money(charge.pending_amount, charge.currency_code)}</b></div><div><small>Saldo disponível</small><b>{money(charge.outstanding_amount, charge.currency_code)}</b></div></div>
