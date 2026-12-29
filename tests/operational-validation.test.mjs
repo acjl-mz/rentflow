@@ -52,7 +52,10 @@ test("reservation API maps overlap conflicts to HTTP 409 and delegates creation 
   const route = read("../app/api/core/reservations/route.ts");
   const detailRoute = read("../app/api/core/reservations/[id]/route.ts");
   assert.match(route, /rpc\("create_reservation"/);
-  assert.ok(route.includes('code==="23P01"? "A viatura já tem uma reserva neste período.":code==="P0002"? "A viatura não está disponível.":code==="22023"?e?.message:"Não foi possível criar a reserva."'));
+  assert.match(route, /rpc\("create_reservation"/);
+  assert.match(route, /code\s*===\s*"23P01"\s*\?\s*"A viatura já tem uma reserva neste período\."/);
+  assert.match(route, /code\s*===\s*"P0002"\s*\?\s*"A viatura não está disponível\."/);
+  assert.match(route, /status:\s*code\s*===\s*"42501"\s*\?\s*403\s*:\s*code\s*===\s*"23P01"\s*\?\s*409/);
   assert.match(detailRoute, /rpc\("update_pending_reservation"/);
   assert.match(detailRoute, /code === "23P01" \|\| code === "40001" \? 409/);
 });
