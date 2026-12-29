@@ -63,6 +63,13 @@ jobs:
           version: v2.stable
       - name: Start isolated local Supabase
         run: |
+          # Avoid collisions with parallel Supabase jobs sharing the runner host.
+          cat >> supabase/config.toml <<'TOML'
+          [inbucket]
+          port = 55324
+          smtp_port = 55325
+          pop3_port = 55326
+          TOML
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
           supabase migration up --local
           eval "$(supabase status -o env)"
