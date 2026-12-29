@@ -672,6 +672,27 @@ export type Database = {
         }
         Returns: string
       }
+      manage_business_member: {
+        Args: {
+          p_business_id: string
+          p_user_id: string
+          p_role?: string | null
+          p_status?: string | null
+        }
+        Returns: undefined
+      }
+      update_business_settings: {
+        Args: {
+          p_business_id: string
+          p_name: string
+          p_legal_name: string | null
+          p_business_type: string
+          p_country_code: string
+          p_currency_code: string
+          p_timezone: string
+        }
+        Returns: Database["public"]["Tables"]["businesses"]["Row"]
+      }
     }
     Enums: {
       [_ in never]: never
