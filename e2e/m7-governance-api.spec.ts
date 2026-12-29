@@ -203,6 +203,42 @@ test("Super Admin manages MZN commission and official templates through the Web 
   await expect(page.getByRole("heading", { name: "Histórico de governação" })).toBeVisible();
   await expect(page.getByText("platform.contract_template.published").last()).toBeVisible();
   await expect(page.getByText("platform.rental_contract_templates.insert").last()).toBeVisible();
+
+  // Verify the private audit API exposes the actual before/after payloads,
+  // not only the action labels shown in the administration table.
+  const auditAfterChanges = await page.request.get("/api/core/admin/governance-audit?limit=200");
+  expect(auditAfterChanges.status()).toBe(200);
+  const auditEntries = (await auditAfterChanges.json()).entries as Array<{
+    action: string; entity_id: string; before_data: Record<string, unknown> | null;
+    after_data: Record<string, unknown>;
+  }>;
+  const policyAudit = auditEntries.find((entry) =>
+    entry.action === "platform.distribution_rule.created" &&
+    entry.entity_id === persistedMznRule.id
+  );
+  expect(policyAudit).toBeTruthy();
+  expect(policyAudit!.before_data).toBeNull();
+  expect(policyAudit!.after_data).toMatchObject({
+    currency_code: "MZN",
+    lessor_share_bps: 8000,
+    platform_share_bps: 2000,
+  });
+
+  const templateAudit = auditEntries.find((entry) =>
+    entry.action === "platform.contract_template.published" &&
+    entry.after_data.title === `Versão visual E2E ${suffix}`
+  );
+  expect(templateAudit).toBeTruthy();
+  expect(templateAudit!.before_data).toBeNull();
+  expect(templateAudit!.after_data).toMatchObject({
+    title: `Versão visual E2E ${suffix}`,
+    version_number: 1,
+  });
+
+  const publishedAuditRow = page.getByRole("row").filter({ hasText: "platform.contract_template.published" }).last();
+  await publishedAuditRow.getByText("Consultar alterações").click();
+  await expect(publishedAuditRow.getByText(/version_number/)).toBeVisible();
+  await expect(publishedAuditRow.getByText(/Versão visual E2E/)).toBeVisible();
   await page.screenshot({ path: "test-results/m7-super-admin-panel.png", fullPage: true });
 });
 
