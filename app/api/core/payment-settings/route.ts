@@ -6,13 +6,14 @@ export async function GET(request:Request){
  const c=await createApiContext(request);if(!c.ok)return NextResponse.json({error:c.error},{status:c.status});
  if(!c.business)return NextResponse.json({error:"Seleccione um negócio activo."},{status:409});
  if(!getBusinessPermissions(c.business.role).canManagePayments)return NextResponse.json({error:"Sem permissão."},{status:403});
- const [settings,channels,platform]=await Promise.all([
+ const [settings,channels,platform,businessProfile]=await Promise.all([
   c.supabase.from("rental_business_payment_settings").select("business_id,collection_mode,api_fee_payer,updated_at").eq("business_id",c.business.id).maybeSingle(),
   c.supabase.from("rental_business_payment_channels").select("id,channel_type,label,account_name,account_number,bank_name,branch_name,instructions,is_active,display_order").eq("business_id",c.business.id).order("display_order"),
-  c.supabase.from("rental_platform_payment_channels").select("id,channel_type,label,account_name,account_number,bank_name,branch_name,instructions,is_active,display_order").eq("is_active",true).order("display_order")
+  c.supabase.from("rental_platform_payment_channels").select("id,channel_type,label,account_name,account_number,bank_name,branch_name,instructions,is_active,display_order").eq("is_active",true).order("display_order"),
+  c.supabase.from("businesses").select("business_type").eq("id",c.business.id).maybeSingle()
  ]);
- if(settings.error||channels.error||platform.error)return NextResponse.json({error:"Falha ao consultar configurações de pagamento."},{status:500});
- return NextResponse.json({settings:settings.data??{collection_mode:"lessor_channels",api_fee_payer:"lessor_deducted"},lessor_channels:channels.data??[],platform_channels:platform.data??[]},{headers:{"Cache-Control":"private,no-store"}});
+ if(settings.error||channels.error||platform.error||businessProfile.error)return NextResponse.json({error:"Falha ao consultar configurações de pagamento."},{status:500});
+ return NextResponse.json({settings:settings.data??{collection_mode:"lessor_channels",api_fee_payer:"lessor_deducted"},business_type:businessProfile.data?.business_type??null,api_fee_rate_bps:businessProfile.data?.business_type==="individual_owner"?1000:businessProfile.data?.business_type==="rental_operator"?1200:null,lessor_channels:channels.data??[],platform_channels:platform.data??[]},{headers:{"Cache-Control":"private,no-store"}});
 }
 export async function PUT(request:Request){
  const c=await createApiContext(request);if(!c.ok)return NextResponse.json({error:c.error},{status:c.status});
