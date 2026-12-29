@@ -346,6 +346,20 @@ test("tenant portal displays the selected lessor payment route and does not char
   assert.ok(customer.includes("lessorPayment.channels.map"));
 });
 
+test("rounded-zero M-Pesa API fees keep a balanced two-line 80/20 distribution", () => {
+  const feeDistribution = read("../supabase/migrations/20261229153000_m4_api_fee_distribution_m5_ledger.sql");
+  const calcStart = feeDistribution.indexOf("create or replace function private.calculate_rental_payment_distribution");
+  const calcEnd = feeDistribution.indexOf("create or replace function public.calculate_rental_payment_distribution", calcStart);
+  const calc = feeDistribution.slice(calcStart, calcEnd);
+  assert.ok(calc.includes("v_api_fee<0"), "zero fee after currency rounding must remain valid");
+  assert.ok(calc.includes("v_expected_count:=case when v_api_fee>0 then 3 else 2 end"), "zero fee must not require a third distribution row");
+  assert.ok(calc.includes("if v_api_fee>0 then"), "platform fee row must only be created for a positive fee");
+  const ledgerStart = feeDistribution.indexOf("create or replace function private.post_rental_payment_to_ledger");
+  const ledgerEnd = feeDistribution.indexOf("create or replace function public.post_rental_payment_to_ledger", ledgerStart);
+  const ledger = feeDistribution.slice(ledgerStart, ledgerEnd);
+  assert.ok(ledger.includes("and v_payment.api_fee_amount>0 then 3 else 2 end"), "ledger posting must expect the same number of distribution rows");
+});
+
 test("M4/M5 keep 80/20 on principal and account for the API fee separately", () => {
   const feeDistribution = read("../supabase/migrations/20261229153000_m4_api_fee_distribution_m5_ledger.sql");
   const ledger = read("../supabase/migrations/20261225180000_m5_accounting_ledger_settlement.sql");
