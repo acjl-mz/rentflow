@@ -12,8 +12,30 @@ export async function GET(_request: Request,{params}:{params:Promise<{token:stri
  try{
   const s=createPrivateClient();const {data,error}=await s.rpc("get_rental_customer_payments",{p_token:token});
   if(error||!data)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
-  const { business_id: _businessId, contract_id: _contractId, ...customerData } = data as Record<string, unknown>;
-  return NextResponse.json(customerData,{headers});
+  const { business_id, contract_id: _contractId, ...customerData } = data as Record<string, unknown>;
+  if (typeof business_id !== "string") return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
+  // Bearer-link context is resolved first; privileged reads are constrained to that
+  // exact business and return only active payment instructions intended for its tenant.
+  const [settingsResult, channelsResult, businessResult] = await Promise.all([
+    s.from("rental_business_payment_settings" as never).select("collection_mode,api_fee_payer").eq("business_id",business_id).maybeSingle(),
+    s.from("rental_business_payment_channels" as never).select("id,channel_type,label,account_name,account_number,bank_name,branch_name,instructions").eq("business_id",business_id).eq("is_active",true).order("display_order"),
+    s.from("businesses").select("business_type").eq("id",business_id).maybeSingle(),
+  ]);
+  if (settingsResult.error || channelsResult.error || businessResult.error) return NextResponse.json({error:"Não foi possível consultar os canais de pagamento."},{status:503,headers});
+  const settings = settingsResult.data as {collection_mode:string;api_fee_payer:string}|null;
+  const mode = settings?.collection_mode ?? "lessor_channels";
+  const businessType = (businessResult.data as {business_type:string}|null)?.business_type;
+  const apiFeeRateBps = businessType === "individual_owner" ? 1000 : businessType === "rental_operator" ? 1200 : null;
+  return NextResponse.json({
+    ...customerData,
+    lessor_payment: {
+      collection_mode: mode,
+      channels: mode === "lessor_channels" ? channelsResult.data ?? [] : [],
+      api_fee_payer: mode === "rentflow_mpesa_api" ? settings?.api_fee_payer ?? "lessor_deducted" : null,
+      api_fee_rate_bps: mode === "rentflow_mpesa_api" ? apiFeeRateBps : 0,
+      api_provider: mode === "rentflow_mpesa_api" ? "M-Pesa" : null,
+    },
+  },{headers});
  }catch{return NextResponse.json({error:"Não foi possível consultar cobranças."},{status:503,headers});}
 }
 export async function POST(request:Request,{params}:{params:Promise<{token:string}>}) {
