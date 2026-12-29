@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PlatformGovernanceManager } from "@/components/workspace/platform-governance-manager";
 import { PlatformDocumentLibrary } from "@/components/workspace/platform-document-library";
+import { PlatformPaymentChannelManager } from "@/components/workspace/platform-payment-channel-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,9 @@ export default async function AdminPage() {
       </section>
       <section className="workspace-section">
         <PlatformDocumentLibrary />
+      </section>
+      <section className="workspace-section">
+        <PlatformPaymentChannelManager />
       </section>
       <section className="workspace-section">
         <div className="workspace-section-heading">
