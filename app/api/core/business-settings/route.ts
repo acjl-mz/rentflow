@@ -58,14 +58,31 @@ export async function PATCH(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
   const patch = validate(body);
   if (!patch) return NextResponse.json({ error: "Dados empresariais inválidos. Verifique os campos e tente novamente." }, { status: 422 });
+
+  // Merge partial PATCH input with the current business record before calling
+  // the all-fields RPC. Omitted fields must never be converted to SQL NULL.
+  const { data: current, error: readError } = await supabase.from("businesses")
+    .select("name,legal_name,business_type,country_code,currency_code,timezone")
+    .eq("id", business.id).maybeSingle();
+  if (readError) return NextResponse.json({ error: "Não foi possível consultar as configurações actuais." }, { status: 500 });
+  if (!current) return NextResponse.json({ error: "Negócio não encontrado." }, { status: 404 });
+
+  const merged = {
+    name: patch.name ?? current.name,
+    legal_name: patch.legal_name === null && Object.prototype.hasOwnProperty.call(body, "legal_name") ? null : patch.legal_name ?? current.legal_name,
+    business_type: patch.business_type ?? current.business_type,
+    country_code: patch.country_code ?? current.country_code,
+    currency_code: patch.currency_code ?? current.currency_code,
+    timezone: patch.timezone ?? current.timezone,
+  };
   const { data, error } = await supabase.rpc("update_business_settings", {
     p_business_id: business.id,
-    p_name: patch.name,
-    p_legal_name: patch.legal_name,
-    p_business_type: patch.business_type,
-    p_country_code: patch.country_code,
-    p_currency_code: patch.currency_code,
-    p_timezone: patch.timezone,
+    p_name: merged.name,
+    p_legal_name: merged.legal_name,
+    p_business_type: merged.business_type,
+    p_country_code: merged.country_code,
+    p_currency_code: merged.currency_code,
+    p_timezone: merged.timezone,
   });
   if (error) {
     const status = error.code === "42501" ? 403 : error.code === "P0002" ? 404 : 422;
