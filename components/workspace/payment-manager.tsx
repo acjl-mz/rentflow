@@ -27,7 +27,7 @@ export function PaymentManager({ currency }: { currency: string }) {
   const [charges, setCharges] = useState<Charge[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [paymentSettings,setPaymentSettings]=useState<PaymentSettings>({collection_mode:"lessor_channels",api_fee_payer:"lessor_deducted"});
-  const [lessorChannels,setLessorChannels]=useState<Channel[]>([]);
+  const [lessorChannels,setOwnPaymentChannels]=useState<Channel[]>([]);
   const [platformChannels,setPlatformChannels]=useState<Channel[]>([]);
   const [channelType,setChannelType]=useState("mpesa");
   const [channelLabel,setChannelLabel]=useState("M-Pesa");
@@ -60,7 +60,7 @@ export function PaymentManager({ currency }: { currency: string }) {
     setCharges(Array.isArray(chargePayload.charges) ? chargePayload.charges : []);
     setRules(Array.isArray(chargePayload.rules) ? chargePayload.rules : []);
     setPaymentSettings(settingsPayload.settings ?? {collection_mode:"lessor_channels",api_fee_payer:"lessor_deducted"});
-    setLessorChannels(settingsPayload.lessor_channels ?? []);
+    setOwnPaymentChannels(settingsPayload.lessor_channels ?? []);
     setPlatformChannels(settingsPayload.platform_channels ?? []);
   }
 
