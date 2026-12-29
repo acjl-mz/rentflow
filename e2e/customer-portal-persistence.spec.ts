@@ -477,6 +477,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     crossPayment.set("charge_id", second.chargeId);
     crossPayment.set("amount", "1000");
     crossPayment.set("reference", "CROSS-BUSINESS");
+    crossPayment.set("payment_channel_id", first.paymentChannelId);
     crossPayment.set("file", new Blob([pdf], { type: "application/pdf" }), "cross.pdf");
     const crossPaymentResponse = await api("/api/rental/" + first.accessToken + "/payments", { method: "POST", body: crossPayment });
     expect(crossPaymentResponse.status).toBe(404);
