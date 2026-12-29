@@ -182,7 +182,7 @@ export function BusinessWorkspace({ greeting }: { greeting: string }) {
         <div>
           <span className="workspace-card-kicker">RENTFLOW CORE</span>
           <h2>Uma base integrada para toda a operação.</h2>
-          <p>Identidade, multi-tenant, permissões e auditoria estão ligados à base de dados central. A gestão operacional será activada nas milestones seguintes.</p>
+          <p>Identidade, multi-tenant, permissões e auditoria estão ligados à base de dados central. Configure o perfil empresarial e acompanhe a frota, os clientes e as reservas no workspace.</p>
         </div>
         <div className="workspace-pill-row">
           <span>Identidade</span><span>Multi-tenant</span><span>Auditoria</span><span>RLS</span>
