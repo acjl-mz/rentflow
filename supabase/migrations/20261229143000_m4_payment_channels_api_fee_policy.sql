@@ -146,7 +146,7 @@ grant select on public.rental_payment_fee_policy_audit to authenticated;
 
 create or replace function private.audit_rental_payment_settings()
 returns trigger language plpgsql security definer set search_path='pg_catalog'
-as $function$$
+as $function$
 declare v_actor uuid := auth.uid();
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
@@ -160,7 +160,7 @@ begin
     end if;
   end if;
   return new;
-end $function$$;
+end $function$;
 revoke all on function private.audit_rental_payment_settings() from public,anon,authenticated;
 drop trigger if exists rental_payment_settings_audit on public.rental_business_payment_settings;
 create trigger rental_payment_settings_audit after insert or update on public.rental_business_payment_settings
