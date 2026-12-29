@@ -42,8 +42,8 @@ export async function POST(request:Request,{params}:{params:Promise<{token:strin
  const {token}=await params;
  if(!/^[A-Za-z0-9_-]{40,64}$/.test(token))return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
  let form:FormData;try{form=await request.formData()}catch{return NextResponse.json({error:"Comprovativo inválido."},{status:400,headers});}
- const chargeId=form.get("charge_id"),amountRaw=form.get("amount"),reference=form.get("reference"),file=form.get("file");
- if(typeof chargeId!=="string"||typeof amountRaw!=="string"||typeof reference!=="string"||!(file instanceof File)||!/^([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(chargeId))
+ const chargeId=form.get("charge_id"),amountRaw=form.get("amount"),reference=form.get("reference"),file=form.get("file"),paymentChannelId=form.get("payment_channel_id");
+ if(typeof chargeId!=="string"||typeof amountRaw!=="string"||typeof reference!=="string"||typeof paymentChannelId!=="string"||!(file instanceof File)||!/^([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(chargeId)||!/^([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(paymentChannelId))
   return NextResponse.json({error:"Indique a cobrança, valor, referência e comprovativo."},{status:422,headers});
  const amount=Number(amountRaw),extension=allowed.get(file.type);
  if(!Number.isFinite(amount)||amount<=0||reference.trim().length<3||reference.trim().length>100||!extension||file.size<1||file.size>MAX_BYTES)
