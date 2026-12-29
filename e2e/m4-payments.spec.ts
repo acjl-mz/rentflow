@@ -84,13 +84,15 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   });
   await page.route(`**/api/rental/${token}/payments`, async (route) => {
     if (route.request().method() === "GET")
-      return route.fulfill({ json: { charges: chargeExists ? [customerCharge()] : [] } });
+      return route.fulfill({ json: { charges: chargeExists ? [customerCharge()] : [], lessor_payment: { collection_mode: "lessor_channels", channels: [{ id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", channel_type: "mpesa", label: "M-Pesa GHL", account_name: "GHL Holdings SA", account_number: "841234567", bank_name: null, branch_name: null, instructions: "Pagamento de teste" }], api_fee_payer: null, api_fee_rate_bps: 0, api_provider: null } } });
     if (route.request().method() === "POST") {
       const form = await route.request().postDataBuffer();
       expect(form).not.toBeNull();
       if (!form) throw new Error("Customer proof multipart payload is missing.");
       expect(form.toString("utf8")).toContain("charge_id");
       expect(form.toString("utf8")).toContain(chargeId);
+      expect(form.toString("utf8")).toContain("payment_channel_id");
+      expect(form.toString("utf8")).toContain("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
       customerSubmissionCount += 1;
       proofCount += 1;
       paymentStatus = "proof_submitted";
