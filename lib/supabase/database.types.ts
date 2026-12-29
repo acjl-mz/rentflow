@@ -634,6 +634,7 @@ export type Database = {
       calculate_rental_payment_distribution: { Args: { p_payment_id: string }; Returns: Json }
       get_rental_customer_payments: { Args: { p_token: string }; Returns: Json }
       register_rental_customer_payment_proof: { Args: { p_token: string; p_charge_id: string; p_payment_id: string; p_amount: number; p_reference: string; p_storage_path: string; p_media_type: string; p_size: number; p_sha256: string }; Returns: string }
+      register_rental_customer_payment_proof_with_channel: { Args: { p_token:string; p_charge_id:string; p_payment_id:string; p_amount:number; p_reference:string; p_storage_path:string; p_media_type:string; p_size:number; p_sha256:string; p_payment_channel_id:string }; Returns:string }
 
       record_rental_vehicle_inspection: { Args: { p_contract_id:string; p_type:string; p_odometer:number; p_fuel:number; p_checklist:Json; p_notes?:string|null }; Returns:string }
       create_rental_customer_access_link: { Args: { p_contract_id:string; p_token_hash:string; p_expires_at:string }; Returns:string }
