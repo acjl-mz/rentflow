@@ -198,7 +198,7 @@ test("Super Admin manages MZN commission and official templates through the Web 
   expect(new Date(persistedMznRule.valid_from).toISOString()).toBe(mznValidFrom);
 
   await page.getByLabel("Nome do modelo").fill(`Modelo visual E2E ${suffix}`);
-  await page.getByLabel("Descrição").fill("Criado pelo painel Web em ambiente local de CI.");
+  await page.getByRole("article").filter({ hasText: "BIBLIOTECA OFICIAL" }).getByLabel("Descrição").fill("Criado pelo painel Web em ambiente local de CI.");
   await page.getByRole("button", { name: "Criar modelo oficial" }).click();
   await expect(page.getByRole("status")).toContainText("Modelo oficial criado em rascunho.");
 
