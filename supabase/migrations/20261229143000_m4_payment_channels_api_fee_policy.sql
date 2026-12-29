@@ -139,7 +139,7 @@ grant select on public.rental_payment_fee_policy_audit to authenticated;
 
 create or replace function private.audit_rental_payment_settings()
 returns trigger language plpgsql security definer set search_path='pg_catalog'
-as $$
+as $function$$
 declare v_actor uuid := auth.uid();
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
@@ -153,31 +153,27 @@ begin
     end if;
   end if;
   return new;
-end $$;
+end $function$$;
 revoke all on function private.audit_rental_payment_settings() from public,anon,authenticated;
 drop trigger if exists rental_payment_settings_audit on public.rental_business_payment_settings;
 create trigger rental_payment_settings_audit after insert or update on public.rental_business_payment_settings
   for each row execute function private.audit_rental_payment_settings();
 
 -- The classification is controlled by the business profile, not payment settings.
-alter table public.businesses drop constraint if exists businesses_business_type_supported;
-alter table public.businesses add constraint businesses_business_type_supported
-  check (business_type in ('rental_operator','individual_owner'));
-
 -- Fee rates are derived from persisted account classification, never client input.
 create or replace function private.rental_mpesa_api_fee_rate_bps(p_business_id uuid)
 returns integer language sql stable security definer set search_path=''
-as $
+as $function$
   select case b.business_type when 'individual_owner' then 1000 when 'rental_operator' then 1200 else null end
   from public.businesses b where b.id=p_business_id and b.archived_at is null
-$;
+$function$;
 revoke all on function private.rental_mpesa_api_fee_rate_bps(uuid) from public,anon,authenticated;
 
 -- Snapshot and calculate the API fee in the database. Client-supplied fee fields
 -- are ignored; later updates cannot rewrite the applied policy or amounts.
 create or replace function private.snapshot_rental_payment_fee()
 returns trigger language plpgsql security definer set search_path='pg_catalog'
-as $
+as $function$
 declare v_settings public.rental_business_payment_settings%rowtype; v_rate integer;
 begin
   if tg_op='UPDATE' then
@@ -221,7 +217,7 @@ begin
     'captured_at',now()
   );
   return new;
-end $;
+end $function$;
 revoke all on function private.snapshot_rental_payment_fee() from public,anon,authenticated;
 drop trigger if exists rental_payment_fee_snapshot on public.rental_payment_transactions;
 create trigger rental_payment_fee_snapshot before insert or update on public.rental_payment_transactions
