@@ -48,7 +48,14 @@ export async function PATCH(request: NextRequest) {
   const parsed = buildVehiclePatch(current, patch);
   if (!parsed) return NextResponse.json({ error: "Dados da viatura inválidos." }, { status: 422 });
   const { data, error: updateError } = await supabase.from("vehicles").update(parsed).eq("id", value.id).eq("business_id", business.id).select("*").maybeSingle();
-  if (updateError) return NextResponse.json({ error: updateError.code === "23505" ? "Já existe uma viatura com essa matrícula neste negócio." : "Não foi possível actualizar a viatura." }, { status: updateError.code === "23505" ? 409 : 400 });
+  if (updateError) return NextResponse.json({
+    error: updateError.code === "23505"
+      ? "Já existe uma viatura com essa matrícula neste negócio."
+      : updateError.code === "23514"
+        ? "Não é possível alterar a disponibilidade enquanto existirem reservas pendentes ou confirmadas futuras."
+        : "Não foi possível actualizar a viatura.",
+    code: updateError.code ?? null,
+  }, { status: updateError.code === "23505" || updateError.code === "23514" ? 409 : 400 });
   if (!data) return NextResponse.json({ error: "Viatura não encontrada." }, { status: 404 });
   return NextResponse.json({ vehicle: data });
 }
