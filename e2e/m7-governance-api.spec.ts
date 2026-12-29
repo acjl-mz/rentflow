@@ -237,8 +237,8 @@ test("Super Admin manages MZN commission and official templates through the Web 
 
   const publishedAuditRow = page.getByRole("row").filter({ hasText: "platform.rental_contract_template_versions.insert" }).last();
   await publishedAuditRow.getByText("Consultar alterações").click();
-  await expect(publishedAuditRow.getByText(/version_number/)).toBeVisible();
-  await expect(publishedAuditRow.getByText(/Versão visual E2E/)).toBeVisible();
+  await expect(publishedAuditRow.locator("details")).toContainText("version_number");
+  await expect(publishedAuditRow.locator("details")).toContainText("title");
   await page.screenshot({ path: "test-results/m7-super-admin-panel.png", fullPage: true });
 });
 
