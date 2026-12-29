@@ -108,6 +108,13 @@ alter table public.rental_payment_transactions
   check (method in ('bank_transfer','mpesa_c2b','emola_direct','mkesh_direct'));
 
 alter table public.rental_payment_transactions
+  drop constraint if exists rental_payment_transactions_channel_business_fkey;
+alter table public.rental_payment_transactions
+  add constraint rental_payment_transactions_channel_business_fkey
+  foreign key (payment_channel_id,business_id)
+  references public.rental_business_payment_channels(id,business_id) on delete restrict;
+
+alter table public.rental_payment_transactions
   add constraint rental_payment_transactions_fee_snapshot_check
   check (
     (payment_route='lessor_channels' and api_fee_rate_bps=0 and api_fee_amount=0
@@ -191,6 +198,9 @@ begin
   end if;
 
   if new.payment_route='lessor_channels' then
+    if exists (select 1 from public.rental_business_payment_settings s where s.business_id=new.business_id and s.collection_mode='rentflow_mpesa_api') then
+      raise exception 'Business has selected the RentFlow M-Pesa API collection route' using errcode='22023';
+    end if;
     if new.payment_channel_id is not null and not exists (
       select 1 from public.rental_business_payment_channels c
       where c.id=new.payment_channel_id and c.business_id=new.business_id and c.is_active
