@@ -78,3 +78,12 @@ test("M5 accounting workspace exposes responsive ledger and role-scoped actions"
  assert.ok(page.includes('["owner","admin"].includes(business.role)'));
  assert.ok(page.includes('["owner","admin","finance"].includes(business.role)'));
 });
+
+test("M5 posts the RentFlow API fee as a distinct payable line without changing 80/20",()=>{
+ const feeMigration=read("../supabase/migrations/20261229153000_m4_api_fee_distribution_m5_ledger.sql");
+ assert.ok(feeMigration.includes("'platform_api_fee'"));
+ assert.ok(feeMigration.includes("v_expected_count:=case when v_payment.payment_route='rentflow_mpesa_api' then 3 else 2 end"));
+ assert.ok(feeMigration.includes("v_expected_total:=case when v_payment.payment_route='rentflow_mpesa_api' and v_payment.api_fee_payer='tenant_added'"));
+ assert.ok(feeMigration.includes("beneficiary_account_type',v_beneficiary_type"));
+ assert.ok(feeMigration.includes("'api_fee_separate_from_80_20',true"));
+});
