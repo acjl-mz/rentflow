@@ -17,8 +17,7 @@ function validate(body: unknown) {
   const currency = body.currency_code === undefined ? undefined : typeof body.currency_code === "string" ? body.currency_code.trim().toUpperCase() : null;
   const timezone = body.timezone;
   if (name === null || (name !== undefined && (name.length < 2 || name.length > 160))) return null;
-  if (legalName === null && body.legal_name !== null) return null;
-  if (typeof legalName === "string" && legalName.length > 180) return null;
+  if (body.legal_name !== undefined && legalName !== null && (typeof legalName !== "string" || legalName.length > 180)) return null;
   if (type !== undefined && type !== "individual_owner" && type !== "rental_operator") return null;
   if (country === null || (country !== undefined && !/^[A-Z]{2}$/.test(country))) return null;
   if (currency === null || (currency !== undefined && !/^[A-Z]{3}$/.test(currency))) return null;
@@ -27,12 +26,12 @@ function validate(body: unknown) {
     try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { return null; }
   }
   return {
-    ...(name !== undefined ? { name } : {}),
-    ...(legalName !== undefined ? { legal_name: legalName } : {}),
-    ...(type !== undefined ? { business_type: type } : {}),
-    ...(country !== undefined ? { country_code: country } : {}),
-    ...(currency !== undefined ? { currency_code: currency } : {}),
-    ...(timezone !== undefined ? { timezone } : {}),
+    name: name ?? null,
+    legal_name: legalName ?? null,
+    business_type: type ?? null,
+    country_code: country ?? null,
+    currency_code: currency ?? null,
+    timezone: timezone ?? null,
   };
 }
 
@@ -59,9 +58,18 @@ export async function PATCH(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
   const patch = validate(body);
   if (!patch) return NextResponse.json({ error: "Dados empresariais inválidos. Verifique os campos e tente novamente." }, { status: 422 });
-  const { data, error } = await supabase.from("businesses").update(patch).eq("id", business.id)
-    .select("id,name,legal_name,business_type,country_code,currency_code,timezone,created_at,updated_at").maybeSingle();
-  if (error) return NextResponse.json({ error: "Não foi possível guardar as configurações empresariais." }, { status: 400 });
-  if (!data) return NextResponse.json({ error: "Negócio não encontrado ou sem permissão para o alterar." }, { status: 404 });
+  const { data, error } = await supabase.rpc("update_business_settings", {
+    p_business_id: business.id,
+    p_name: patch.name,
+    p_legal_name: patch.legal_name,
+    p_business_type: patch.business_type,
+    p_country_code: patch.country_code,
+    p_currency_code: patch.currency_code,
+    p_timezone: patch.timezone,
+  });
+  if (error) {
+    const status = error.code === "42501" ? 403 : error.code === "P0002" ? 404 : 422;
+    return NextResponse.json({ error: error.message || "Não foi possível guardar as configurações empresariais." }, { status });
+  }
   return NextResponse.json({ business: data });
 }
