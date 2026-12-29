@@ -173,7 +173,12 @@ test("Super Admin manages MZN commission and official templates through the Web 
   await expect(page.getByLabel("Comissão RentFlow (%)")).toHaveValue("20");
   await page.getByLabel("Parcela do locador (%)").fill("80");
   await page.getByLabel("Comissão RentFlow (%)").fill("20");
-  const mznValidFrom = new Date(await page.getByLabel("Válida desde").inputValue()).toISOString();
+  const effectiveDateInput = page.getByLabel("Válida desde");
+  await expect(effectiveDateInput).toHaveValue("");
+  const chosenEffectiveDate = new Date(Date.now() + 60_000);
+  const chosenLocalDate = new Date(chosenEffectiveDate.getTime() - chosenEffectiveDate.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  await effectiveDateInput.fill(chosenLocalDate);
+  const mznValidFrom = new Date(await effectiveDateInput.inputValue()).toISOString();
   await page.getByRole("button", { name: "Publicar política global" }).click();
   await expect(page.getByRole("status")).toContainText("Política global registada.");
   await expect(page.getByRole("cell", { name: "20%" }).first()).toBeVisible();
