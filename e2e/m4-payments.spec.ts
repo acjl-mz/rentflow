@@ -123,6 +123,7 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   await page.reload();
   await expect(page.getByTestId("m4-payments-e2e")).toBeVisible();
   const customer = page.getByRole("region", { name: "Customer payments" });
+  await customer.getByLabel("Canal utilizado").selectOption("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
   await customer.getByLabel("Valor transferido").fill("1000");
   await customer.getByLabel("Referência bancária").fill("E2E-TRANSFER-001");
   await customer.getByLabel("Comprovativo (PDF, JPEG ou PNG)").setInputFiles({
@@ -139,6 +140,7 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   await page.reload();
   await expect(customer.getByText("Motivo indicado pelo locador:")).toBeVisible();
   await expect(customer.getByText(/Comprovativo ilegível/)).toBeVisible();
+  await customer.getByLabel("Canal utilizado").selectOption("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
   await customer.getByLabel("Valor transferido").fill("1000");
   await customer.getByLabel("Referência bancária").fill("E2E-TRANSFER-002");
   await customer.getByLabel("Comprovativo (PDF, JPEG ou PNG)").setInputFiles({
