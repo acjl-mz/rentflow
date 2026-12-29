@@ -52,7 +52,7 @@ test("reservation API maps overlap conflicts to HTTP 409 and delegates creation 
   const route = read("../app/api/core/reservations/route.ts");
   const detailRoute = read("../app/api/core/reservations/[id]/route.ts");
   assert.match(route, /rpc\("create_reservation"/);
-  assert.match(route, /code==="23P01"\?409:422/);
+  assert.match(route, /code\\s*===\\s*"23P01"\\s*\\?\\s*409\\s*:\\s*422/);
   assert.match(detailRoute, /rpc\("update_pending_reservation"/);
   assert.match(detailRoute, /code === "23P01" \|\| code === "40001" \? 409/);
 });
