@@ -53,8 +53,9 @@ export async function POST(request: NextRequest) {
       (value.description !== undefined && value.description !== null && (typeof value.description !== "string" || value.description.length > 1000))) {
     return NextResponse.json({ error: "Nome ou descrição inválidos." }, { status: 422 });
   }
+  // System templates are global: business_id must be SQL NULL, never a sentinel UUID.
   const { data, error } = await context.supabase.rpc("create_rental_contract_template", {
-    p_business_id: "00000000-0000-0000-0000-000000000000", p_name: value.name.trim(), p_description: typeof value.description === "string" ? value.description : "",
+    p_business_id: null, p_name: value.name.trim(), p_description: typeof value.description === "string" ? value.description : "",
   });
   if (error || !data) return NextResponse.json({ error: error?.message ?? "Não foi possível criar modelo oficial." }, { status: error?.code === "42501" ? 403 : 422 });
   return NextResponse.json({ id: data }, { status: 201 });
