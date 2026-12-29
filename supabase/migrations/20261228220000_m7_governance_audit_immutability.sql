@@ -113,7 +113,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = 'pg_catalog'
-as $
+as $function$
 begin
   if exists (
     select 1 from public.rental_contract_template_versions
@@ -124,7 +124,7 @@ begin
   end if;
   return null;
 end;
-$;
+$function$;
 revoke all on function private.reject_global_template_versions_truncate() from public, anon, authenticated, service_role;
 
 drop trigger if exists global_contract_template_versions_no_truncate on public.rental_contract_template_versions;
