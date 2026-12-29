@@ -345,3 +345,19 @@ test("tenant portal displays the selected lessor payment route and does not char
   assert.ok(customer.includes("não têm a taxa da API RentFlow"));
   assert.ok(customer.includes("lessorPayment.channels.map"));
 });
+
+test("M4/M5 keep 80/20 on principal and account for the API fee separately", () => {
+  const feeDistribution = read("../supabase/migrations/20261229153000_m4_api_fee_distribution_m5_ledger.sql");
+  const ledger = read("../supabase/migrations/20261225180000_m5_accounting_ledger_settlement.sql");
+  assert.ok(feeDistribution.includes("'platform_api_fee'"));
+  assert.ok(feeDistribution.includes("v_lessor:=round(v_payment.amount*v_rule.lessor_share_bps/10000.0,2)"));
+  assert.ok(feeDistribution.includes("v_platform:=v_payment.amount-v_lessor"));
+  assert.ok(feeDistribution.includes("v_lessor:=v_lessor-v_api_fee"));
+  assert.ok(feeDistribution.includes("v_expected_total:=case when v_payment.payment_route='rentflow_mpesa_api' and v_payment.api_fee_payer='tenant_added'"));
+  assert.ok(feeDistribution.includes("v_beneficiary_type:=case when v_dist.beneficiary_type='platform_api_fee' then 'platform'"));
+  assert.ok(feeDistribution.includes("'api_fee_separate_from_80_20',true"));
+  assert.ok(feeDistribution.includes("'api_fee_separate_from_distribution',true"));
+  assert.ok(ledger.includes("post_rental_payment_to_ledger"));
+  assert.ok(!feeDistribution.includes("update public.rental_platform_distribution_rules"));
+  assert.ok(!feeDistribution.includes("funds_moved',true"));
+});
