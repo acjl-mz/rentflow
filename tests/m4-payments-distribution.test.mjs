@@ -296,3 +296,52 @@ test("native customer proof flow uses JPEG compression and preserves pending man
   assert.ok(endpoint.includes("status:'confirmed'") === false, "customer upload must never auto-confirm payment");
   assert.ok(endpoint.includes("rentflow-payment-proofs"), "server upload must continue using the private proof bucket");
 });
+
+
+test("M4 separates RentFlow M-Pesa API fee policy from 80/20 distribution", () => {
+  const policy = read("../supabase/migrations/20261229143000_m4_payment_channels_api_fee_policy.sql");
+  assert.ok(policy.includes("rental_business_payment_settings"));
+  assert.ok(policy.includes("rental_business_payment_channels"));
+  assert.ok(policy.includes("rental_platform_payment_channels"));
+  assert.ok(policy.includes("business_type when 'individual_owner' then 1000 when 'rental_operator' then 1200"));
+  assert.ok(policy.includes("Payment fee snapshot is immutable"));
+  assert.ok(policy.includes("Payment principal and route are immutable after creation"));
+  assert.ok(policy.includes("new.api_fee_rate_bps:=v_rate"));
+  assert.ok(policy.includes("new.api_fee_payer:=v_settings.api_fee_payer"));
+  assert.ok(policy.includes("new.tenant_total_amount:=new.amount+new.api_fee_amount"));
+  assert.ok(policy.includes("new.lessor_net_amount:=new.amount-new.api_fee_amount"));
+  assert.ok(policy.includes("foreign key (payment_channel_id,business_id)"));
+  assert.ok(policy.includes("collection_mode='rentflow_mpesa_api'"));
+  assert.ok(policy.includes("api_fee_rate_bps=0 and api_fee_amount=0"));
+  assert.ok(policy.includes("fee_policy_snapshot"));
+  assert.ok(policy.includes("rental_payment_fee_policy_audit"));
+  assert.ok(policy.includes("private.has_business_role"));
+  assert.ok(policy.includes("public.is_global_admin()"));
+  assert.ok(!policy.includes("update public.rental_platform_distribution_rules"));
+});
+
+test("M4 payment APIs and interfaces expose separate lessor and platform channels", () => {
+  const settingsApi = read("../app/api/core/payment-settings/route.ts");
+  const lessorApi = read("../app/api/core/payment-channels/route.ts");
+  const lessorPatch = read("../app/api/core/payment-channels/[channelId]/route.ts");
+  const platformApi = read("../app/api/core/admin/platform-payment-channels/route.ts");
+  const platformPatch = read("../app/api/core/admin/platform-payment-channels/[channelId]/route.ts");
+  const platformManager = read("../components/workspace/platform-payment-channel-manager.tsx");
+  const adminPage = read("../app/app/admin/page.tsx");
+  assert.ok(settingsApi.includes("lessor_channels") && settingsApi.includes("platform_channels"));
+  assert.ok(settingsApi.includes("api_fee_payer"));
+  assert.ok(lessorApi.includes("owner") && lessorApi.includes("admin"));
+  assert.ok(lessorPatch.includes("eq(\"business_id\",c.business.id)"));
+  assert.ok(platformApi.includes("is_global_admin"));
+  assert.ok(platformPatch.includes("is_global_admin"));
+  assert.ok(platformManager.includes("Canais oficiais RentFlow"));
+  assert.ok(adminPage.includes("PlatformPaymentChannelManager"));
+});
+
+test("tenant portal displays the selected lessor payment route and does not charge API fee for own channels", () => {
+  assert.ok(customerApi.includes("rental_business_payment_channels"));
+  assert.ok(customerApi.includes("collection_mode"));
+  assert.ok(customer.includes("lessorPayment.collection_mode"));
+  assert.ok(customer.includes("não têm a taxa da API RentFlow"));
+  assert.ok(customer.includes("lessorPayment.channels.map"));
+});
