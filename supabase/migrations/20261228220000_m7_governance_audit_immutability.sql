@@ -106,31 +106,13 @@ create trigger global_contract_template_versions_no_update_delete
   when (old.business_id is null)
   execute function private.reject_governance_history_mutation();
 
--- TRUNCATE is table-wide, so reject it only while system-owned revisions exist.
--- This preserves legacy/business-scoped maintenance when no global revisions exist.
-create or replace function private.reject_global_template_versions_truncate()
-returns trigger
-language plpgsql
-security definer
-set search_path = 'pg_catalog'
-as $function$
-begin
-  if exists (
-    select 1 from public.rental_contract_template_versions
-    where business_id is null
-  ) then
-    raise exception 'System contract template history is immutable'
-      using errcode = '55000';
-  end if;
-  return null;
-end;
-$function$;
-revoke all on function private.reject_global_template_versions_truncate() from public, anon, authenticated, service_role;
-
+-- PostgreSQL TRUNCATE cannot be scoped by row/business. Block it for the
+-- entire version table so no privileged maintenance path can erase tenant or
+-- system contract history in one statement.
 drop trigger if exists global_contract_template_versions_no_truncate on public.rental_contract_template_versions;
 create trigger global_contract_template_versions_no_truncate
   before truncate on public.rental_contract_template_versions
-  for each statement execute function private.reject_global_template_versions_truncate();
+  for each statement execute function private.reject_governance_history_mutation();
 
 -- Defence in depth: no API or service credential receives direct destructive
 -- privileges. SECURITY DEFINER governance RPCs remain the sole write path.
