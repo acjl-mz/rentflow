@@ -73,6 +73,30 @@ export type Database = {
         }
         Relationships: []
       }
+      rental_business_payment_settings: {
+        Row: { business_id:string; collection_mode:string; api_fee_payer:string; updated_by:string|null; created_at:string; updated_at:string }
+        Insert: { business_id:string; collection_mode?:string; api_fee_payer?:string; updated_by?:string|null; created_at?:string; updated_at?:string }
+        Update: { collection_mode?:string; api_fee_payer?:string; updated_by?:string|null; updated_at?:string }
+        Relationships: []
+      }
+      rental_business_payment_channels: {
+        Row: { id:string; business_id:string; channel_type:string; label:string; account_name:string; account_number:string; bank_name:string|null; branch_name:string|null; instructions:string; is_active:boolean; display_order:number; created_by:string; created_at:string; updated_at:string }
+        Insert: { id?:string; business_id:string; channel_type:string; label:string; account_name:string; account_number:string; bank_name?:string|null; branch_name?:string|null; instructions?:string; is_active?:boolean; display_order?:number; created_by:string; created_at?:string; updated_at?:string }
+        Update: { channel_type?:string; label?:string; account_name?:string; account_number?:string; bank_name?:string|null; branch_name?:string|null; instructions?:string; is_active?:boolean; display_order?:number; updated_at?:string }
+        Relationships: []
+      }
+      rental_platform_payment_channels: {
+        Row: { id:string; channel_type:string; label:string; account_name:string; account_number:string; bank_name:string|null; branch_name:string|null; instructions:string; is_active:boolean; display_order:number; created_by:string; created_at:string; updated_at:string }
+        Insert: { id?:string; channel_type:string; label:string; account_name:string; account_number:string; bank_name?:string|null; branch_name?:string|null; instructions?:string; is_active?:boolean; display_order?:number; created_by:string; created_at?:string; updated_at?:string }
+        Update: { channel_type?:string; label?:string; account_name?:string; account_number?:string; bank_name?:string|null; branch_name?:string|null; instructions?:string; is_active?:boolean; display_order?:number; updated_at?:string }
+        Relationships: []
+      }
+      rental_payment_fee_policy_audit: {
+        Row: { id:number; business_id:string; actor_user_id:string; old_collection_mode:string|null; new_collection_mode:string; old_api_fee_payer:string|null; new_api_fee_payer:string; changed_at:string }
+        Insert: { id?:never; business_id:string; actor_user_id:string; old_collection_mode?:string|null; new_collection_mode:string; old_api_fee_payer?:string|null; new_api_fee_payer:string; changed_at?:string }
+        Update: never
+        Relationships: []
+      }
       rental_payment_transactions: {
         Row: {
           id: string
@@ -90,6 +114,14 @@ export type Database = {
           confirmed_at: string | null
           rejection_reason: string | null
           provider_payload: Json
+          payment_route:string
+          api_fee_rate_bps:number
+          api_fee_amount:number
+          api_fee_payer:string|null
+          tenant_total_amount:number|null
+          lessor_net_amount:number|null
+          payment_channel_id:string|null
+          fee_policy_snapshot:Json
           created_at: string
           updated_at: string
         }
@@ -109,6 +141,14 @@ export type Database = {
           confirmed_at: string | null
           rejection_reason: string | null
           provider_payload: Json
+          payment_route?:string
+          api_fee_rate_bps?:number
+          api_fee_amount?:number
+          api_fee_payer?:string|null
+          tenant_total_amount?:number|null
+          lessor_net_amount?:number|null
+          payment_channel_id?:string|null
+          fee_policy_snapshot?:Json
           created_at?: string
           updated_at?: string
         }
@@ -128,6 +168,14 @@ export type Database = {
           confirmed_at?: string | null
           rejection_reason?: string | null
           provider_payload?: Json
+          payment_route?:string
+          api_fee_rate_bps?:number
+          api_fee_amount?:number
+          api_fee_payer?:string|null
+          tenant_total_amount?:number|null
+          lessor_net_amount?:number|null
+          payment_channel_id?:string|null
+          fee_policy_snapshot?:Json
           created_at?: string
           updated_at?: string
         }
