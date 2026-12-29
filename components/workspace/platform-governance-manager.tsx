@@ -6,10 +6,6 @@ type Rule = { id:string; currency_code:string; lessor_share_bps:number; platform
 type AuditEntry = { id:number; actor_user_id:string; action:string; entity_type:string; entity_id:string; before_data:unknown; after_data:unknown; occurred_at:string };
 type Template = { id:string; name:string; description:string|null; status:string; current_version:number|null; rental_contract_template_versions?:{id:string;version_number:number;title:string;published_at:string}[] };
 const dateFormat = new Intl.DateTimeFormat("pt-MZ",{dateStyle:"medium"});
-const toLocalDateTimeInput = (date:Date) => {
- const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
- return local.toISOString().slice(0,16);
-};
 
 export function PlatformGovernanceManager(){
  const [rules,setRules]=useState<Rule[]>([]);
@@ -19,7 +15,7 @@ export function PlatformGovernanceManager(){
  // Initial commercial policy: 80% lessor / 20% RentFlow. Super Admin may change it here.
  const [lessor,setLessor]=useState("80");
  const [platform,setPlatform]=useState("20");
- const [validFrom,setValidFrom]=useState(()=>toLocalDateTimeInput(new Date()));
+ const [validFrom,setValidFrom]=useState("");
  const [validUntil,setValidUntil]=useState("");
  const [name,setName]=useState("");
  const [description,setDescription]=useState("");
@@ -55,7 +51,7 @@ export function PlatformGovernanceManager(){
     currency_code:currency,lessor_share_bps:Math.round(Number(lessor)*100),platform_share_bps:Math.round(Number(platform)*100),
     valid_from:new Date(validFrom).toISOString(),valid_until:validUntil?new Date(validUntil).toISOString():null
    })});
-   setLessor("");setPlatform("");setValidUntil("");setNotice("Política global registada.");
+   setLessor("");setPlatform("");setValidFrom("");setValidUntil("");setNotice("Política global registada.");
   });
  }
  async function createTemplate(){
@@ -81,9 +77,9 @@ export function PlatformGovernanceManager(){
     <label>Moeda<select value={currency} onChange={e=>setCurrency(e.target.value)}><option value="MZN">MZN</option><option value="USD">USD</option><option value="ZAR">ZAR</option><option value="EUR">EUR</option></select></label>
     <label>Parcela do locador (%)<input type="number" min="0" max="100" step="0.01" value={lessor} onChange={e=>setLessor(e.target.value)}/></label>
     <label>Comissão RentFlow (%)<input type="number" min="0" max="100" step="0.01" value={platform} onChange={e=>setPlatform(e.target.value)}/></label>
-    <label>Válida desde<input type="datetime-local" value={validFrom} onChange={e=>setValidFrom(e.target.value)}/></label>
+    <label>Válida desde<input type="datetime-local" required value={validFrom} onChange={e=>setValidFrom(e.target.value)}/></label>
     <label>Válida até (opcional)<input type="datetime-local" min={validFrom} value={validUntil} onChange={e=>setValidUntil(e.target.value)}/></label>
-    <button className="auth-submit" type="button" disabled={busy||loading||!lessor||!platform||Math.round(Number(lessor)*100)+Math.round(Number(platform)*100)!==10000||(validUntil!==""&&new Date(validUntil)<=new Date(validFrom))} onClick={()=>void saveRule()}>Publicar política global</button>
+    <button className="auth-submit" type="button" disabled={busy||loading||!validFrom||!lessor||!platform||Math.round(Number(lessor)*100)+Math.round(Number(platform)*100)!==10000||(validUntil!==""&&new Date(validUntil)<=new Date(validFrom))} onClick={()=>void saveRule()}>Publicar política global</button>
    </div>
    <h3>Histórico de políticas</h3>
    {loading?<p>A carregar…</p>:rules.length===0?<p>Ainda não existem políticas globais publicadas.</p>:<div className="table-wrap"><table><thead><tr><th>MOEDA</th><th>LOCADOR</th><th>RENTFLOW</th><th>VALIDADE</th></tr></thead><tbody>{rules.map(r=><tr key={r.id}><td>{r.currency_code}</td><td>{r.lessor_share_bps/100}%</td><td>{r.platform_share_bps/100}%</td><td>{dateFormat.format(new Date(r.valid_from))}{r.valid_until?" — "+dateFormat.format(new Date(r.valid_until)):" — sem termo"}</td></tr>)}</tbody></table></div>}
