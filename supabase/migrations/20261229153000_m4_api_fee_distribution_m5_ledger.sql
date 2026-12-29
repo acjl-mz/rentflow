@@ -19,7 +19,7 @@ as $function$
 declare
   v_user uuid := (select auth.uid());
   v_payment public.rental_payment_transactions%rowtype;
-  v_rule public.rental_distribution_rules%rowtype;
+  v_rule public.rental_platform_distribution_rules%rowtype;
   v_lessor numeric(14,2);
   v_platform numeric(14,2);
   v_api_fee numeric(14,2) := 0;
@@ -53,11 +53,11 @@ begin
   end if;
   if v_existing<>0 then raise exception 'Distribution ledger is inconsistent' using errcode='23514'; end if;
 
-  select * into v_rule from public.rental_distribution_rules r
-    where r.business_id=v_payment.business_id and r.currency_code=v_payment.currency_code
+  select * into v_rule from public.rental_platform_distribution_rules r
+    where r.currency_code=v_payment.currency_code
       and r.valid_from<=v_payment.confirmed_at and (r.valid_until is null or r.valid_until>v_payment.confirmed_at)
     order by r.valid_from desc limit 1;
-  if not found then raise exception 'No active distribution rule is configured for this business and currency' using errcode='22023'; end if;
+  if not found then raise exception 'No active RentFlow platform distribution policy is configured for this currency' using errcode='22023'; end if;
 
   -- 80/20 applies to the original rental principal. The API fee is a separate
   -- line and never changes the configured lessor/platform distribution rates.
@@ -69,13 +69,13 @@ begin
   end if;
 
   insert into public.rental_payment_distributions
-    (business_id,charge_id,payment_transaction_id,rule_id,beneficiary_type,amount,currency_code)
+    (business_id,charge_id,payment_transaction_id,platform_rule_id,beneficiary_type,amount,currency_code)
   values
     (v_payment.business_id,v_payment.charge_id,p_payment_id,v_rule.id,'lessor',v_lessor,v_payment.currency_code),
     (v_payment.business_id,v_payment.charge_id,p_payment_id,v_rule.id,'platform',v_platform,v_payment.currency_code);
   if v_api_fee>0 then
     insert into public.rental_payment_distributions
-      (business_id,charge_id,payment_transaction_id,rule_id,beneficiary_type,amount,currency_code)
+      (business_id,charge_id,payment_transaction_id,platform_rule_id,beneficiary_type,amount,currency_code)
     values(v_payment.business_id,v_payment.charge_id,p_payment_id,v_rule.id,'platform_api_fee',v_api_fee,v_payment.currency_code);
   end if;
 
