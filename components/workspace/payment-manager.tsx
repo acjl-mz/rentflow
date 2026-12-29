@@ -8,7 +8,7 @@ type Distribution = { beneficiary_type: string; amount: number; currency_code: s
 type Payment = { id: string; status: string; amount: number; currency_code: string; method: string; provider_reference: string | null; created_at: string; proofs: Proof[]; distributions: Distribution[] };
 type Charge = { id: string; contract_id: string; charge_type: string; description: string; amount: number; currency_code: string; due_at: string | null; status: string; paid_amount: number; pending_amount: number; outstanding_amount: number; payments: Payment[] };
 type Rule = { id: string; lessor_share_bps: number; platform_share_bps: number; valid_from: string; valid_until: string | null; currency_code: string };
-type PaymentSettings = {collection_mode:string;api_fee_payer:string};
+type PaymentSettings = {collection_mode:string;api_fee_payer:string;business_type?:string|null;api_fee_rate_bps?:number|null};
 type Channel = {id:string;channel_type:string;label:string;account_name:string;account_number:string;bank_name:string|null;branch_name:string|null;instructions:string;is_active:boolean};
 
 const statusLabels: Record<string, string> = {
@@ -59,7 +59,7 @@ export function PaymentManager({ currency }: { currency: string }) {
     setContracts(Array.isArray(contractPayload.contracts) ? contractPayload.contracts : []);
     setCharges(Array.isArray(chargePayload.charges) ? chargePayload.charges : []);
     setRules(Array.isArray(chargePayload.rules) ? chargePayload.rules : []);
-    setPaymentSettings(settingsPayload.settings ?? {collection_mode:"lessor_channels",api_fee_payer:"lessor_deducted"});
+    setPaymentSettings({...settingsPayload.settings ?? {collection_mode:"lessor_channels",api_fee_payer:"lessor_deducted"},business_type:settingsPayload.business_type??null,api_fee_rate_bps:settingsPayload.api_fee_rate_bps??null});
     setOwnPaymentChannels(settingsPayload.lessor_channels ?? []);
     setPlatformChannels(settingsPayload.platform_channels ?? []);
   }
@@ -134,7 +134,7 @@ export function PaymentManager({ currency }: { currency: string }) {
         </select>
       </label>
       {paymentSettings.collection_mode==="rentflow_mpesa_api" ? <>
-        <p>A taxa é fixada pela RentFlow: 12% para empresas e 10% para proprietários individuais, segundo a classificação registada do negócio.</p>
+        <p>A taxa fixa aplicada ao tipo de negócio registado é {paymentSettings.api_fee_rate_bps==null?"indisponível até à classificação do negócio":paymentSettings.api_fee_rate_bps/100+"%"}. A RentFlow define 12% para empresas e 10% para proprietários individuais.</p>
         <label>Quem suporta a taxa?
           <select value={paymentSettings.api_fee_payer} onChange={e=>void savePaymentSettings({api_fee_payer:e.target.value})} disabled={busy}>
             <option value="lessor_deducted">Descontar ao valor líquido do locador</option>
