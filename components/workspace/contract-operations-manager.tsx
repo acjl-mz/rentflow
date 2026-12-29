@@ -58,14 +58,17 @@ export function ContractOperationsManager(){
    const p=await request("/api/core/contracts");
    const rows=(p.contracts??[]) as Contract[];setContracts(rows);
    const active=selected&&rows.some(c=>c.id===selected)?selected:(rows.find(c=>c.status==="issued")?.id??"");
-   setSelected(active);
+   if(active!==selected){setSelected(active);return;}
    if(active){
-    const [inspectionResult,protectionResult,incidentResult]=await Promise.all([
-     request("/api/core/contracts/"+active+"/inspections"),
+    // Load the inspection/review history first: it is the critical M3 workflow
+    // and must not remain hidden behind slower, unrelated protection/incident calls.
+    const inspectionResult=await request("/api/core/contracts/"+active+"/inspections");
+    setInspections(inspectionResult.inspections??[]);
+    setLoading(false);
+    const [protectionResult,incidentResult]=await Promise.all([
      request("/api/core/contracts/"+active+"/protection"),
      request("/api/core/incidents?contract_id="+encodeURIComponent(active))
     ]);
-    setInspections(inspectionResult.inspections??[]);
     const savedProtection=(protectionResult.protection??null) as Protection|null;
     setProtection(savedProtection);
     setProtectionRequired(savedProtection?.required??false);

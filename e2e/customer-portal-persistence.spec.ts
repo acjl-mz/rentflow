@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase test schema is intentionally dynamic; RPC contracts are exercised against the migrated local database. */
 import { createClient } from "@supabase/supabase-js";
+import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
@@ -19,6 +20,45 @@ const assertOk = (result: any, label: string): any => {
   if (result.error || result.data == null) throw new Error(label + ": " + (result.error?.message ?? "empty result"));
   return result.data;
 };
+
+
+function createLegacyPrivateTemplateVersion(businessId: string, ownerId: string): string {
+  const dbUrl = process.env.DB_URL;
+  if (!dbUrl) throw new Error("DB_URL is required for the isolated legacy-template fixture");
+  const name = "Private legacy " + randomBytes(4).toString("hex");
+  const title = "Template privado A";
+  const body = "Privado de A — {{contract_number}}";
+  // Legacy private templates can exist historically, but current tenant APIs
+  // correctly prohibit creating or publishing them. Seed this compatibility
+  // fixture through the isolated local Postgres superuser connection.
+  const sql = String.raw`select set_config('request.jwt.claim.sub', :'owner_id', false);
+with template as (
+  insert into public.rental_contract_templates (business_id, name, description, status, current_version, created_by)
+  values (:'business_id'::uuid, :'template_name', 'Fixture legado privado para teste de isolamento', 'active', 1, :'owner_id'::uuid)
+  returning id, business_id
+), version as (
+  insert into public.rental_contract_template_versions
+    (business_id, template_id, version_number, title, body, content_hash, published_by)
+  select business_id, id, 1, :'template_title', :'template_body', :'content_hash', :'owner_id'::uuid
+    from template
+  returning id
+)
+select id from version;`;
+  const output = execFileSync("psql", [
+    dbUrl, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1",
+    "-v", "business_id=" + businessId,
+    "-v", "owner_id=" + ownerId,
+    "-v", "template_name=" + name,
+    "-v", "template_title=" + title,
+    "-v", "template_body=" + body,
+    "-v", "content_hash=" + createHash("sha256").update(title + "\n" + body).digest("hex"),
+  ], { input: sql, encoding: "utf8" }).trim();
+  const versionId = output.split(/\r?\n/).filter(Boolean).at(-1);
+  if (!versionId || !/^[0-9a-f-]{36}$/i.test(versionId)) {
+    throw new Error("Could not seed the isolated legacy private template version: " + output);
+  }
+  return versionId;
+}
 
 type Scenario = {
   userId: string;
@@ -105,7 +145,7 @@ async function api(path: string, init?: RequestInit) {
   return fetch(siteUrl + path, { ...init, headers: { ...(init?.headers ?? {}), "Cache-Control": "no-store" } });
 }
 
-test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage and negative access", async ({ page }) => {
+test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage and negative access", async ({ page, browser }) => {
   const testInfo = test.info();
   test.setTimeout(180_000);
   expect(baseUrl).toBeTruthy();
@@ -127,7 +167,108 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
   }), "global administrator publishes system contract template");
 
   const first = await createScenario("lessor-a", templateVersionId);
-  const second = await createScenario("lessor-b", templateVersionId);
+  const firstContractAtIssue = assertOk(await service.from("rental_contracts")
+    .select("id,contract_number,template_version_id,document_title,document_body,document_hash")
+    .eq("id", first.contractId).single(), "read first issued contract snapshot");
+  const firstIssuedVersion = assertOk(await service.from("rental_contract_versions")
+    .select("version_number,content,content_hash")
+    .eq("contract_id", first.contractId).single(), "read first immutable contract version");
+  expect(firstContractAtIssue.template_version_id).toBe(templateVersionId);
+  expect(firstContractAtIssue.document_title).toBe("Contrato E2E");
+  expect(firstIssuedVersion.version_number).toBe(1);
+  expect(firstIssuedVersion.content_hash).toBe(firstContractAtIssue.document_hash);
+  expect(firstIssuedVersion.content.template_version_id).toBe(templateVersionId);
+  expect(firstIssuedVersion.content.template_version).toBe(1);
+  expect(firstIssuedVersion.content.title).toBe("Contrato E2E");
+  expect(firstIssuedVersion.content.body).toContain(firstContractAtIssue.contract_number);
+  expect(firstIssuedVersion.content.body).toContain("Cliente lessor-a");
+  expect(firstContractAtIssue.document_body).toBe(firstIssuedVersion.content.body);
+
+  // Publishing v2 must not rewrite the already issued v1 contract or its immutable version.
+  const templateVersionTwoId = assertOk(await platformAdmin.rpc("publish_rental_contract_template", {
+    p_template_id: templateId,
+    p_title: "Contrato E2E v2",
+    p_body: "REVISAO 2 — {{contract_number}} | {{customer_name}} | {{vehicle}}.",
+  }), "global administrator publishes system template v2");
+  const firstContractAfterV2 = assertOk(await service.from("rental_contracts")
+    .select("template_version_id,document_title,document_body,document_hash")
+    .eq("id", first.contractId).single(), "re-read first contract after publishing v2");
+  const firstIssuedVersionAfterV2 = assertOk(await service.from("rental_contract_versions")
+    .select("version_number,content,content_hash")
+    .eq("contract_id", first.contractId).single(), "re-read immutable v1 contract version");
+  expect(firstContractAfterV2).toEqual({
+    template_version_id: firstContractAtIssue.template_version_id,
+    document_title: firstContractAtIssue.document_title,
+    document_body: firstContractAtIssue.document_body,
+    document_hash: firstContractAtIssue.document_hash,
+  });
+  expect(firstIssuedVersionAfterV2).toEqual(firstIssuedVersion);
+
+  // A second tenant must be able to issue the new global revision independently.
+  const second = await createScenario("lessor-b", templateVersionTwoId);
+  const secondIssuedVersion = assertOk(await service.from("rental_contract_versions")
+    .select("version_number,content,content_hash")
+    .eq("contract_id", second.contractId).single(), "read second tenant issued v2 contract");
+  const secondContract = assertOk(await service.from("rental_contracts")
+    .select("template_version_id,document_title,document_body,document_hash")
+    .eq("id", second.contractId).single(), "read second tenant contract snapshot");
+  expect(secondContract.template_version_id).toBe(templateVersionTwoId);
+  expect(secondContract.document_title).toBe("Contrato E2E v2");
+  expect(secondIssuedVersion.version_number).toBe(1);
+  expect(secondIssuedVersion.content.template_version_id).toBe(templateVersionTwoId);
+  expect(secondIssuedVersion.content.template_version).toBe(2);
+  expect(secondIssuedVersion.content.title).toBe("Contrato E2E v2");
+  expect(secondIssuedVersion.content.body).toContain("REVISAO 2");
+  expect(secondContract.document_body).toBe(secondIssuedVersion.content.body);
+  expect(secondContract.document_hash).toBe(secondIssuedVersion.content_hash);
+
+  // Negative tenant-isolation proof: seed a pre-M7 private legacy revision.
+  // New private templates are correctly forbidden by the tenant-facing API.
+  const privateTemplateVersionId = createLegacyPrivateTemplateVersion(first.businessId, first.userId);
+  // Use a distinct future reservation: the v2 issuance scenario already
+  // owns second.reservationId and the domain correctly permits one contract
+  // per reservation only.
+  const privateRejectionReservationId = assertOk(await second.client.rpc("create_reservation", {
+    p_business_id: second.businessId,
+    p_vehicle_id: second.vehicleId,
+    p_customer_id: second.customerId,
+    p_start_at: new Date(Date.now() + 10 * 86400000).toISOString(),
+    p_end_at: new Date(Date.now() + 12 * 86400000).toISOString(),
+    p_notes: "Reserva E2E exclusiva para rejeição de template privado",
+  }), "tenant B creates isolated reservation for private-template rejection");
+  const foreignDraftContractId = assertOk(await second.client.rpc("create_rental_contract", {
+    p_business_id: second.businessId,
+    p_reservation_id: privateRejectionReservationId,
+  }), "tenant B creates draft contract for private-template rejection");
+  // The issuance RPC only resolves global templates; a private legacy revision
+  // is not an eligible system template and must be rejected without issuance.
+  const foreignTemplateApiAttempt = await second.client.rpc("issue_rental_contract_from_template", {
+    p_contract_id: foreignDraftContractId,
+    p_template_version_id: privateTemplateVersionId,
+  });
+  expect(foreignTemplateApiAttempt.data).toBeNull();
+  expect(foreignTemplateApiAttempt.error).not.toBeNull();
+  expect(foreignTemplateApiAttempt.error?.code).toBe("P0002");
+  expect(foreignTemplateApiAttempt.error?.message).toContain("Published RentFlow system template not found");
+  // Exercise the database-level scope trigger independently of the RPC filter.
+  const foreignTemplateScopeAttempt = await service.from("rental_contracts")
+    .update({ template_version_id: privateTemplateVersionId })
+    .eq("id", foreignDraftContractId)
+    .select("id");
+  expect(foreignTemplateScopeAttempt.data).toBeNull();
+  expect(foreignTemplateScopeAttempt.error).not.toBeNull();
+  expect(foreignTemplateScopeAttempt.error?.code).toBe("23514");
+  expect(foreignTemplateScopeAttempt.error?.message).toContain("belongs to another business");
+  const rejectedDraft = assertOk(await service.from("rental_contracts")
+    .select("business_id,status,template_version_id,document_hash")
+    .eq("id", foreignDraftContractId).single(), "independently read draft after foreign template rejection");
+  expect(rejectedDraft.business_id).toBe(second.businessId);
+  expect(rejectedDraft.template_version_id).toBeNull();
+  expect(rejectedDraft.document_hash).toBeNull();
+  const rejectedDraftVersions = assertOk(await service.from("rental_contract_versions")
+    .select("id").eq("contract_id", foreignDraftContractId), "verify rejected issuance created no contract version");
+  expect(rejectedDraftVersions).toHaveLength(0);
+
   const evidence: Record<string, unknown> = {
     schema: "rentflow.m3.customer-portal-persistence.v1",
     generated_at: new Date().toISOString(),
@@ -146,6 +287,20 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
   const checks = evidence.checks as Record<string, unknown>;
 
   try {
+    checks.contract_template_issuance = {
+      passed: true,
+      first_tenant_template_version: 1,
+      second_tenant_template_version: 2,
+      first_contract_immutable_after_v2: true,
+      global_template_shared_across_businesses: true,
+      private_template_cross_business_rejected: true,
+      private_template_api_rejection_sqlstate: foreignTemplateApiAttempt.error?.code ?? null,
+      private_template_scope_guard_sqlstate: foreignTemplateScopeAttempt.error?.code ?? null,
+      rejected_draft_remained_unissued: rejectedDraft.template_version_id === null && rejectedDraftVersions.length === 0,
+      first_contract_hash: firstContractAtIssue.document_hash,
+      second_contract_hash: secondContract.document_hash,
+    };
+
     // Valid bearer link and its seven-day expiry are persisted as a token hash only.
     const linkRow = assertOk(await service.from("rental_customer_access_links")
       .select("id,token_hash,expires_at,revoked_at").eq("id", first.accessLinkId).single(), "read persisted access link");
@@ -161,6 +316,13 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     await expect(page.getByText(/45[\s\u00a0]?000 km/)).toBeVisible();
     await expect(page.getByText("Renda E2E persistente")).toBeVisible();
     checks.portal = { passed: true, real_browser_page: true, contract_id: first.contractId, inspection_id: first.inspectionId };
+    await page.screenshot({ path: "test-results/m3-tenant-portal-desktop.png", fullPage: true });
+    const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    const mobilePage = await mobileContext.newPage();
+    await mobilePage.goto("/rental/" + first.accessToken);
+    await expect(mobilePage.getByRole("heading", { name: "Contrato E2E" })).toBeVisible();
+    await mobilePage.screenshot({ path: "test-results/m3-tenant-portal-mobile.png", fullPage: true });
+    await mobileContext.close();
 
     // Submit the payment proof through the real browser form and production route implementation.
     const paymentReference = "RF-PERSIST-" + randomBytes(4).toString("hex");
@@ -225,7 +387,8 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     checks.review_request = { passed: true, review_id: review.id, status: review.status, enforced_deadline_hours: 48 };
 
     // The lessor signs in through the real Web login and resolves the review in Contract Operations.
-    const lessorPage = await page.context().newPage();
+    const lessorContext = await browser.newContext();
+    const lessorPage = await lessorContext.newPage();
     await lessorPage.goto("/login");
     await lessorPage.getByLabel("Email").fill(first.email);
     await lessorPage.getByLabel("Palavra-passe").fill(first.password);
@@ -238,7 +401,9 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     await expect(contractsLink).toBeVisible();
     await contractsLink.click();
     await expect(lessorPage).toHaveURL(/\/app\/contracts/);
-    await expect(lessorPage.getByText("Pedido de revisão:", { exact: true })).toBeVisible();
+    await expect(lessorPage.getByText(/Pedido de revisão:/)).toBeVisible();
+    await expect(lessorPage.locator("p").filter({ hasText: "Pedido de revisão:" }).filter({ hasText: "Peço revisão do risco na porta traseira." })).toBeVisible();
+    await lessorPage.screenshot({ path: "test-results/m3-lessor-review-desktop.png", fullPage: true });
     await lessorPage.getByLabel("Quilometragem final (km)").fill("45002");
     await lessorPage.getByLabel("Combustível final (%)").fill("70");
     await lessorPage.getByLabel("Checklist final (JSON)").fill(JSON.stringify({ bodywork: false, tyres: true, lights: true }));
@@ -246,6 +411,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     await lessorPage.getByLabel("Fundamento/justificação da actualização").fill("Risco confirmado após revisão da fotografia.");
     await lessorPage.getByRole("button", { name: "Registar estado final" }).click();
     await expect(lessorPage.getByRole("status").filter({ hasText: "Revisão final registada como nova versão" })).toBeVisible();
+    await lessorContext.close();
 
     // A fresh client independently re-reads all persisted records and history.
     const independent = createClient(baseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });

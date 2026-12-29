@@ -434,11 +434,12 @@ export type Database = {
         ]
       }
       rental_contracts: {
-        Row: { id: string; business_id: string; reservation_id: string; status: string; contract_number: string; snapshot: Json; issued_at: string | null; current_version: number | null; created_by: string; created_at: string; updated_at: string }
-        Insert: { id?: string; business_id: string; reservation_id: string; status?: string; contract_number: string; snapshot: Json; issued_at?: string | null; current_version?: number | null; created_by: string; created_at?: string; updated_at?: string }
-        Update: { status?: string; issued_at?: string | null; current_version?: number | null; updated_at?: string }
+        Row: { id: string; business_id: string; reservation_id: string; status: string; contract_number: string; snapshot: Json; issued_at: string | null; current_version: number | null; template_version_id: string | null; document_title: string | null; document_body: string | null; document_hash: string | null; created_by: string; created_at: string; updated_at: string }
+        Insert: { id?: string; business_id: string; reservation_id: string; status?: string; contract_number: string; snapshot: Json; issued_at?: string | null; current_version?: number | null; template_version_id?: string | null; document_title?: string | null; document_body?: string | null; document_hash?: string | null; created_by: string; created_at?: string; updated_at?: string }
+        Update: { status?: string; issued_at?: string | null; current_version?: number | null; template_version_id?: string | null; document_title?: string | null; document_body?: string | null; document_hash?: string | null; updated_at?: string }
         Relationships: [
-          { foreignKeyName: "rental_contracts_reservation_business_fkey"; columns: ["reservation_id","business_id"]; isOneToOne: false; referencedRelation: "reservations"; referencedColumns: ["id","business_id"] }
+          { foreignKeyName: "rental_contracts_reservation_business_fkey"; columns: ["reservation_id","business_id"]; isOneToOne: false; referencedRelation: "reservations"; referencedColumns: ["id","business_id"] },
+          { foreignKeyName: "rental_contracts_template_version_id_fkey"; columns: ["template_version_id"]; isOneToOne: false; referencedRelation: "rental_contract_template_versions"; referencedColumns: ["id"] }
         ]
       }
       rental_contract_versions: {
@@ -598,13 +599,14 @@ export type Database = {
       verify_rental_contract_certificate: { Args: { p_token:string }; Returns:Json }
       verify_rental_contract_certificate_rate_limited: { Args: { p_token:string; p_ip_hash:string }; Returns:Json }
 
-      create_rental_contract_template: { Args: { p_business_id: string; p_name: string; p_description?: string | null }; Returns: string }
+      create_rental_contract_template: { Args: { p_business_id: string | null; p_name: string; p_description?: string | null }; Returns: string }
       publish_rental_contract_template: { Args: { p_template_id: string; p_title: string; p_body: string }; Returns: string }
       create_rental_contract: { Args: { p_business_id: string; p_reservation_id: string }; Returns: string }
       issue_rental_contract: { Args: { p_contract_id: string }; Returns: string }
       decide_reservation_extension: { Args: { p_extension_id: string; p_decision: string; p_decision_note?: string | null }; Returns: string }
       update_pending_reservation: { Args: { p_business_id: string; p_reservation_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string }; Returns: string }
       is_global_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      list_platform_configuration_audit: { Args: { p_limit?: number }; Returns: Array<{ id: number; actor_user_id: string; action: string; entity_type: string; entity_id: string; before_data: Json | null; after_data: Json | null; occurred_at: string }> }
       create_reservation: { Args: { p_business_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string; p_notes?: string | null }; Returns: string }
       create_business: {
         Args: {

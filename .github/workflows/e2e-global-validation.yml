@@ -17,7 +17,9 @@ on:
       - "components/workspace/expense-manager.tsx"
       - "components/workspace/profitability-report.tsx"
       - "e2e/m5-accounting.spec.ts"
+      - "e2e/m5-accounting-persistence.spec.ts"
       - "e2e/m6-expenses.spec.ts"
+      - "e2e/m6-real-profitability.spec.ts"
       - "e2e/m7-admin-access.spec.ts"
       - "e2e/business-workflow.spec.ts"
       - "e2e/support/**"
@@ -30,6 +32,8 @@ on:
       - "app/e2e-navigation/**"
       - "e2e/customer-portal-full-journey.spec.ts"
       - "e2e/customer-portal-persistence.spec.ts"
+      - "components/rental/customer-portal.tsx"
+      - "app/globals.css"
       - "e2e/tenant-context.spec.ts"
       - "e2e/workspace-navigation.spec.ts"
       - "playwright.config.ts"
@@ -59,9 +63,17 @@ jobs:
           version: v2.stable
       - name: Start isolated local Supabase
         run: |
+          # Avoid collisions with parallel Supabase jobs sharing the runner host.
+          cat >> supabase/config.toml <<'TOML'
+          [inbucket]
+          port = 55324
+          smtp_port = 55325
+          pop3_port = 55326
+          TOML
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
           supabase migration up --local
           eval "$(supabase status -o env)"
+          echo "DB_URL=$DB_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
           echo "NEXT_PRIVATE_SUPABASE_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
@@ -93,7 +105,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run real tenant isolation and responsive navigation E2E
-        run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts e2e/m5-accounting.spec.ts e2e/m6-expenses.spec.ts e2e/m7-admin-access.spec.ts e2e/business-workflow.spec.ts e2e/customer-portal-full-journey.spec.ts e2e/customer-portal-persistence.spec.ts
+        run: npm run test:e2e -- e2e/tenant-context.spec.ts e2e/workspace-navigation.spec.ts e2e/m5-accounting.spec.ts e2e/m5-accounting-persistence.spec.ts e2e/m6-expenses.spec.ts e2e/m6-real-profitability.spec.ts e2e/m7-admin-access.spec.ts e2e/business-workflow.spec.ts e2e/customer-portal-full-journey.spec.ts e2e/customer-portal-persistence.spec.ts
         env:
           CI: "true"
       - name: Upload E2E evidence

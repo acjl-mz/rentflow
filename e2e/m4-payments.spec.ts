@@ -52,7 +52,7 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
     if (path === "/api/core/contracts" && method === "GET")
       return route.fulfill({ json: { contracts: [{ id: contractId, contract_number: "RF-E2E-001", status: "issued" }] } });
     if (path === "/api/core/charges" && method === "GET")
-      return route.fulfill({ json: { charges: chargeExists ? [charge()] : [], rules: ruleExists ? [{ id: "rule-e2e", lessor_share_bps: 6000, platform_share_bps: 4000, valid_from: "2026-01-01T00:00:00.000Z", valid_until: null, currency_code: "MZN" }] : [] } });
+      return route.fulfill({ json: { charges: chargeExists ? [charge()] : [], rules: ruleExists ? [{ id: "rule-e2e", lessor_share_bps: 8000, platform_share_bps: 2000, valid_from: "2026-01-01T00:00:00.000Z", valid_until: null, currency_code: "MZN" }] : [] } });
     if (path === "/api/core/charges" && method === "POST") {
       const body = request.postDataJSON() as Record<string, unknown>;
       expect(body.contract_id).toBe(contractId);
@@ -73,8 +73,8 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
     }
     if (path === `/api/core/payments/${paymentId}/distribution` && method === "POST") {
       distribution = [
-        { beneficiary_type: "lessor", amount: 600, currency_code: "MZN" },
-        { beneficiary_type: "platform", amount: 400, currency_code: "MZN" },
+        { beneficiary_type: "lessor", amount: 800, currency_code: "MZN" },
+        { beneficiary_type: "platform", amount: 200, currency_code: "MZN" },
       ];
       return route.fulfill({ json: { distributions: distribution } });
     }
@@ -109,7 +109,7 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
 
   const business = page.getByRole("region", { name: "Business finance" });
   await expect(business.getByText("Comissão definida pela plataforma")).toBeVisible();
-  await expect(business.getByText(/Parcela do locador 60% · Comissão RentFlow 40%/)).toBeVisible();
+  await expect(business.getByText(/Parcela do locador 80% · Comissão RentFlow 20%/)).toBeVisible();
   await expect(business.getByRole("button", { name: "Guardar regra" })).toHaveCount(0);
   await expect(business.getByLabel("Parcela do locador (%)")).toHaveCount(0);
   expect(commissionWriteAttempts).toBe(0);
@@ -150,8 +150,8 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   await business.getByRole("button", { name: "Calcular distribuição" }).click();
   await expect(business.getByText(/Distribuição registada:/)).toBeVisible();
   expect(distribution).toEqual([
-    { beneficiary_type: "lessor", amount: 600, currency_code: "MZN" },
-    { beneficiary_type: "platform", amount: 400, currency_code: "MZN" },
+    { beneficiary_type: "lessor", amount: 800, currency_code: "MZN" },
+    { beneficiary_type: "platform", amount: 200, currency_code: "MZN" },
   ]);
   await expect(business.getByText(/não recebe, guarda nem transfere fundos/)).toBeVisible();
 });
