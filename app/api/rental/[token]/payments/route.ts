@@ -17,8 +17,8 @@ export async function GET(_request: Request,{params}:{params:Promise<{token:stri
   // Bearer-link context is resolved first; privileged reads are constrained to that
   // exact business and return only active payment instructions intended for its tenant.
   const [settingsResult, channelsResult, businessResult] = await Promise.all([
-    s.from("rental_business_payment_settings" as never).select("collection_mode,api_fee_payer").eq("business_id",business_id).maybeSingle(),
-    s.from("rental_business_payment_channels" as never).select("id,channel_type,label,account_name,account_number,bank_name,branch_name,instructions").eq("business_id",business_id).eq("is_active",true).order("display_order"),
+    s.from("rental_business_payment_settings").select("collection_mode,api_fee_payer").eq("business_id",business_id).maybeSingle(),
+    s.from("rental_business_payment_channels").select("id,channel_type,label,account_name,account_number,bank_name,branch_name,instructions").eq("business_id",business_id).eq("is_active",true).order("display_order"),
     s.from("businesses").select("business_type").eq("id",business_id).maybeSingle(),
   ]);
   if (settingsResult.error || channelsResult.error || businessResult.error) return NextResponse.json({error:"Não foi possível consultar os canais de pagamento."},{status:503,headers});
