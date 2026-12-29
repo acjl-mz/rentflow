@@ -61,6 +61,11 @@ test("customer portal full journey: issue/revoke link, inspect, upload proof/evi
         provider_reference: "E2E-PORTAL-001", rejection_reason: null,
       }] : [],
     }],
+    lessor_payment: {
+      collection_mode: "lessor_channels",
+      channels: [{ id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", channel_type: "mpesa", label: "M-Pesa E2E", account_name: "Locador E2E", account_number: "841234567", bank_name: null, branch_name: null, instructions: "Canal de teste" }],
+      api_fee_payer: null, api_fee_rate_bps: 0, api_provider: null,
+    },
   });
 
   await page.route(contractAccessPath, async route => {
@@ -125,6 +130,7 @@ test("customer portal full journey: issue/revoke link, inspect, upload proof/evi
   await expect(page.getByText("45 000 km").or(page.getByText(/45.?000 km/))).toBeVisible();
 
   // Submit proof and confirm that the portal refreshes the payment snapshot.
+  await page.getByLabel("Canal utilizado").selectOption("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
   await page.getByLabel("Valor transferido").fill("1000");
   await page.getByLabel("Referência bancária").fill("E2E-PORTAL-001");
   await page.getByLabel("Comprovativo (PDF, JPEG ou PNG)").setInputFiles({
