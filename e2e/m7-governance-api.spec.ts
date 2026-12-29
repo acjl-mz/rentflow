@@ -174,7 +174,10 @@ test("Super Admin manages MZN commission and official templates through the Web 
   await page.getByLabel("Parcela do locador (%)").fill("80");
   await page.getByLabel("Comissão RentFlow (%)").fill("20");
   const effectiveDateInput = page.getByLabel("Válida desde");
-  await expect(effectiveDateInput).toHaveValue("");
+  // The effective timestamp is prefilled on first render; assert the value is
+  // a valid local datetime before overriding it with a deterministic future date.
+  await expect(effectiveDateInput).toHaveValue(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/);
+  expect(Number.isNaN(new Date(await effectiveDateInput.inputValue()).getTime())).toBe(false);
   const chosenEffectiveDate = new Date(Date.now() + 60_000);
   const chosenLocalDate = new Date(chosenEffectiveDate.getTime() - chosenEffectiveDate.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   await effectiveDateInput.fill(chosenLocalDate);
