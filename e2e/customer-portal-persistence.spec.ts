@@ -51,7 +51,7 @@ select id from version;`;
     "-v", "template_name=" + name,
     "-v", "template_title=" + title,
     "-v", "template_body=" + body,
-    "-v", "content_hash=" + createHash("sha256").update(title + "\\n" + body).digest("hex"),
+    "-v", "content_hash=" + createHash("sha256").update(title + "\n" + body).digest("hex"),
   ], { input: sql, encoding: "utf8" }).trim();
   const versionId = output.split(/\r?\n/).filter(Boolean).at(-1);
   if (!versionId || !/^[0-9a-f-]{36}$/i.test(versionId)) {
