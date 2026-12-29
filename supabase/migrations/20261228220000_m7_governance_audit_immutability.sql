@@ -106,10 +106,31 @@ create trigger global_contract_template_versions_no_update_delete
   when (old.business_id is null)
   execute function private.reject_governance_history_mutation();
 
+-- TRUNCATE is table-wide, so reject it only while system-owned revisions exist.
+-- This preserves legacy/business-scoped maintenance when no global revisions exist.
+create or replace function private.reject_global_template_versions_truncate()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'pg_catalog'
+as $
+begin
+  if exists (
+    select 1 from public.rental_contract_template_versions
+    where business_id is null
+  ) then
+    raise exception 'System contract template history is immutable'
+      using errcode = '55000';
+  end if;
+  return null;
+end;
+$;
+revoke all on function private.reject_global_template_versions_truncate() from public, anon, authenticated, service_role;
+
 drop trigger if exists global_contract_template_versions_no_truncate on public.rental_contract_template_versions;
 create trigger global_contract_template_versions_no_truncate
   before truncate on public.rental_contract_template_versions
-  for each statement execute function private.reject_governance_history_mutation();
+  for each statement execute function private.reject_global_template_versions_truncate();
 
 -- Defence in depth: no API or service credential receives direct destructive
 -- privileges. SECURITY DEFINER governance RPCs remain the sole write path.
@@ -128,6 +149,9 @@ comment on function private.reject_governance_history_mutation() is
 -- Attach the audit writer to the system and legacy template tables. Without
 -- these triggers, the helper exists but template lifecycle changes are not
 -- actually written to the platform audit stream.
+-- Replace the legacy audit trigger instead of stacking a second trigger on the
+-- same table (which would duplicate every platform audit entry).
+drop trigger if exists rental_contract_templates_audit on public.rental_contract_templates;
 drop trigger if exists rental_contract_templates_governance_audit on public.rental_contract_templates;
 create trigger rental_contract_templates_governance_audit
   after insert or update or delete on public.rental_contract_templates
