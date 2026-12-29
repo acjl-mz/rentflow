@@ -21,6 +21,13 @@ export type Database = {
         Relationships: [{ foreignKeyName:"business_expenses_vehicle_business_fkey"; columns:["vehicle_id","business_id"]; isOneToOne:false; referencedRelation:"vehicles"; referencedColumns:["id","business_id"] }]
       }
 
+      rental_platform_documents: {
+        Row: { id:string; title:string; category:string; description:string; source_type:string; storage_path:string|null; media_type:string|null; file_size:number|null; content_text:string|null; status:string; created_by:string; created_at:string; updated_at:string }
+        Insert: { id?:string; title:string; category:string; description?:string; source_type:string; storage_path?:string|null; media_type?:string|null; file_size?:number|null; content_text?:string|null; status?:string; created_by:string; created_at?:string; updated_at?:string }
+        Update: { title?:string; category?:string; description?:string; source_type?:string; storage_path?:string|null; media_type?:string|null; file_size?:number|null; content_text?:string|null; status?:string; updated_at?:string }
+        Relationships: []
+      }
+
       rental_charges: {
         Row: {
           id: string
