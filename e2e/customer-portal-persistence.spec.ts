@@ -72,6 +72,7 @@ type Scenario = {
   contractId: string;
   inspectionId: string;
   chargeId: string;
+  paymentChannelId: string;
   accessToken: string;
   accessLinkId: string;
 };
@@ -143,7 +144,7 @@ async function createScenario(label: string, templateVersionId: string): Promise
   return {
     userId: created.user.id, email, password, client, businessId: business.id,
     customerId: customer.id, vehicleId: vehicle.id, reservationId, contractId,
-    inspectionId, chargeId, accessToken, accessLinkId,
+    inspectionId, chargeId, paymentChannelId: paymentChannel.id, accessToken, accessLinkId,
   };
 }
 
@@ -332,7 +333,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
 
     // Submit the payment proof through the real browser form and production route implementation.
     const paymentReference = "RF-PERSIST-" + randomBytes(4).toString("hex");
-    await page.getByLabel("Canal utilizado").selectOption(paymentChannel.id);
+    await page.getByLabel("Canal utilizado").selectOption(first.paymentChannelId);
     await page.getByLabel("Valor transferido").fill("2000");
     await page.getByLabel("Referência bancária").fill(paymentReference);
     await page.getByLabel("Comprovativo (PDF, JPEG ou PNG)").setInputFiles({
