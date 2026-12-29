@@ -24,6 +24,7 @@ export function CustomerPaymentsPortal({ token }: { token: string }) {
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [refs, setRefs] = useState<Record<string, string>>({});
+  const [selectedChannels,setSelectedChannels]=useState<Record<string,string>>({});
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -50,7 +51,7 @@ export function CustomerPaymentsPortal({ token }: { token: string }) {
     try {
       const form = new FormData();
       form.set("charge_id", chargeId); form.set("amount", amounts[chargeId] ?? "");
-      form.set("reference", refs[chargeId] ?? ""); form.set("file", file);
+      form.set("reference", refs[chargeId] ?? ""); form.set("payment_channel_id",selectedChannels[chargeId]??""); form.set("file", file);
       const response = await fetch("/api/rental/" + token + "/payments", { method: "POST", body: form });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Falha ao enviar comprovativo.");
@@ -58,6 +59,7 @@ export function CustomerPaymentsPortal({ token }: { token: string }) {
       setFiles((value) => ({ ...value, [chargeId]: null }));
       setAmounts((value) => ({ ...value, [chargeId]: "" }));
       setRefs((value) => ({ ...value, [chargeId]: "" }));
+      setSelectedChannels((value)=>({...value,[chargeId]:""}));
       await load();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Falha ao enviar comprovativo.");
@@ -89,13 +91,14 @@ export function CustomerPaymentsPortal({ token }: { token: string }) {
         <p><b>{money(payment.amount, payment.currency_code)}</b> · {paymentStatus[payment.status] ?? "Estado em actualização"}</p>
         <small>{payment.method === "bank_transfer" ? "Transferência bancária" : payment.method === "mpesa_c2b" ? "M-Pesa" : "Outro meio"} · {date(payment.created_at)}{payment.provider_reference ? " · Referência " + payment.provider_reference : ""}</small>{payment.status === "rejected" && payment.rejection_reason && <p className="workspace-error" role="status"><b>Motivo indicado pelo locador:</b> {payment.rejection_reason}. Pode corrigir os dados e submeter novo comprovativo para o saldo ainda em aberto.</p>}
       </div>)}
-      {lessorPayment?.collection_mode === "rentflow_mpesa_api" ? <p className="contract-legal-note">Este pagamento deverá ser concluído pelo canal integrado M-Pesa. A submissão por comprovativo de canais próprios não está disponível para esta cobrança.</p> : charge.outstanding_amount > 0 && !["paid", "cancelled", "expired"].includes(charge.status) && <form className="business-form" onSubmit={(event) => { event.preventDefault(); void submit(charge.id); }}>
+      {lessorPayment?.collection_mode === "lessor_channels" && lessorPayment.channels.length===0 ? <p className="contract-legal-note">O locador ainda não disponibilizou canais de pagamento; contacte-o antes de efectuar a transferência.</p> : lessorPayment?.collection_mode === "rentflow_mpesa_api" ? <p className="contract-legal-note">Este pagamento deverá ser concluído pelo canal integrado M-Pesa. A submissão por comprovativo de canais próprios não está disponível para esta cobrança.</p> : charge.outstanding_amount > 0 && !["paid", "cancelled", "expired"].includes(charge.status) && <form className="business-form" onSubmit={(event) => { event.preventDefault(); void submit(charge.id); }}>
         <label>Valor transferido<input type="number" min="0.01" max={charge.outstanding_amount} step="0.01" required value={amounts[charge.id] ?? ""} onChange={(event) => setAmounts((value) => ({ ...value, [charge.id]: event.target.value }))} /></label>
         <small>O valor não pode exceder o saldo disponível. O pagamento é efectuado directamente ao locador, fora do RentFlow.</small>
+        <label>Canal utilizado<select required value={selectedChannels[charge.id]??""} onChange={event=>setSelectedChannels(value=>({...value,[charge.id]:event.target.value}))}><option value="">Seleccione o canal usado</option>{lessorPayment?.channels.map(channel=><option key={channel.id} value={channel.id}>{channel.label} · {channel.channel_type.toUpperCase()} · {channel.account_number}</option>)}</select></label>
         <label>Referência bancária<input required minLength={3} maxLength={100} value={refs[charge.id] ?? ""} onChange={(event) => setRefs((value) => ({ ...value, [charge.id]: event.target.value }))} /></label>
         <label>Comprovativo (PDF, JPEG ou PNG)<input required type="file" accept="application/pdf,image/jpeg,image/png" onChange={(event) => setFiles((value) => ({ ...value, [charge.id]: event.target.files?.[0] ?? null }))} /></label>
         <small>Máximo 8 MB. O comprovativo é guardado em arquivo privado e só fica disponível aos utilizadores autorizados.</small>
-        <button className="auth-submit" disabled={busy || loading || !files[charge.id] || !(Number(amounts[charge.id]) > 0) || Number(amounts[charge.id]) > charge.outstanding_amount}>{busy ? "A enviar…" : "Submeter comprovativo"}</button>
+        <button className="auth-submit" disabled={busy || loading || !files[charge.id] || !selectedChannels[charge.id] || !(Number(amounts[charge.id]) > 0) || Number(amounts[charge.id]) > charge.outstanding_amount}>{busy ? "A enviar…" : "Submeter comprovativo"}</button>
       </form>}
     </section>)}
   </article>;
