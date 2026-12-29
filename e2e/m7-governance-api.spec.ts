@@ -201,7 +201,7 @@ test("Super Admin manages MZN commission and official templates through the Web 
   await expect(page.getByText(`Modelo visual E2E ${suffix}`, { exact: true })).toBeVisible();
   await expect(page.getByText(`v1 · Versão visual E2E ${suffix}`)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Histórico de governação" })).toBeVisible();
-  await expect(page.getByText("platform.contract_template.published").last()).toBeVisible();
+  await expect(page.getByText("platform.rental_contract_template_versions.insert").last()).toBeVisible();
   await expect(page.getByText("platform.rental_contract_templates.insert").last()).toBeVisible();
 
   // Verify the private audit API exposes the actual before/after payloads,
@@ -213,7 +213,7 @@ test("Super Admin manages MZN commission and official templates through the Web 
     after_data: Record<string, unknown>;
   }>;
   const policyAudit = auditEntries.find((entry) =>
-    entry.action === "platform.distribution_rule.created" &&
+    entry.action === "platform.rental_platform_distribution_rules.insert" &&
     entry.entity_id === persistedMznRule.id
   );
   expect(policyAudit).toBeTruthy();
@@ -225,7 +225,7 @@ test("Super Admin manages MZN commission and official templates through the Web 
   });
 
   const templateAudit = auditEntries.find((entry) =>
-    entry.action === "platform.contract_template.published" &&
+    entry.action === "platform.rental_contract_template_versions.insert" &&
     entry.after_data.title === `Versão visual E2E ${suffix}`
   );
   expect(templateAudit).toBeTruthy();
@@ -235,7 +235,7 @@ test("Super Admin manages MZN commission and official templates through the Web 
     version_number: 1,
   });
 
-  const publishedAuditRow = page.getByRole("row").filter({ hasText: "platform.contract_template.published" }).last();
+  const publishedAuditRow = page.getByRole("row").filter({ hasText: "platform.rental_contract_template_versions.insert" }).last();
   await publishedAuditRow.getByText("Consultar alterações").click();
   await expect(publishedAuditRow.getByText(/version_number/)).toBeVisible();
   await expect(publishedAuditRow.getByText(/Versão visual E2E/)).toBeVisible();
