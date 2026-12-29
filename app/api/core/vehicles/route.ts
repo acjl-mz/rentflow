@@ -25,7 +25,10 @@ export async function POST(request: NextRequest) {
   const parsed = parseVehicleInput(body);
   if (!parsed) return NextResponse.json({ error: "Dados da viatura inválidos." }, { status: 422 });
   const { data, error: insertError } = await supabase.from("vehicles").insert({ ...parsed, business_id: business.id }).select("*").single();
-  if (insertError) return NextResponse.json({ error: insertError.code === "23505" ? "Já existe uma viatura com essa matrícula neste negócio." : "Não foi possível registar a viatura." }, { status: insertError.code === "23505" ? 409 : 400 });
+  if (insertError) return NextResponse.json({
+    error: insertError.code === "23505" ? "Já existe uma viatura com essa matrícula neste negócio." : "Não foi possível registar a viatura.",
+    code: insertError.code ?? null,
+  }, { status: insertError.code === "23505" ? 409 : 400 });
   return NextResponse.json({ vehicle: data }, { status: 201 });
 }
 
