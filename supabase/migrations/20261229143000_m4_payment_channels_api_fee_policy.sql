@@ -185,9 +185,25 @@ declare v_settings public.rental_business_payment_settings%rowtype; v_rate integ
 begin
   if tg_op='UPDATE' then
     if new.amount is distinct from old.amount or new.business_id is distinct from old.business_id or
-       new.charge_id is distinct from old.charge_id or new.method is distinct from old.method or
-       new.payment_channel_id is distinct from old.payment_channel_id then
-      raise exception 'Payment principal and route are immutable after creation' using errcode='42501';
+       new.charge_id is distinct from old.charge_id then
+      raise exception 'Payment principal is immutable after creation' using errcode='42501';
+    end if;
+    if new.payment_channel_id is distinct from old.payment_channel_id or new.method is distinct from old.method then
+      if old.payment_channel_id is not null or new.payment_channel_id is null or
+         old.status<>'proof_submitted' or new.status<>'proof_submitted' or
+         old.payment_route<>'lessor_channels' then
+        raise exception 'Payment channel and method are immutable after initial assignment' using errcode='42501';
+      end if;
+      if not exists (
+        select 1 from public.rental_business_payment_channels c
+        where c.id=new.payment_channel_id and c.business_id=new.business_id and c.is_active
+          and new.method=case c.channel_type
+            when 'mpesa' then 'mpesa_c2b'
+            when 'emola' then 'emola_direct'
+            when 'mkesh' then 'mkesh_direct'
+            when 'bank' then 'bank_transfer'
+          end
+      ) then raise exception 'Selected lessor payment channel is unavailable or mismatched' using errcode='22023'; end if;
     end if;
     if row(new.payment_route,new.api_fee_rate_bps,new.api_fee_amount,new.api_fee_payer,new.tenant_total_amount,new.lessor_net_amount,new.fee_policy_snapshot)
        is distinct from
@@ -241,3 +257,42 @@ revoke all on function private.snapshot_rental_payment_fee() from public,anon,au
 drop trigger if exists rental_payment_fee_snapshot on public.rental_payment_transactions;
 create trigger rental_payment_fee_snapshot before insert or update on public.rental_payment_transactions
   for each row execute function private.snapshot_rental_payment_fee();
+
+
+-- Atomically bind a tenant's proof to the active lessor channel they selected.
+create or replace function private.register_rental_customer_payment_proof_with_channel(
+  p_token text,p_charge_id uuid,p_payment_id uuid,p_amount numeric,p_reference text,
+  p_storage_path text,p_media_type text,p_size bigint,p_sha256 text,p_payment_channel_id uuid
+) returns uuid language plpgsql security definer set search_path='pg_catalog'
+as $function$
+declare v_payment uuid; v_business_id uuid; v_channel public.rental_business_payment_channels%rowtype; v_method text;
+begin
+  if p_payment_channel_id is null then raise exception 'A payment channel must be selected' using errcode='22023'; end if;
+  v_payment:=private.register_rental_customer_payment_proof(
+    p_token,p_charge_id,p_payment_id,p_amount,p_reference,p_storage_path,p_media_type,p_size,p_sha256
+  );
+  select l.business_id into v_business_id from public.rental_customer_access_links l
+    where l.token_hash=encode(extensions.digest(p_token,'sha256'),'hex')
+      and l.revoked_at is null and l.expires_at>now();
+  select * into v_channel from public.rental_business_payment_channels c
+    where c.id=p_payment_channel_id and c.business_id=v_business_id and c.is_active;
+  if not found then raise exception 'Selected lessor payment channel is unavailable' using errcode='22023'; end if;
+  v_method:=case v_channel.channel_type when 'mpesa' then 'mpesa_c2b'
+    when 'emola' then 'emola_direct' when 'mkesh' then 'mkesh_direct' when 'bank' then 'bank_transfer' end;
+  update public.rental_payment_transactions
+    set payment_channel_id=p_payment_channel_id,method=v_method
+    where id=v_payment and business_id=v_business_id and status='proof_submitted';
+  if not found then raise exception 'Could not bind selected payment channel' using errcode='P0002'; end if;
+  return v_payment;
+end $function$;
+revoke all on function private.register_rental_customer_payment_proof_with_channel(text,uuid,uuid,numeric,text,text,text,bigint,text,uuid) from public,anon,authenticated;
+
+create or replace function public.register_rental_customer_payment_proof_with_channel(
+  p_token text,p_charge_id uuid,p_payment_id uuid,p_amount numeric,p_reference text,
+  p_storage_path text,p_media_type text,p_size bigint,p_sha256 text,p_payment_channel_id uuid
+) returns uuid language sql security definer set search_path=''
+as $function$
+  select private.register_rental_customer_payment_proof_with_channel($1,$2,$3,$4,$5,$6,$7,$8,$9,$10);
+$function$;
+revoke all on function public.register_rental_customer_payment_proof_with_channel(text,uuid,uuid,numeric,text,text,text,bigint,text,uuid) from public,anon,authenticated;
+grant execute on function public.register_rental_customer_payment_proof_with_channel(text,uuid,uuid,numeric,text,text,text,bigint,text,uuid) to service_role;
