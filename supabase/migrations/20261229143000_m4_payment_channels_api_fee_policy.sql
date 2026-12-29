@@ -159,13 +159,70 @@ drop trigger if exists rental_payment_settings_audit on public.rental_business_p
 create trigger rental_payment_settings_audit after insert or update on public.rental_business_payment_settings
   for each row execute function private.audit_rental_payment_settings();
 
--- Fee rates are derived from the account's persisted classification, never from
--- client input. Existing rental_operator accounts use the company rate; a future
--- individual_owner account type uses the individual rate.
+-- The classification is controlled by the business profile, not payment settings.
+alter table public.businesses drop constraint if exists businesses_business_type_supported;
+alter table public.businesses add constraint businesses_business_type_supported
+  check (business_type in ('rental_operator','individual_owner'));
+
+-- Fee rates are derived from persisted account classification, never client input.
 create or replace function private.rental_mpesa_api_fee_rate_bps(p_business_id uuid)
 returns integer language sql stable security definer set search_path=''
-as $$
-  select case when b.business_type='individual_owner' then 1000 else 1200 end
+as $
+  select case b.business_type when 'individual_owner' then 1000 when 'rental_operator' then 1200 else null end
   from public.businesses b where b.id=p_business_id and b.archived_at is null
-$$;
+$;
 revoke all on function private.rental_mpesa_api_fee_rate_bps(uuid) from public,anon,authenticated;
+
+-- Snapshot and calculate the API fee in the database. Client-supplied fee fields
+-- are ignored; later updates cannot rewrite the applied policy or amounts.
+create or replace function private.snapshot_rental_payment_fee()
+returns trigger language plpgsql security definer set search_path='pg_catalog'
+as $
+declare v_settings public.rental_business_payment_settings%rowtype; v_rate integer;
+begin
+  if tg_op='UPDATE' then
+    if row(new.payment_route,new.api_fee_rate_bps,new.api_fee_amount,new.api_fee_payer,new.tenant_total_amount,new.lessor_net_amount,new.fee_policy_snapshot)
+       is distinct from
+       row(old.payment_route,old.api_fee_rate_bps,old.api_fee_amount,old.api_fee_payer,old.tenant_total_amount,old.lessor_net_amount,old.fee_policy_snapshot) then
+      raise exception 'Payment fee snapshot is immutable' using errcode='42501';
+    end if;
+    return new;
+  end if;
+
+  if new.payment_route='lessor_channels' then
+    new.api_fee_rate_bps:=0; new.api_fee_amount:=0; new.api_fee_payer:=null;
+    new.tenant_total_amount:=new.amount; new.lessor_net_amount:=new.amount;
+    new.fee_policy_snapshot:=jsonb_build_object('route','lessor_channels','api_fee_rate_bps',0,'api_fee_amount',0);
+    return new;
+  end if;
+
+  select * into v_settings from public.rental_business_payment_settings where business_id=new.business_id;
+  if not found or v_settings.collection_mode<>'rentflow_mpesa_api' then
+    raise exception 'RentFlow M-Pesa API is not enabled for this business' using errcode='22023';
+  end if;
+  if new.method<>'mpesa_c2b' then raise exception 'Integrated API payments must use M-Pesa' using errcode='22023'; end if;
+  v_rate:=private.rental_mpesa_api_fee_rate_bps(new.business_id);
+  if v_rate is null then raise exception 'Unsupported business classification for API fee' using errcode='22023'; end if;
+  new.api_fee_rate_bps:=v_rate;
+  new.api_fee_amount:=round(new.amount*v_rate/10000.0,2);
+  new.api_fee_payer:=v_settings.api_fee_payer;
+  if v_settings.api_fee_payer='tenant_added' then
+    new.tenant_total_amount:=new.amount+new.api_fee_amount;
+    new.lessor_net_amount:=new.amount;
+  else
+    new.tenant_total_amount:=new.amount;
+    new.lessor_net_amount:=new.amount-new.api_fee_amount;
+  end if;
+  new.fee_policy_snapshot:=jsonb_build_object(
+    'route','rentflow_mpesa_api','business_type',(select b.business_type from public.businesses b where b.id=new.business_id),
+    'api_fee_rate_bps',v_rate,'api_fee_amount',new.api_fee_amount,
+    'api_fee_payer',v_settings.api_fee_payer,'principal_amount',new.amount,
+    'tenant_total_amount',new.tenant_total_amount,'lessor_net_amount',new.lessor_net_amount,
+    'captured_at',now()
+  );
+  return new;
+end $;
+revoke all on function private.snapshot_rental_payment_fee() from public,anon,authenticated;
+drop trigger if exists rental_payment_fee_snapshot on public.rental_payment_transactions;
+create trigger rental_payment_fee_snapshot before insert or update on public.rental_payment_transactions
+  for each row execute function private.snapshot_rental_payment_fee();
