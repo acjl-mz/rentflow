@@ -182,6 +182,40 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
   expect(secondContract.document_body).toBe(secondIssuedVersion.content.body);
   expect(secondContract.document_hash).toBe(secondIssuedVersion.content_hash);
 
+  // Negative tenant-isolation proof: a private legacy template owned by tenant A
+  // must be rejected when tenant B attempts to issue a contract from that revision.
+  const privateTemplateId = assertOk(await first.client.rpc("create_rental_contract_template", {
+    p_business_id: first.businessId,
+    p_name: "Private legacy " + randomBytes(4).toString("hex"),
+    p_description: "Fixture privado para prova negativa de isolamento",
+  }), "tenant A creates private legacy template");
+  const privateTemplateVersionId = assertOk(await first.client.rpc("publish_rental_contract_template", {
+    p_template_id: privateTemplateId,
+    p_title: "Template privado A",
+    p_body: "Privado de A — {{contract_number}}",
+  }), "tenant A publishes private legacy template");
+  const foreignDraftContractId = assertOk(await second.client.rpc("create_rental_contract", {
+    p_business_id: second.businessId,
+    p_reservation_id: second.reservationId,
+  }), "tenant B creates draft contract for private-template rejection");
+  const foreignTemplateAttempt = await second.client.rpc("issue_rental_contract_from_template", {
+    p_contract_id: foreignDraftContractId,
+    p_template_version_id: privateTemplateVersionId,
+  });
+  expect(foreignTemplateAttempt.data).toBeNull();
+  expect(foreignTemplateAttempt.error).not.toBeNull();
+  expect(foreignTemplateAttempt.error?.code).toBe("23514");
+  expect(foreignTemplateAttempt.error?.message).toContain("belongs to another business");
+  const rejectedDraft = assertOk(await service.from("rental_contracts")
+    .select("business_id,status,template_version_id,document_hash")
+    .eq("id", foreignDraftContractId).single(), "independently read draft after foreign template rejection");
+  expect(rejectedDraft.business_id).toBe(second.businessId);
+  expect(rejectedDraft.template_version_id).toBeNull();
+  expect(rejectedDraft.document_hash).toBeNull();
+  const rejectedDraftVersions = assertOk(await service.from("rental_contract_versions")
+    .select("id").eq("contract_id", foreignDraftContractId), "verify rejected issuance created no contract version");
+  expect(rejectedDraftVersions).toHaveLength(0);
+
   const evidence: Record<string, unknown> = {
     schema: "rentflow.m3.customer-portal-persistence.v1",
     generated_at: new Date().toISOString(),
@@ -206,6 +240,9 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
       second_tenant_template_version: 2,
       first_contract_immutable_after_v2: true,
       global_template_shared_across_businesses: true,
+      private_template_cross_business_rejected: true,
+      private_template_rejection_sqlstate: foreignTemplateAttempt.error.code,
+      rejected_draft_remained_unissued: rejectedDraft.template_version_id === null && rejectedDraftVersions.length === 0,
       first_contract_hash: firstContractAtIssue.document_hash,
       second_contract_hash: secondContract.document_hash,
     };
