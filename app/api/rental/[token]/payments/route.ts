@@ -70,13 +70,15 @@ export async function POST(request:Request,{params}:{params:Promise<{token:strin
   const businessId=(ctx as {business_id?:string}).business_id;
   const contractId=(ctx as {contract_id?:string}).contract_id;
   if(!businessId||!contractId)return NextResponse.json({error:"Ligação inválida ou expirada."},{status:404,headers});
+  const {data:selectedChannel,error:channelError}=await s.from("rental_business_payment_channels").select("id").eq("id",paymentChannelId).eq("business_id",businessId).eq("is_active",true).maybeSingle();
+  if(channelError||!selectedChannel)return NextResponse.json({error:"Seleccione um canal de pagamento activo do locador."},{status:422,headers});
   const storagePath=businessId+"/contracts/"+contractId+"/payments/"+paymentId+"/"+fileId+"."+extension;
   const {error:uploadError}=await s.storage.from("rentflow-payment-proofs").upload(storagePath,bytes,{contentType:file.type,upsert:false});
   if(uploadError)return NextResponse.json({error:"Não foi possível guardar o comprovativo."},{status:422,headers});
   cleanupUploadedProof = async () => { await s.storage.from("rentflow-payment-proofs").remove([storagePath]); };
-  const {data,error}=await s.rpc("register_rental_customer_payment_proof",{
+  const {data,error}=await s.rpc("register_rental_customer_payment_proof_with_channel",{
    p_token:token,p_charge_id:chargeId,p_payment_id:paymentId,p_amount:amount,p_reference:reference.trim(),
-   p_storage_path:storagePath,p_media_type:file.type,p_size:file.size,p_sha256:sha256
+   p_storage_path:storagePath,p_media_type:file.type,p_size:file.size,p_sha256:sha256,p_payment_channel_id:paymentChannelId
   });
   if(error||!data){await cleanupUploadedProof();cleanupUploadedProof=null;return NextResponse.json({error:error?.message??"Não foi possível registar o comprovativo."},{status:422,headers});}
   cleanupUploadedProof=null;
