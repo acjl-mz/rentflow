@@ -37,10 +37,13 @@ begin
 
   if v_payment.payment_route='rentflow_mpesa_api' then
     v_api_fee:=v_payment.api_fee_amount;
-    if v_api_fee<=0 or v_payment.api_fee_rate_bps not in (1000,1200) or v_payment.api_fee_payer not in ('lessor_deducted','tenant_added') then
+    if v_api_fee<0 or v_payment.api_fee_rate_bps not in (1000,1200) or v_payment.api_fee_payer not in ('lessor_deducted','tenant_added') then
       raise exception 'Integrated API fee snapshot is incomplete' using errcode='23514';
     end if;
-    v_expected_count:=3;
+    -- Currency rounding may legitimately produce a zero fee for a very small
+    -- principal. In that case the API route still uses the normal 80/20 pair;
+    -- never require or create a zero-value third distribution line.
+    v_expected_count:=case when v_api_fee>0 then 3 else 2 end;
   end if;
 
   select count(*) into v_existing from public.rental_payment_distributions
@@ -113,7 +116,7 @@ begin
  if not found then raise exception 'Payment not found' using errcode='P0002'; end if;
  if not private.has_business_role(v_payment.business_id,array['owner','admin','manager','finance']) then raise exception 'Business permission denied' using errcode='42501'; end if;
  if v_payment.status<>'confirmed' then raise exception 'Only confirmed direct receipts can be posted' using errcode='22023'; end if;
- v_expected_count:=case when v_payment.payment_route='rentflow_mpesa_api' then 3 else 2 end;
+ v_expected_count:=case when v_payment.payment_route='rentflow_mpesa_api' and v_payment.api_fee_amount>0 then 3 else 2 end;
  v_expected_total:=case when v_payment.payment_route='rentflow_mpesa_api' and v_payment.api_fee_payer='tenant_added'
    then v_payment.tenant_total_amount else v_payment.amount end;
  select count(*),coalesce(sum(amount),0) into v_count,v_total
