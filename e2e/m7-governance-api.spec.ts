@@ -213,7 +213,7 @@ test("Super Admin manages MZN commission and official templates through the Web 
     after_data: Record<string, unknown>;
   }>;
   const policyAudit = auditEntries.find((entry) =>
-    entry.action === "platform.rental_platform_distribution_rules.insert" &&
+    entry.action === "platform.distribution_rule.created" &&
     entry.entity_id === persistedMznRule.id
   );
   expect(policyAudit).toBeTruthy();
