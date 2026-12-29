@@ -51,6 +51,8 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
     const method = request.method();
     if (path === "/api/core/contracts" && method === "GET")
       return route.fulfill({ json: { contracts: [{ id: contractId, contract_number: "RF-E2E-001", status: "issued" }] } });
+    if (path === "/api/core/payment-settings" && method === "GET")
+      return route.fulfill({ json: { settings: { collection_mode: "lessor_channels", api_fee_payer: "lessor_deducted" }, lessor_channels: [], platform_channels: [], business_type: "rental_operator", api_fee_rate_bps: 1200 } });
     if (path === "/api/core/charges" && method === "GET")
       return route.fulfill({ json: { charges: chargeExists ? [charge()] : [], rules: ruleExists ? [{ id: "rule-e2e", lessor_share_bps: 8000, platform_share_bps: 2000, valid_from: "2026-01-01T00:00:00.000Z", valid_until: null, currency_code: "MZN" }] : [] } });
     if (path === "/api/core/charges" && method === "POST") {
