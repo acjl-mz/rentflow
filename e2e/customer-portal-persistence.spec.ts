@@ -225,9 +225,20 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
   // Negative tenant-isolation proof: seed a pre-M7 private legacy revision.
   // New private templates are correctly forbidden by the tenant-facing API.
   const privateTemplateVersionId = createLegacyPrivateTemplateVersion(first.businessId, first.userId);
+  // Use a distinct future reservation: the v2 issuance scenario already
+  // owns second.reservationId and the domain correctly permits one contract
+  // per reservation only.
+  const privateRejectionReservationId = assertOk(await second.client.rpc("create_reservation", {
+    p_business_id: second.businessId,
+    p_vehicle_id: second.vehicleId,
+    p_customer_id: second.customerId,
+    p_start_at: new Date(Date.now() + 10 * 86400000).toISOString(),
+    p_end_at: new Date(Date.now() + 12 * 86400000).toISOString(),
+    p_notes: "Reserva E2E exclusiva para rejeição de template privado",
+  }), "tenant B creates isolated reservation for private-template rejection");
   const foreignDraftContractId = assertOk(await second.client.rpc("create_rental_contract", {
     p_business_id: second.businessId,
-    p_reservation_id: second.reservationId,
+    p_reservation_id: privateRejectionReservationId,
   }), "tenant B creates draft contract for private-template rejection");
   // The issuance RPC only resolves global templates; a private legacy revision
   // is not an eligible system template and must be rejected without issuance.
