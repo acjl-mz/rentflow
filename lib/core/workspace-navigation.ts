@@ -7,6 +7,7 @@ export function getWorkspaceNavigationItems(role: string | null, isGlobalAdmin: 
 
   return [
     { href: "/app", label: "Workspace" },
+    ...(permissions ? [{ href: "/app/business", label: "Perfil empresarial" }] : []),
     ...(permissions?.canManageFleet ? [{ href: "/app/fleet", label: "Frota" }] : []),
     ...(permissions?.canManageCustomers ? [{ href: "/app/customers", label: "Clientes" }] : []),
     ...(permissions?.canManageReservations ? [{ href: "/app/reservations", label: "Reservas" }] : []),
