@@ -344,7 +344,7 @@ test("Super Admin stores manual platform content and uploads/reads a private fil
     title: string; source_type: string; storage_path: string | null; download_url: string | null;
   }) => document.title === fileTitle);
   expect(uploaded).toMatchObject({ source_type: "upload" });
-  expect(uploaded.storage_path).toMatch(/^global\\/[0-9a-f-]+\\//i);
+  expect(uploaded.storage_path).toMatch(/^global\/[0-9a-f-]+\//i);
   expect(uploaded.download_url).toBeTruthy();
 
   const downloaded = await page.request.get(uploaded.download_url);
