@@ -26,7 +26,7 @@ test("M6 expense creation and profitability report use the exact selected period
  await page.goto("/e2e-m6-finance");
  await page.addStyleTag({content:"nextjs-portal{display:none!important}"});
  await expect(page.getByRole("heading",{name:"Despesas",exact:true})).toBeVisible();
- await page.getByLabel("Categoria").selectOption("fuel");
+ await page.locator("form").getByLabel("Categoria").selectOption("fuel");
  await page.getByLabel("Viatura (opcional)").selectOption("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
  await page.getByLabel("Descrição").fill("Abastecimento de teste");
  await page.getByLabel("Valor (MZN)").fill("2500");
