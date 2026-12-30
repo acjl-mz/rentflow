@@ -3,6 +3,7 @@ name: RentFlow M2 — Domain Validation
 on:
   push:
     branches:
+      - main
       - feat/m7-super-admin-and-business-web
   pull_request:
     branches:
