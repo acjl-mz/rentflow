@@ -22,10 +22,12 @@ begin
   or p_description is null or length(btrim(p_description)) not between 3 and 500
   or p_amount is null or p_amount <= 0 or p_expense_date is null
   or (p_reference is not null and length(p_reference)>120) then raise exception 'Invalid expense data' using errcode='22023'; end if;
- if p_vehicle_id is not null and not exists(select 1 from public.vehicles where id=p_vehicle_id and business_id=p_business_id) then raise exception 'Vehicle not found in active business' using errcode='23503'; end if;
+ -- Resolve tenant ownership before validating dependent vehicle references.
+ -- A foreign-tenant expense is indistinguishable from a missing expense (P0002).
  select to_jsonb(e) into v_before from public.business_expenses e
  where e.id=p_expense_id and e.business_id=p_business_id and e.deleted_at is null for update;
  if v_before is null then raise exception 'Expense not found' using errcode='P0002'; end if;
+ if p_vehicle_id is not null and not exists(select 1 from public.vehicles where id=p_vehicle_id and business_id=p_business_id) then raise exception 'Vehicle not found in active business' using errcode='23503'; end if;
  update public.business_expenses set vehicle_id=p_vehicle_id,category=p_category,description=btrim(p_description),
   amount=p_amount,expense_date=p_expense_date,reference=nullif(btrim(p_reference),'')
  where id=p_expense_id and business_id=p_business_id and deleted_at is null
