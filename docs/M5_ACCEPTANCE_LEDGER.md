@@ -1,47 +1,46 @@
 # RentFlow M5 — Acceptance ledger
 
-**Estado:** implementação e validação automatizada próprias concluídas; pronta para integração controlada em M7.
-**Branch:** `feat/m5-accounting-ledger-integrated`
-**PR:** #16 (aberta, Ready for Review; base M7).
-**HEAD verificado:** `ee9d68624df122766f81589d9b5818e6119342f4`.
+**Estado:** **100% — fecho técnico do domínio concluído e integrado na linha principal.**  
+**Branch de referência:** `main`  
+**HEAD integrado e validado:** `e80294c22323530bce4c1184b3a54af25680a142`  
+**Workflow M5 pós-merge:** [run 52751947663](https://github.com/acjl-mz/rentflow/actions/runs/52751947663) — SUCCESS  
+**Aceitação transversal M7:** [run 52751947727](https://github.com/acjl-mz/rentflow/actions/runs/52751947727) — SUCCESS
 
 ## Implementação entregue
-- Ledger append-only com lançamentos débito/crédito e histórico de compensações.
-- Beneficiários com verificação owner/admin.
-- Liquidações e tentativas exclusivamente sandbox, reconciliação e reversões.
-- APIs com verificação de contexto empresarial e autorização por papel.
-- Workspace Web /app/accounting com indicadores, recebimentos por lançar, beneficiários, actividade recente, tabs de liquidações e ledger, pesquisa e estados localizados.
-- CSS responsivo desktop/mobile, identidade navy/champagne.
-- Navegação M7 preservada; item Contabilidade condicionado por permissões.
-- Fixture E2E protegida por NODE_ENV=development e RENTFLOW_E2E=1.
 
-## Evidência de validação no HEAD actual
-Workflow M5 #105, run `51876699073`, commit `ee9d68624df122766f81589d9b5818e6119342f4`: **SUCCESS**.
-- Supabase local isolado iniciado; migrations do repositório aplicadas apenas na base local efémera.
-- Contrato SQL M5 de RLS, privilégios e RPCs executado sem excepções.
-- Testes de contrato contabilístico M5 e suite unitária completa concluídos.
-- TypeScript e ESLint concluídos.
-- Playwright M5 desktop/mobile concluído.
-- Artefacto visual `m5-accounting-visual-review` carregado no run 105 (artifact `17883897919`).
-- Build de produção concluído no workflow CI; nenhum deploy foi iniciado.
+- Ledger append-only com lançamentos débito/crédito, invariantes de equilíbrio e histórico de compensações.
+- Idempotência e protecção contra duplicação de lançamentos.
+- Beneficiários com verificação e controlo por papel.
+- Liquidações e tentativas em sandbox, incluindo estados, falhas/reprocessamento, reconciliação e reversões compensatórias.
+- APIs tenant-scoped e verificações de autorização por papel.
+- Workspace Web `/app/accounting` com indicadores, recebimentos por lançar, beneficiários, actividade recente, liquidações e ledger.
+- Interface responsiva desktop/mobile e navegação condicionada por permissões.
+- Testes de contrato contabilístico, SQL/RLS, suite unitária e E2E desktop/mobile.
 
-Workflows transversais no mesmo HEAD:
-- M2 run `51876699071`: success.
-- M3 run `51876699044`: success.
-- M4 run `51876699035`: success.
-- Engineering Checks run `51876699182`: success.
+## Matriz de validação no HEAD integrado
 
-## Limites e aceitação ainda externa/transversal
-- A validação automatizada própria da M5 está concluída; integração no branch M7 continua pendente de merge autorizado.
-- Sessões Auth reais por papel, duas empresas reais e negativas cross-tenant em todas as APIs financeiras pertencem à aceitação integrada M7.
-- Revisão visual humana da aplicação num ambiente visível continua pendente; o artefacto CI é evidência técnica, não aprovação do utilizador.
-- O modelo permanece não custodial: não há wallet, custódia, pagamentos reais, M-Pesa B2C ou transferência de fundos.
-- Beneficiário platform é obrigação contabilística, não carteira.
-- Parecer jurídico/fiscal sobre comissões, facturação e operação financeira permanece externo; não declarar conformidade legal.
-- A migration M5 foi aplicada apenas em Postgres local isolado. Não foi aplicada ao Supabase remoto.
+| Requisito | Estado | Evidência |
+|---|---|---|
+| Migration M5 aplicada em ambiente isolado | Aprovado | Job `m5-accounting`, run 52751947663 |
+| Contrato SQL de segurança, privilégios e RPCs | Aprovado | Step “Execute M5 database security and accounting contract” |
+| Contratos contabilísticos e invariantes | Aprovado | Step “M5 accounting contract tests” |
+| Suite unitária completa | Aprovado | Step “Full unit suite” |
+| TypeScript e ESLint | Aprovado | Steps correspondentes no run 52751947663 |
+| E2E do workspace desktop/mobile | Aprovado | Step “M5 accounting workspace desktop and mobile E2E” |
+| Evidência visual Playwright | Recolhida | Step “Upload M5 visual review screenshots” |
+| Build de produção | Aprovado | Step “Production build” |
+| Integração transversal | Aprovado em CI local | M7 run 52751947727 |
+| Isolamento tenant e navegação responsiva | Aprovado em CI local | E2E run 52751947769 |
+
+## Limites funcionais preservados
+
+- Liquidações são exclusivamente simuladas em ambiente de teste; não existe movimentação real de fundos.
+- Não há wallet, custódia, pagamentos reais, M-Pesa B2C ou transferência de fundos.
+- Beneficiário da plataforma representa obrigação contabilística, não uma carteira.
+- Não foram aplicadas migrations M5 ao Supabase remoto nesta intervenção.
+- As sessões humanas reais e a aceitação transversal com contas reais permanecem no M7.
+- Os resultados locais/CI não representam aprovação operacional ou comercial de prestadores externos.
 
 ## Controlo de alterações
-- PR #16 permanece aberta para integração controlada em M7.
-- PR #15 é uma proposta anterior/duplicada da M5 e não deve ser integrada em paralelo com a PR #16.
-- Nenhum merge, deploy, preview, build de deploy Vercel ou promoção para produção foi executado.
-- Nenhuma migration remota, reset ou reescrita de histórico foi executada.
+
+O código M5 está presente na linha `main` e o workflow M5 pós-merge terminou com sucesso no commit de referência. A validação local aplicou migrations apenas numa instância Supabase isolada e descartável. Não houve alteração ao Supabase remoto, pagamento real, deploy Vercel ou promoção de produção.
