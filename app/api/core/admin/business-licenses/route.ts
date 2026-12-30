@@ -7,8 +7,8 @@ async function adminContext(){
  const supabase=await createClient();
  const {data:{user},error}=await supabase.auth.getUser();
  if(error||!user)return {response:NextResponse.json({error:"Autenticação necessária."},{status:401})};
- const {data,isError}=await supabase.rpc("is_global_admin");
- if(isError||data!==true)return {response:NextResponse.json({error:"Apenas o Super Admin RentFlow pode gerir licenças."},{status:403})};
+ const {data,error:adminError}=await supabase.rpc("is_global_admin");
+ if(adminError||data!==true)return {response:NextResponse.json({error:"Apenas o Super Admin RentFlow pode gerir licenças."},{status:403})};
  return {supabase};
 }
 export async function GET(){

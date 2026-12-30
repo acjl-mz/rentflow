@@ -662,6 +662,8 @@ export type Database = {
       decide_reservation_extension: { Args: { p_extension_id: string; p_decision: string; p_decision_note?: string | null }; Returns: string }
       update_pending_reservation: { Args: { p_business_id: string; p_reservation_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string }; Returns: string }
       is_global_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      list_business_licenses: { Args: Record<PropertyKey, never>; Returns: Array<{ id:string; business_id:string; business_name:string; business_type:string; plan_code:string; status:string; valid_from:string; valid_until:string|null; internal_notes:string|null; assigned_by:string; created_at:string; updated_at:string }> }
+      assign_business_license: { Args: { p_business_id:string; p_plan_code:string; p_status:string; p_valid_from:string; p_valid_until:string|null; p_internal_notes:string|null }; Returns: string }
       list_platform_configuration_audit: { Args: { p_limit?: number }; Returns: Array<{ id: number; actor_user_id: string; action: string; entity_type: string; entity_id: string; before_data: Json | null; after_data: Json | null; occurred_at: string }> }
       create_reservation: { Args: { p_business_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string; p_notes?: string | null }; Returns: string }
       create_business: {
