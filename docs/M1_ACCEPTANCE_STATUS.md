@@ -1,44 +1,91 @@
 # RentFlow — Estado de aceitação e fecho dos milestones
-**Revisão:** 23 de Dezembro de 2026
-**Branch de trabalho:** `feat/m7-super-admin-and-business-web`
-**HEAD de referência:** `b9dda881d53210a490d7c41d42f007b254cdd792`
 
-## Estado percentual
+**Revisão:** 30 de Dezembro de 2026  
+**Branch de referência:** `main`  
+**HEAD de referência:** `e80294c22323530bce4c1184b3a54af25680a142`
+
+## Estado percentual reconciliado
+
 | Milestone | Fecho | Estado |
 |---|---:|---|
-| M1 — Fundação e RentFlow Core | **100%** | Fechado no âmbito técnico/estrutural revisto |
-| M2 — Business Web e gestão operacional | **100%** | Fechado conforme aceitação anterior do responsável; não reabrir por falhas de CI posteriores sem evidência de regressão funcional |
-| M3 — Contratos, aplicações e protecção | **55%** | Núcleo contratual e documental implementado; apps móveis, QR e aprovação jurídica pendentes; sessões reais e notificações adiadas para M7 |
-| M4 — Pagamentos e reconciliação | **0%** | Por iniciar |
-| M5 — Carteira contabilística e liquidação | **0%** | Por iniciar |
-| M6 — Microgestão, BI e comercialização | **0%** | Por iniciar |
-| M7 — Consolidação e lançamento | **15%** | Autoridade global e infraestrutura E2E base implementadas; aceitação Auth real e multi-tenant pendentes |
-| **RentFlow global** | **38,6%** | Em desenvolvimento |
+| M1 — Fundação e RentFlow Core | **100%** | Fechado no âmbito técnico/estrutural revisto; entregas funcionais transferidas permanecem no M7 |
+| M2 — Business Web e operações de aluguer | **100%** | Fecho técnico do domínio preservado; aceitação com contas humanas reais permanece no M7 |
+| M3 — Contratos, aplicações e protecção | **100%** | Fecho técnico do domínio documentado; aceitação transversal permanece no M7 |
+| M4 — Cobranças, pagamentos recebidos e distribuição | **100%** | Fecho técnico aceite; fluxos de cobrança e distribuição validados sem custódia ou movimentação de fundos |
+| M5 — Carteira contabilística e liquidação | **100%** | Implementação, contrato SQL local, testes de domínio e E2E desktop/mobile aprovados; liquidação exclusivamente sandbox |
+| M6 — Microgestão, BI e comercialização | **33%** | Despesas e relatório inicial de rentabilidade implementados; BI alargado, exportações e licenciamento ainda não entregues |
+| M7 — Integração transversal, segurança e lançamento | **15%** | Infraestrutura e aceitação automatizada local aprovadas; aceitação administrativa com contas humanas reais e restantes critérios transversais continuam pendentes |
+| **RentFlow global** | **78,3%** | Média simples dos sete milestones |
 
-Média simples: (100 + 100 + 55 + 0 + 0 + 0 + 15) / 7 = 38,6%.
+Cálculo: (100 + 100 + 100 + 100 + 100 + 33 + 15) / 7 = **78,3%**.
 
-## Reconciliação M2 — aceitação anterior preservada
+**Base da classificação M6:** dois dos seis grupos de entrega considerados nesta fotografia estão implementados e validados: (1) registo/consulta de despesas e (2) relatório inicial de rentabilidade por viatura. O percentual não representa conclusão de BI, exportações ou licenciamento.
 
-O M2 mantém **100% e estado fechado**, conforme a aceitação anteriormente confirmada pelo responsável do projecto. A redução para 25% no registo de 23-12-2026 foi uma regressão documental de classificação e não uma decisão de reabertura do milestone. A branch histórica `feat/m2-business-web-operations` e os seus workflows são evidência técnica auxiliar, mas não anulam a aceitação formal anterior. Os runs M2 com falhas em testes estáticos/TypeScript devem ser tratados como histórico de CI e investigados apenas se afectarem o código actualmente integrado; não reabrem automaticamente um milestone aceite.
+**M7 mantém 15% nesta fotografia:** os workflows verdes comprovam a aceitação automatizada no ambiente local isolado, mas não substituem a validação com as contas humanas reais existentes nem os restantes critérios de aceitação transversal. Não se aumenta o percentual apenas por CI verde.
 
-Os 40% transferidos do M1 continuam integralmente atribuídos ao M7 e não são contabilizados como trabalho incompleto do M2. Qualquer regressão funcional futura deve ser registada como incidente/correcção, sem alterar retroactivamente a aceitação do M2.
+## Evidência CI — HEAD main
 
-## M3 — evidência e decisões em 23-12-2026
+Commit: [e80294c22323530bce4c1184b3a54af25680a142](https://github.com/acjl-mz/rentflow/commit/e80294c22323530bce4c1184b3a54af25680a142)
 
-- Sete migrations M3 registadas no Supabase remoto.
-- Onze tabelas M3 com RLS e FORCE RLS; sem privilégios directos de escrita para `anon`/`authenticated`.
-- Bucket de evidências privado, limite 10 MB, PDF/JPEG/PNG.
-- Scheduler de expiração activo a cada cinco minutos, com execuções bem-sucedidas.
-- Asserções SQL M3 executadas directamente no PostgreSQL remoto e aprovadas.
-- Sessões reais (existem 3 utilizadores Auth, 2 memberships e 2 negócios) e fluxo operacional ficam adiados para M7.
-- Notificações externas ficam adiadas para fase posterior/M7.
-- Pesquisa jurídica preliminar, matriz de revisão e arquitectura QR registadas em documentos próprios; parecer jurídico formal e implementação QR continuam pendentes.
-- Apps Business e Customer ainda não foram construídas; arquitectura React Native + Expo proposta.
+| Workflow | Run | Resultado |
+|---|---:|---|
+| M2 — Domain Validation | [52751947742](https://github.com/acjl-mz/rentflow/actions/runs/52751947742) | SUCCESS |
+| M3 — Contract Domain Validation | [52751947860](https://github.com/acjl-mz/rentflow/actions/runs/52751947860) | SUCCESS |
+| M4 — Payments and Distribution | [52751947717](https://github.com/acjl-mz/rentflow/actions/runs/52751947717) | SUCCESS |
+| M5 — Accounting Ledger and Settlement | [52751947663](https://github.com/acjl-mz/rentflow/actions/runs/52751947663) | SUCCESS |
+| M6 — Micro-management, BI and Commercial | [52751947787](https://github.com/acjl-mz/rentflow/actions/runs/52751947787) | SUCCESS |
+| M7 — Integrated Acceptance | [52751947727](https://github.com/acjl-mz/rentflow/actions/runs/52751947727) | SUCCESS |
+| E2E — Tenant Isolation and Navigation | [52751947769](https://github.com/acjl-mz/rentflow/actions/runs/52751947769) | SUCCESS |
+| Engineering Checks | [52751947718](https://github.com/acjl-mz/rentflow/actions/runs/52751947718) | SUCCESS |
 
-## Restrições preservadas
+Os oito workflows foram executados após o merge da PR #35. Os jobs M5 e M6 aplicaram as migrations do repositório apenas em Supabase local isolado e executaram os respectivos contratos SQL. O M7 iniciou stack local não ligada, sem alterar o projecto Supabase remoto.
 
-- Sem merge para `main` e sem deploy.
-- Sem aplicação de novas migrations remotas nesta intervenção.
-- Sem branches pagas no Supabase.
-- Sem criação de dados operacionais fictícios.
-- Sem activação de assinatura electrónica, cauções automáticas ou QR com alegações de certificação oficial.
+## M1 — Fundação
+
+- Fechado a 100% no âmbito técnico/estrutural revisto em 20-12-2026.
+- As entregas funcionais transferidas — Auth/sessão/logout, recuperação, perfil/negócio activo e autoridade global — permanecem no M7, sem reabrir retroactivamente o âmbito técnico M1.
+
+## M2 — Business Web
+
+- Fecho técnico a 100% preservado.
+- Os dois critérios administrativos transferidos permanecem no M7: sessões humanas reais e validação operacional real de Storage, conforme a directiva vigente. Fixtures sintéticas em Supabase local são a evidência técnica aceite para desenvolvimento e testes; não são documentos reais de produção.
+
+## M3 — Contratos, aplicações e protecção
+
+- Fecho técnico a 100% conforme `docs/M3_ACCEPTANCE_LEDGER.md`.
+- Inclui contratos, Core API, Business App/Customer App, entregas/devoluções, evidências, revisão, ocorrências e QR no âmbito documentado.
+- A integração transversal e a aceitação com contas reais permanecem no M7.
+
+## M4 — Cobranças e distribuição
+
+- Fecho técnico a 100% conforme `docs/M4_ACCEPTANCE_LEDGER.md`.
+- Jornada de cobrança, submissão/rejeição/reenvio/confirmação manual e cálculo de distribuição validados em sandbox/testes.
+- Não representa integração real M-Pesa, custódia ou transferência de fundos.
+
+## M5 — Carteira contabilística e liquidação
+
+- Fecho técnico a 100% conforme a actualização de `docs/M5_ACCEPTANCE_LEDGER.md`.
+- Ledger append-only, beneficiários, liquidações sandbox, tentativas, reconciliação e reversões compensatórias cobertos por contrato SQL, testes de domínio e E2E desktop/mobile.
+- Sem wallet, custódia, pagamento real, M-Pesa B2C ou transferência de fundos.
+
+## M6 — Microgestão, BI e comercialização
+
+- 33% nesta fotografia, com base nos dois grupos de entrega concluídos: despesas e relatório inicial de rentabilidade por viatura.
+- Permanecem por implementar/validar: BI alargado, relatórios e exportações adicionais, licenciamento, planos, serviços premium e catálogo de funcionalidades/limites aprovados.
+- Não foram inventados preços, planos, percentagens ou limites comerciais.
+
+## M7 — Integração transversal, segurança e lançamento
+
+- 15% nesta fotografia; o valor não foi aumentado por mera passagem dos workflows.
+- A aceitação automatizada no Supabase local isolado passou, incluindo seed de identidades efémeras de teste, aceitação integrada, isolamento tenant e navegação responsiva.
+- Permanecem pendentes: validação administrativa com as contas humanas reais existentes, sessões independentes reais e evidência por cenário; confirmação de autoridade Super Admin com sessão humana; restantes verificações transversais de compatibilidade, acessibilidade, desempenho, recuperação e prontidão operacional.
+- Não confundir identidades efémeras de CI com contas humanas reais.
+- A ausência de documentos reais no Storage remoto não bloqueia a validação técnica com fixtures sintéticas e não sensíveis no ambiente local isolado.
+
+## Controlo de alterações e segurança
+
+- Esta reconciliação documental não aplica migrations ao Supabase remoto.
+- Não cria utilizadores no ambiente de produção.
+- Não inicia pagamentos reais nem grava confirmações sintéticas em produção.
+- Não executa deploy, preview ou promoção Vercel.
+- Merge e deploy continuam sujeitos às autorizações individuais previstas em `docs/RENTFLOW_MASTER_DIRECTIVE.md`.
