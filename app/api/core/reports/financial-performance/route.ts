@@ -27,7 +27,7 @@ export async function GET(request:Request){
  const chargeIds=(charges.data??[]).map(c=>c.id);
  let payments:Array<{id:string;charge_id:string;amount:number;currency_code:string;status:string;confirmed_at:string|null}>=[];
  if(chargeIds.length){
-  const result=await supabase.from("rental_payment_transactions").select("id,charge_id,amount,currency_code,status,confirmed_at").eq("business_id",business.id).eq("status","confirmed").gte("confirmed_at",from+"T00:00:00.000Z").lt("confirmed_at",endExclusive).in("charge_id",chargeIds).limit(5000);
+  const result=await supabase.from("rental_payment_transactions").select("id,charge_id,amount,currency_code,status,confirmed_at").eq("business_id",business.id).eq("status","confirmed").in("charge_id",chargeIds).limit(5000);
   if(result.error)return NextResponse.json({error:"Não foi possível reconciliar os pagamentos confirmados."},{status:500});
   payments=result.data??[];
  }
