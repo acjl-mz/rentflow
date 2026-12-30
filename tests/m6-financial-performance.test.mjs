@@ -29,3 +29,21 @@ test("M6 excludes other currencies and unsettled platform distributions",()=>{
  assert.equal(result.summary.contracted_revenue,0);
  assert.equal(result.summary.settled_revenue,0);
 });
+
+test("M6 scopes operating result to completed rentals ending in the selected period",()=>{
+ const base={from:"2026-12-01",to:"2026-12-31",currencyCode:"MZN",vehicles:[],expenses:[],charges:[],payments:[],settlements:[]};
+ const result=calculateFinancialPerformance({...base,reservations:[
+  {id:"before",vehicle_id:null,status:"completed",start_at:"2026-11-28T00:00:00Z",end_at:"2026-11-30T23:59:59Z",total_amount:7000,currency_code:"MZN"},
+  {id:"inside",vehicle_id:null,status:"completed",start_at:"2026-12-01T00:00:00Z",end_at:"2026-12-31T23:59:59Z",total_amount:5000,currency_code:"MZN"},
+  {id:"future",vehicle_id:null,status:"completed",start_at:"2027-01-01T00:00:00Z",end_at:"2027-01-02T00:00:00Z",total_amount:9000,currency_code:"MZN"},
+  {id:"booked",vehicle_id:null,status:"confirmed",start_at:"2026-12-10T00:00:00Z",end_at:"2026-12-12T00:00:00Z",total_amount:3000,currency_code:"MZN"}
+ ]});
+ assert.equal(result.summary.contracted_revenue,8000);
+ assert.equal(result.summary.estimated_operating_result,5000);
+});
+
+test("M6 rejects invalid reporting periods and negative financial values",()=>{
+ const base={from:"2026-12-01",to:"2026-12-31",currencyCode:"MZN",vehicles:[],reservations:[],expenses:[],charges:[],payments:[],settlements:[]};
+ assert.throws(()=>calculateFinancialPerformance({...base,from:"2026-13-01"}),/Invalid reporting period/);
+ assert.throws(()=>calculateFinancialPerformance({...base,expenses:[{id:"e",vehicle_id:null,category:"fuel",amount:-1,currency_code:"MZN",expense_date:"2026-12-01"}]}),/Invalid financial amount/);
+});
