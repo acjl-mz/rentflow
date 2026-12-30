@@ -1,70 +1,44 @@
-# RentFlow — Estado de aceitação e fecho do M1
+# RentFlow — Estado de aceitação e fecho dos milestones
+**Revisão:** 23 de Dezembro de 2026
+**Branch de trabalho:** `feat/m7-super-admin-and-business-web`
+**HEAD de referência:** `b9dda881d53210a490d7c41d42f007b254cdd792`
 
-**Revisão:** 20 de Dezembro de 2026  
-**Branch de trabalho:** `feat/m1-auth-core-hardening`  
-**HEAD de referência antes desta actualização:** `881ac2fbabbff14246d194ced1cea9eadcb2be66`  
-**Decisão:** âmbito do M1 revisto por instrução expressa do responsável.
-
-## Estado percentual após reespecificação
-
+## Estado percentual
 | Milestone | Fecho | Estado |
 |---|---:|---|
-| M1 — Fundação e RentFlow Core | **100%** | **Fechado no âmbito revisto** |
-| M2 — Business Web e gestão operacional | 0% | Por iniciar; sem pendências transferidas do M1 |
-| M3 — Contratos, aplicações e protecção | 0% | Por iniciar |
-| M4 — Pagamentos e reconciliação | 0% | Por iniciar |
-| M5 — Carteira contabilística e liquidação | 0% | Por iniciar |
-| M6 — Microgestão, BI e comercialização | 0% | Por iniciar |
-| M7 — Consolidação e lançamento | 0% | Por iniciar; recebe integralmente os 40% transferidos do M1 |
-| **RentFlow global** | **14,3%** | **Em desenvolvimento** |
+| M1 — Fundação e RentFlow Core | **100%** | Fechado no âmbito técnico/estrutural revisto |
+| M2 — Business Web e gestão operacional | **100%** | Fechado conforme aceitação anterior do responsável; não reabrir por falhas de CI posteriores sem evidência de regressão funcional |
+| M3 — Contratos, aplicações e protecção | **55%** | Núcleo contratual e documental implementado; apps móveis, QR e aprovação jurídica pendentes; sessões reais e notificações adiadas para M7 |
+| M4 — Pagamentos e reconciliação | **0%** | Por iniciar |
+| M5 — Carteira contabilística e liquidação | **0%** | Por iniciar |
+| M6 — Microgestão, BI e comercialização | **0%** | Por iniciar |
+| M7 — Consolidação e lançamento | **15%** | Autoridade global e infraestrutura E2E base implementadas; aceitação Auth real e multi-tenant pendentes |
+| **RentFlow global** | **38,6%** | Em desenvolvimento |
 
-O global é a média simples dos sete milestones: (100 + 0 + 0 + 0 + 0 + 0 + 0) / 7 = 14,3%. A alteração de 8,6% para 14,3% resulta exclusivamente da revisão formal do âmbito e do fecho do M1; não representa a conclusão das funcionalidades transferidas.
+Média simples: (100 + 100 + 55 + 0 + 0 + 0 + 15) / 7 = 38,6%.
 
-## Âmbito considerado concluído no M1
+## Reconciliação M2 — aceitação anterior preservada
 
-- Estrutura do projecto e branch de trabalho.
-- Schema central inicial: perfis, negócios, memberships, configurações e auditoria.
-- RLS activo e forçado nas cinco tabelas centrais, com políticas registadas.
-- Triggers centrais de criação de perfil e bootstrap do negócio.
-- RentFlow Core API com protecção de pedidos anónimos.
-- Preparação estrutural das interfaces.
-- Lockfile e instalação determinística com `npm ci`.
-- CI automatizado aprovado, incluindo testes unitários, E2E simulados, TypeScript, ESLint e build de produção.
-- Limitações documentais do histórico de migrations aceites e registadas, sem reconstrução ou alteração do histórico remoto.
+O M2 mantém **100% e estado fechado**, conforme a aceitação anteriormente confirmada pelo responsável do projecto. A redução para 25% no registo de 23-12-2026 foi uma regressão documental de classificação e não uma decisão de reabertura do milestone. A branch histórica `feat/m2-business-web-operations` e os seus workflows são evidência técnica auxiliar, mas não anulam a aceitação formal anterior. Os runs M2 com falhas em testes estáticos/TypeScript devem ser tratados como histórico de CI e investigados apenas se afectarem o código actualmente integrado; não reabrem automaticamente um milestone aceite.
 
-## Trabalho transferido — não concluído
+Os 40% transferidos do M1 continuam integralmente atribuídos ao M7 e não são contabilizados como trabalho incompleto do M2. Qualquer regressão funcional futura deve ser registada como incidente/correcção, sem alterar retroactivamente a aceitação do M2.
 
-| Entrega pendente | Novo destino | Condição de fecho |
-|---|---|---|
-| Login real, sessão e logout com Supabase Auth | M7 | Fluxo autenticado testado com conta real |
-| Recuperação e redefinição de palavra-passe | M7 | Pedido, entrega do link, redefinição e novo login validados; não recolher credenciais |
-| Perfil, criação/listagem de negócio e negócio activo com sessão real | M7 | Operações autenticadas e persistência verificadas |
-| Modelo global e atribuição segura de super administrador | M7 | Autoridade global definida, atribuída por mecanismo seguro e validada no servidor |
-| Isolamento multi-tenant com sessões independentes | M7 | Testes com contas reais, incluindo acesso próprio/cruzado, membership revogada e troca de negócio |
+## M3 — evidência e decisões em 23-12-2026
 
-Todos os itens funcionais retirados do M1 (os 40% pendentes) ficam atribuídos ao M7. O M2 começa sem receber essas pendências; M7 deverá concluir a autenticação real, recuperação, workspace, super administrador e validar o isolamento multi-tenant de ponta a ponta. Os itens transferidos não são considerados concluídos nem adicionam percentagem aos milestones de destino.
+- Sete migrations M3 registadas no Supabase remoto.
+- Onze tabelas M3 com RLS e FORCE RLS; sem privilégios directos de escrita para `anon`/`authenticated`.
+- Bucket de evidências privado, limite 10 MB, PDF/JPEG/PNG.
+- Scheduler de expiração activo a cada cinco minutos, com execuções bem-sucedidas.
+- Asserções SQL M3 executadas directamente no PostgreSQL remoto e aprovadas.
+- Sessões reais (existem 3 utilizadores Auth, 2 memberships e 2 negócios) e fluxo operacional ficam adiados para M7.
+- Notificações externas ficam adiadas para fase posterior/M7.
+- Pesquisa jurídica preliminar, matriz de revisão e arquitectura QR registadas em documentos próprios; parecer jurídico formal e implementação QR continuam pendentes.
+- Apps Business e Customer ainda não foram construídas; arquitectura React Native + Expo proposta.
 
-## Evidência técnica disponível no fecho do M1
+## Restrições preservadas
 
-- Supabase `dgkegqtthjvnlnfmkamu` estava ACTIVE_HEALTHY na última inspecção; cinco tabelas centrais com RLS activo e forçado.
-- Os endpoints centrais protegidos devolveram HTTP 401 em pedidos sem sessão. Isto comprova a barreira anónima, não operações autenticadas.
-- CI no commit `7f7d1e56dd63e71274b295527f0f31ebd3ed99ed`, workflow run `50677442609`: sucesso.
-- O CI cobre `npm ci`, 8 testes unitários, 3 E2E de autenticação simulados, TypeScript, ESLint e build de produção.
-- Os E2E interceptam respostas Supabase; não comprovam login real, entrega de email ou sessão real.
-- O Preview do commit `7f7d1e56dd63e71274b295527f0f31ebd3ed99ed` está READY. A publicação de produção aguarda a integração aprovada em `main`.
-- As oito definições históricas de migrations continuam ausentes da branch; a limitação documental foi aceite e o histórico remoto não foi alterado.
-
-## Exclusões e decisões preservadas
-
-- Confirmação de email excluída do âmbito actual.
-- Sem política local de palavra-passe forte ou bloqueio local de palavras-passe comuns.
-- Supabase permanece no plano Free; não será proposto upgrade pago para protecção nativa contra palavras-passe comprometidas.
-- Não recolher credenciais.
-- Não alterar schema ou Auth remoto sem autorização expressa.
-- O deploy de produção do M1 foi autorizado expressamente pelo responsável em 20-12-2026; esta autorização cobre apenas uma publicação bem-sucedida.
-
-## Registo de decisão
-
-Em 20-12-2026, o responsável determinou que os 40% pendentes do M1 fossem transferidos integralmente para o M7 (e não para o M2), e que o M1 fosse fechado. A reclassificação foi documentada sem apagar pendências nem converter validações por executar em resultados aprovados.
-
-**Resultado:** M1 fechado a 100% no âmbito revisto. As entregas funcionais transferidas continuam pendentes e devem ser executadas e validadas nos milestones de destino.
+- Sem merge para `main` e sem deploy.
+- Sem aplicação de novas migrations remotas nesta intervenção.
+- Sem branches pagas no Supabase.
+- Sem criação de dados operacionais fictícios.
+- Sem activação de assinatura electrónica, cauções automáticas ou QR com alegações de certificação oficial.
