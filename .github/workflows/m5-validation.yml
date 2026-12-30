@@ -2,6 +2,7 @@ name: RentFlow M5 — Accounting Ledger and Settlement
 on:
   push:
     branches:
+      - main
       - feat/m5-accounting-ledger-settlement
       - feat/m5-accounting-ledger-integrated
   pull_request:
