@@ -30,9 +30,15 @@ export async function POST(request:NextRequest){
   (typeof value.valid_until==="string"&&value.valid_until<String(value.valid_from))||
   (value.internal_notes!==null&&value.internal_notes!==undefined&&(typeof value.internal_notes!=="string"||value.internal_notes.length>2000)))
   return NextResponse.json({error:"Dados de licença inválidos."},{status:422});
+ const businessId=value.business_id as string;
+ const planCode=value.plan_code as string;
+ const licenseStatus=value.status as string;
+ const validFrom=value.valid_from as string;
+ const validUntil=(value.valid_until??null) as string|null;
+ const internalNotes=(value.internal_notes??null) as string|null;
  const {data,error}=await context.supabase.rpc("assign_business_license",{
-  p_business_id:value.business_id,p_plan_code:value.plan_code,p_status:value.status,p_valid_from:value.valid_from,
-  p_valid_until:value.valid_until??null,p_internal_notes:value.internal_notes??null
+  p_business_id:businessId,p_plan_code:planCode,p_status:licenseStatus,p_valid_from:validFrom,
+  p_valid_until:validUntil,p_internal_notes:internalNotes
  });
  if(error||!data)return NextResponse.json({error:error?.code==="42501"?"Sem permissão para gerir licenças.":"Não foi possível guardar a licença."},{status:error?.code==="42501"?403:422});
  return NextResponse.json({license_id:data},{status:201});
