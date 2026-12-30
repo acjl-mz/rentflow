@@ -15,7 +15,8 @@ test("M6 expense creation and profitability report use the exact selected period
    expenses.unshift({...body,id:"ffffffff-ffff-4fff-8fff-ffffffffffff",currency_code:"MZN",vehicles:{registration_number:"ABC-123-MC",make:"Toyota",model:"Corolla"}});
    return route.fulfill({status:201,json:{expense_id:"ffffffff-ffff-4fff-8fff-ffffffffffff"}});
   }
-  const pageTotal=expenses.reduce((s,e)=>s+e.amount,0);\n  return route.fulfill({json:{expenses,summary:{count:expenses.length,page_count:expenses.length,page_total:pageTotal,currency_code:"MZN",by_category:[{category:"fuel",total:pageTotal}]},pagination:{limit:100,offset:0,total:expenses.length,has_more:false}}});
+  const pageTotal=expenses.reduce((s,e)=>s+e.amount,0);
+  return route.fulfill({json:{expenses,summary:{count:expenses.length,page_count:expenses.length,page_total:pageTotal,currency_code:"MZN",by_category:[{category:"fuel",total:pageTotal}]},pagination:{limit:100,offset:0,total:expenses.length,has_more:false}}});
  });
  await page.route("**/api/core/reports/profitability**",route=>{
   const url=new URL(route.request().url());
