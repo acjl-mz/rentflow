@@ -89,3 +89,29 @@ test("M6 rejects impossible calendar dates and ignores reservations without a cu
  assert.equal(result.summary.contracted_revenue,0);
  assert.equal(result.summary.estimated_operating_result,0);
 });
+
+test("M6 counts partial-hour reservations on every UTC calendar day they touch",()=>{
+ const result=calculateFinancialPerformance({
+  from:"2026-12-01",to:"2026-12-05",currencyCode:"MZN",
+  vehicles:[{id:"v1",registration_number:"MZ-01",make:"Toyota",model:"Corolla",status:"available"}],
+  reservations:[
+   {id:"late",vehicle_id:"v1",status:"confirmed",start_at:"2026-12-01T23:30:00Z",end_at:"2026-12-02T00:30:00Z",total_amount:500,currency_code:"MZN"},
+   {id:"overlap",vehicle_id:"v1",status:"completed",start_at:"2026-12-02T12:00:00Z",end_at:"2026-12-02T13:00:00Z",total_amount:500,currency_code:"MZN"}
+  ],expenses:[],charges:[],payments:[],settlements:[]
+ });
+ assert.equal(result.by_vehicle[0].reserved_days,2);
+ assert.equal(result.by_vehicle[0].inactive_days,3);
+ assert.equal(result.by_vehicle[0].utilization_rate,40);
+});
+
+test("M6 reports outstanding balance as global position after all confirmed payments",()=>{
+ const result=calculateFinancialPerformance({
+  from:"2026-12-01",to:"2026-12-31",currencyCode:"MZN",vehicles:[],reservations:[],expenses:[],
+  charges:[{id:"c1",amount:10000,currency_code:"MZN",status:"partially_paid",due_at:"2026-11-01T00:00:00Z"}],
+  payments:[{id:"p1",charge_id:"c1",amount:6500,currency_code:"MZN",status:"confirmed",confirmed_at:"2026-11-15T00:00:00Z"}],
+  settlements:[]
+ });
+ assert.equal(result.summary.confirmed_charges,0);
+ assert.equal(result.summary.outstanding_amount,3500);
+ assert.ok(result.limitations.some(item=>item.includes("posição global das cobranças")));
+});
