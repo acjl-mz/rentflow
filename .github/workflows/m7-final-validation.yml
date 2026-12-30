@@ -43,12 +43,12 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Install Supabase CLI
-        if: github.event_name == 'pull_request' || inputs.start_local_supabase
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.start_local_supabase
         uses: supabase/setup-cli@v3
         with:
           version: v2.stable
       - name: Start local stack (isolated, unlinked)
-        if: github.event_name == 'pull_request' || inputs.start_local_supabase
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.start_local_supabase
         run: |
           # Dedicated CI ports avoid collisions with runner-level services.
           sed -i 's/^port = 54321$/port = 55421/' supabase/config.toml
@@ -65,7 +65,7 @@ jobs:
           echo "RENTFLOW_E2E=1" >> "$GITHUB_ENV"
           supabase status
       - name: Seed isolated global-admin and regular-user identities
-        if: github.event_name == 'pull_request' || inputs.start_local_supabase
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.start_local_supabase
         env:
           ADMIN_E2E_EMAIL: rentflow-admin-e2e@example.test
           NORMAL_E2E_EMAIL: rentflow-user-e2e@example.test
@@ -126,5 +126,5 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Stop local Supabase
-        if: always() && (github.event_name == 'pull_request' || inputs.start_local_supabase)
+        if: always() && (github.event_name == 'pull_request' || github.event_name == 'push' || inputs.start_local_supabase)
         run: supabase stop --no-backup
