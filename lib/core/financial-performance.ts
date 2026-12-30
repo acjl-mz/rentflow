@@ -7,6 +7,7 @@ export type PerformanceVehicle = { id:string; registration_number:string; make:s
 
 const money=(value:number|string)=>{const n=Number(value);if(!Number.isFinite(n)||n<0)throw new Error("Invalid financial amount");return Math.round((n+Number.EPSILON)*100)/100;};
 const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
+const inPeriod=(value:string|null|undefined,from:string,to:string)=>!!value&&value.slice(0,10)>=from&&value.slice(0,10)<=to;
 const overlaps=(a:string,b:string,from:string,to:string)=>Date.parse(a)<Date.parse(to+"T23:59:59.999Z")+1&&Date.parse(b)>Date.parse(from+"T00:00:00.000Z");
 
 export function calculateFinancialPerformance(input:{
@@ -20,15 +21,15 @@ export function calculateFinancialPerformance(input:{
  const charges=input.charges.filter(c=>sameCurrency(c.currency_code));
  const payments=input.payments.filter(p=>sameCurrency(p.currency_code)&&p.status==="confirmed");
  const settlements=input.settlements.filter(s=>sameCurrency(s.currency_code)&&s.beneficiary_type==="lessor");
- const contracted=reservations.filter(r=>["confirmed","completed"].includes(r.status)).reduce((s,r)=>s+money(r.total_amount),0);
+ const contracted=reservations.filter(r=>["confirmed","completed"].includes(r.status)&&inPeriod(r.end_at,input.from,input.to)).reduce((s,r)=>s+money(r.total_amount),0);
  const confirmedByCharge=new Map<string,number>();
  for(const p of payments)confirmedByCharge.set(p.charge_id,(confirmedByCharge.get(p.charge_id)??0)+money(p.amount));
- const charged=payments.reduce((s,p)=>s+money(p.amount),0);
+ const charged=payments.filter(p=>inPeriod(p.confirmed_at,input.from,input.to)).reduce((s,p)=>s+money(p.amount),0);
  const settled=settlements.filter(s=>s.status==="settled"&&s.settled_at!==null).reduce((s,sx)=>s+money(sx.amount),0);
  const expenseTotal=expenses.reduce((s,e)=>s+money(e.amount),0);
  const outstanding=charges.filter(c=>!["cancelled","expired"].includes(c.status)).reduce((s,c)=>s+Math.max(0,money(c.amount)-(confirmedByCharge.get(c.id)??0)),0);
  const vehicleRows=input.vehicles.map(v=>{
-  const income=reservations.filter(r=>r.vehicle_id===v.id&&r.status==="completed").reduce((s,r)=>s+money(r.total_amount),0);
+  const income=reservations.filter(r=>r.vehicle_id===v.id&&r.status==="completed"&&inPeriod(r.end_at,input.from,input.to)).reduce((s,r)=>s+money(r.total_amount),0);
   const cost=expenses.filter(e=>e.vehicle_id===v.id).reduce((s,e)=>s+money(e.amount),0);
   return {vehicle_id:v.id,registration_number:v.registration_number,make:v.make,model:v.model,completed_rentals:reservations.filter(r=>r.vehicle_id===v.id&&r.status==="completed").length,contracted_revenue:income,expenses:cost,operating_result:round(income-cost)};
  }).filter(v=>v.completed_rentals>0||v.expenses>0).sort((a,b)=>b.operating_result-a.operating_result);
