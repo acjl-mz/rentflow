@@ -3,6 +3,7 @@ on:
   pull_request:
     branches:
       - feat/m7-super-admin-and-business-web
+      - main
     paths:
       - "app/**"
       - "components/**"
