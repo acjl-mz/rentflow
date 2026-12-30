@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {calculateFinancialPerformance} from "../lib/core/financial-performance.ts";
+
+test("M6 keeps contracted, confirmed and settled revenue distinct",()=>{
+ const result=calculateFinancialPerformance({
+  from:"2026-12-01",to:"2026-12-31",currencyCode:"MZN",
+  vehicles:[{id:"v1",registration_number:"MZ-01",make:"Toyota",model:"Corolla",status:"available"}],
+  reservations:[
+   {id:"r1",vehicle_id:"v1",status:"completed",start_at:"2026-12-01T00:00:00Z",end_at:"2026-12-03T00:00:00Z",total_amount:10000,currency_code:"MZN"},
+   {id:"r2",vehicle_id:"v1",status:"confirmed",start_at:"2026-12-10T00:00:00Z",end_at:"2026-12-12T00:00:00Z",total_amount:5000,currency_code:"MZN"}
+  ],
+  expenses:[{id:"e1",vehicle_id:"v1",category:"fuel",amount:1200,currency_code:"MZN",expense_date:"2026-12-02"}],
+  charges:[{id:"c1",amount:10000,currency_code:"MZN",status:"partially_paid",due_at:"2026-12-20T00:00:00Z"}],
+  payments:[{id:"p1",charge_id:"c1",amount:4000,currency_code:"MZN",status:"confirmed",confirmed_at:"2026-12-21T00:00:00Z"}],
+  settlements:[{id:"s1",amount:3200,currency_code:"MZN",status:"settled",beneficiary_type:"lessor",created_at:"2026-12-21T00:00:00Z",settled_at:"2026-12-22T00:00:00Z"},{id:"s2",amount:800,currency_code:"MZN",status:"calculated",beneficiary_type:"platform",created_at:"2026-12-21T00:00:00Z",settled_at:null}]
+ });
+ assert.deepEqual(result.summary,{contracted_revenue:15000,confirmed_charges:4000,settled_revenue:3200,outstanding_amount:6000,expenses:1200,estimated_operating_result:8800});
+ assert.equal(result.by_vehicle[0].operating_result,8800);
+});
+
+test("M6 excludes other currencies and unsettled platform distributions",()=>{
+ const result=calculateFinancialPerformance({
+  from:"2026-12-01",to:"2026-12-31",currencyCode:"MZN",vehicles:[],
+  reservations:[{id:"r",vehicle_id:null,status:"completed",start_at:"2026-12-01T00:00:00Z",end_at:"2026-12-02T00:00:00Z",total_amount:99,currency_code:"USD"}],
+  expenses:[],charges:[],payments:[],
+  settlements:[{id:"s",amount:100,currency_code:"MZN",status:"settled",beneficiary_type:"platform",created_at:"2026-12-01T00:00:00Z",settled_at:"2026-12-02T00:00:00Z"}]
+ });
+ assert.equal(result.summary.contracted_revenue,0);
+ assert.equal(result.summary.settled_revenue,0);
+});
