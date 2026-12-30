@@ -1,5 +1,8 @@
 name: RentFlow E2E — Tenant Isolation and Navigation
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - feat/m7-super-admin-and-business-web
