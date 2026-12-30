@@ -3,6 +3,7 @@ name: RentFlow Engineering Checks
 on:
   push:
     branches:
+      - main
       - feat/m1-auth-core-hardening
       - feat/m7-super-admin-and-business-web
   pull_request:
