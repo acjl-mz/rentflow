@@ -18,9 +18,9 @@ test("production navigation builder renders scoped business modules on desktop a
   for (const [role, labels] of cases) {
     const card = page.getByTestId(`role-${role}`);
     await expect(card).toBeVisible();
-    for (const label of labels) await expect(card.getByRole("link", { name: label })).toBeVisible();
+    for (const label of labels) await expect(card.getByRole("link", { name: label, exact: true })).toBeVisible();
     const forbidden = ["Financeiro","Frota","Clientes","Reservas","Contratos","Contabilidade","Despesas","Rentabilidade","Administração"].filter((label) => !labels.includes(label as never));
-    for (const label of forbidden) await expect(card.getByRole("link", { name: label })).toHaveCount(0);
+    for (const label of forbidden) await expect(card.getByRole("link", { name: label, exact: true })).toHaveCount(0);
     await expect(card.getByRole("navigation", { name: "Navegação principal" })).toBeVisible();
   }
 
@@ -36,7 +36,7 @@ test("production navigation builder renders scoped business modules on desktop a
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    for (const label of labels) await expect(card.getByRole("link", { name: label })).toBeVisible();
+    for (const label of labels) await expect(card.getByRole("link", { name: label, exact: true })).toBeVisible();
     if (role === "owner") await page.screenshot({ path: "test-results/global-navigation-mobile.png", fullPage: true });
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");

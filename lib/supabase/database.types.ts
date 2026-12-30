@@ -21,6 +21,13 @@ export type Database = {
         Relationships: [{ foreignKeyName:"business_expenses_vehicle_business_fkey"; columns:["vehicle_id","business_id"]; isOneToOne:false; referencedRelation:"vehicles"; referencedColumns:["id","business_id"] }]
       }
 
+      rental_platform_documents: {
+        Row: { id:string; title:string; category:string; description:string; source_type:string; storage_path:string|null; media_type:string|null; file_size:number|null; content_text:string|null; status:string; created_by:string; created_at:string; updated_at:string }
+        Insert: { id?:string; title:string; category:string; description?:string; source_type:string; storage_path?:string|null; media_type?:string|null; file_size?:number|null; content_text?:string|null; status?:string; created_by:string; created_at?:string; updated_at?:string }
+        Update: { title?:string; category?:string; description?:string; source_type?:string; storage_path?:string|null; media_type?:string|null; file_size?:number|null; content_text?:string|null; status?:string; updated_at?:string }
+        Relationships: []
+      }
+
       rental_charges: {
         Row: {
           id: string
@@ -66,6 +73,30 @@ export type Database = {
         }
         Relationships: []
       }
+      rental_business_payment_settings: {
+        Row: { business_id:string; collection_mode:string; api_fee_payer:string; updated_by:string|null; created_at:string; updated_at:string }
+        Insert: { business_id:string; collection_mode?:string; api_fee_payer?:string; updated_by?:string|null; created_at?:string; updated_at?:string }
+        Update: { collection_mode?:string; api_fee_payer?:string; updated_by?:string|null; updated_at?:string }
+        Relationships: []
+      }
+      rental_business_payment_channels: {
+        Row: { id:string; business_id:string; channel_type:string; label:string; account_name:string; account_number:string; bank_name:string|null; branch_name:string|null; instructions:string; is_active:boolean; display_order:number; created_by:string; created_at:string; updated_at:string }
+        Insert: { id?:string; business_id:string; channel_type:string; label:string; account_name:string; account_number:string; bank_name?:string|null; branch_name?:string|null; instructions?:string; is_active?:boolean; display_order?:number; created_by:string; created_at?:string; updated_at?:string }
+        Update: { channel_type?:string; label?:string; account_name?:string; account_number?:string; bank_name?:string|null; branch_name?:string|null; instructions?:string; is_active?:boolean; display_order?:number; updated_at?:string }
+        Relationships: []
+      }
+      rental_platform_payment_channels: {
+        Row: { id:string; channel_type:string; label:string; account_name:string; account_number:string; bank_name:string|null; branch_name:string|null; instructions:string; is_active:boolean; display_order:number; created_by:string; created_at:string; updated_at:string }
+        Insert: { id?:string; channel_type:string; label:string; account_name:string; account_number:string; bank_name?:string|null; branch_name?:string|null; instructions?:string; is_active?:boolean; display_order?:number; created_by:string; created_at?:string; updated_at?:string }
+        Update: { channel_type?:string; label?:string; account_name?:string; account_number?:string; bank_name?:string|null; branch_name?:string|null; instructions?:string; is_active?:boolean; display_order?:number; updated_at?:string }
+        Relationships: []
+      }
+      rental_payment_fee_policy_audit: {
+        Row: { id:number; business_id:string; actor_user_id:string; old_collection_mode:string|null; new_collection_mode:string; old_api_fee_payer:string|null; new_api_fee_payer:string; changed_at:string }
+        Insert: { id?:never; business_id:string; actor_user_id:string; old_collection_mode?:string|null; new_collection_mode:string; old_api_fee_payer?:string|null; new_api_fee_payer:string; changed_at?:string }
+        Update: never
+        Relationships: []
+      }
       rental_payment_transactions: {
         Row: {
           id: string
@@ -83,6 +114,14 @@ export type Database = {
           confirmed_at: string | null
           rejection_reason: string | null
           provider_payload: Json
+          payment_route:string
+          api_fee_rate_bps:number
+          api_fee_amount:number
+          api_fee_payer:string|null
+          tenant_total_amount:number|null
+          lessor_net_amount:number|null
+          payment_channel_id:string|null
+          fee_policy_snapshot:Json
           created_at: string
           updated_at: string
         }
@@ -102,6 +141,14 @@ export type Database = {
           confirmed_at: string | null
           rejection_reason: string | null
           provider_payload: Json
+          payment_route?:string
+          api_fee_rate_bps?:number
+          api_fee_amount?:number
+          api_fee_payer?:string|null
+          tenant_total_amount?:number|null
+          lessor_net_amount?:number|null
+          payment_channel_id?:string|null
+          fee_policy_snapshot?:Json
           created_at?: string
           updated_at?: string
         }
@@ -121,6 +168,14 @@ export type Database = {
           confirmed_at?: string | null
           rejection_reason?: string | null
           provider_payload?: Json
+          payment_route?:string
+          api_fee_rate_bps?:number
+          api_fee_amount?:number
+          api_fee_payer?:string|null
+          tenant_total_amount?:number|null
+          lessor_net_amount?:number|null
+          payment_channel_id?:string|null
+          fee_policy_snapshot?:Json
           created_at?: string
           updated_at?: string
         }
@@ -185,7 +240,7 @@ export type Database = {
           payment_transaction_id: string
           rule_id: string | null
           platform_rule_id: string | null
-          beneficiary_type: string
+          beneficiary_type: "lessor" | "platform" | "platform_api_fee"
           amount: number
           currency_code: string
           calculated_at: string
@@ -579,6 +634,7 @@ export type Database = {
       calculate_rental_payment_distribution: { Args: { p_payment_id: string }; Returns: Json }
       get_rental_customer_payments: { Args: { p_token: string }; Returns: Json }
       register_rental_customer_payment_proof: { Args: { p_token: string; p_charge_id: string; p_payment_id: string; p_amount: number; p_reference: string; p_storage_path: string; p_media_type: string; p_size: number; p_sha256: string }; Returns: string }
+      register_rental_customer_payment_proof_with_channel: { Args: { p_token:string; p_charge_id:string; p_payment_id:string; p_amount:number; p_reference:string; p_storage_path:string; p_media_type:string; p_size:number; p_sha256:string; p_payment_channel_id:string }; Returns:string }
 
       record_rental_vehicle_inspection: { Args: { p_contract_id:string; p_type:string; p_odometer:number; p_fuel:number; p_checklist:Json; p_notes?:string|null }; Returns:string }
       create_rental_customer_access_link: { Args: { p_contract_id:string; p_token_hash:string; p_expires_at:string }; Returns:string }
@@ -606,6 +662,8 @@ export type Database = {
       decide_reservation_extension: { Args: { p_extension_id: string; p_decision: string; p_decision_note?: string | null }; Returns: string }
       update_pending_reservation: { Args: { p_business_id: string; p_reservation_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string }; Returns: string }
       is_global_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      list_business_licenses: { Args: Record<PropertyKey, never>; Returns: Array<{ id:string; business_id:string; business_name:string; business_type:string; plan_code:string; status:string; valid_from:string; valid_until:string|null; internal_notes:string|null; assigned_by:string; created_at:string; updated_at:string }> }
+      assign_business_license: { Args: { p_business_id:string; p_plan_code:string; p_status:string; p_valid_from:string; p_valid_until:string|null; p_internal_notes:string|null }; Returns: string }
       list_platform_configuration_audit: { Args: { p_limit?: number }; Returns: Array<{ id: number; actor_user_id: string; action: string; entity_type: string; entity_id: string; before_data: Json | null; after_data: Json | null; occurred_at: string }> }
       create_reservation: { Args: { p_business_id: string; p_vehicle_id: string; p_customer_id: string | null; p_start_at: string; p_end_at: string; p_notes?: string | null }; Returns: string }
       create_business: {
@@ -615,6 +673,27 @@ export type Database = {
           p_name: string
         }
         Returns: string
+      }
+      manage_business_member: {
+        Args: {
+          p_business_id: string
+          p_user_id: string
+          p_role?: string | null
+          p_status?: string | null
+        }
+        Returns: undefined
+      }
+      update_business_settings: {
+        Args: {
+          p_business_id: string
+          p_name: string
+          p_legal_name: string | null
+          p_business_type: string
+          p_country_code: string
+          p_currency_code: string
+          p_timezone: string
+        }
+        Returns: Database["public"]["Tables"]["businesses"]["Row"]
       }
     }
     Enums: {

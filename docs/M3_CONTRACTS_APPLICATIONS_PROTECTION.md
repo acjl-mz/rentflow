@@ -40,13 +40,17 @@
 - QR não comprova propriedade, registo automóvel, seguro, licenciamento, regularidade oficial ou ausência de ónus.
 - Garantia/caução não recebe, movimenta, retém nem devolve fundos.
 
-## Critérios ainda pendentes para o fecho M3
+## Estado actual de aceitação — reconciliado em 30-12-2026
 
-1. Executar e documentar validação funcional própria das jornadas de domínio, incluindo contrato, inspecção, pedido de revisão, resposta e preservação do histórico.
-2. Validar a jornada QR ponta a ponta através da rota pública, incluindo rate-limit e respostas de erro, sem expor RPC privilegiada.
-3. Confirmar cobertura de testes de domínio e corrigir qualquer falha encontrada.
-4. Manter a reprodutibilidade das oito migrations históricas como pendência separada, sem reset e sem fabricar fontes.
-5. Obter parecer jurídico formal em Moçambique para modelos, B2B/B2C, assinatura, caução, seguro, licenciamento, dados e QR.
+O fecho técnico do domínio M3 está **100% concluído**. A lista histórica de pendências desta secção foi substituída pela evidência mais recente registada em `docs/M3_ACCEPTANCE_LEDGER.md`.
+
+- Jornadas de contrato, emissão versionada, portal Customer, entrega/devolução, pedido de revisão, resposta e preservação de histórico: implementadas e validadas.
+- Upload de comprovativo e fotografia para Storage privado, leitura independente, verificação de hash/conteúdo e isolamento cruzado: aprovados no E2E M3 executado em Supabase local isolado.
+- QR, rate limiting e permissões: aprovados nos testes de domínio e contrato SQL M3 já documentados.
+- CI M3 e integração transversal M7 no commit `f3423e5`: SUCCESS; jornada `customer-portal-persistence.spec.ts` passou e a suite Playwright terminou 30/30.
+- Sessões reais das contas existentes, Storage no projecto Supabase principal e testes físicos Android/iOS permanecem critérios administrativos/transversais do M7; não reabrem o fecho técnico M3.
+- Parecer jurídico formal em Moçambique continua dependência externa para utilização comercial e não equivale a defeito técnico nem a aprovação legal automática.
+- As oito migrations Core históricas sem fonte continuam uma limitação de reprodutibilidade separada, sem bloquear M3; não executar reset nem fabricar migrations.
 
 ## Decisões operacionais e jurídicas
 

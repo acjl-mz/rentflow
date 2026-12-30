@@ -72,6 +72,7 @@ type Scenario = {
   contractId: string;
   inspectionId: string;
   chargeId: string;
+  paymentChannelId: string;
   accessToken: string;
   accessLinkId: string;
 };
@@ -89,6 +90,12 @@ async function createScenario(label: string, templateVersionId: string): Promise
     name: "RentFlow " + label + " " + randomBytes(3).toString("hex"),
     created_by: created.user.id, currency_code: "MZN", country_code: "MZ", timezone: "Africa/Maputo",
   }).select("id").single(), "create test business");
+
+  const paymentChannel = assertOk(await (service.from("rental_business_payment_channels" as any) as any).insert({
+    business_id: business.id, channel_type: "mpesa", label: "M-Pesa E2E",
+    account_name: "Locador E2E", account_number: "841234567",
+    instructions: "Canal de pagamento sintético para teste E2E", created_by: created.user.id,
+  }).select("id").single(), "create isolated lessor payment channel");
 
   const ownerMembership = assertOk(await service.from("business_memberships")
     .select("id,role,status").eq("business_id", business.id).eq("user_id", created.user.id).single(),
@@ -137,7 +144,7 @@ async function createScenario(label: string, templateVersionId: string): Promise
   return {
     userId: created.user.id, email, password, client, businessId: business.id,
     customerId: customer.id, vehicleId: vehicle.id, reservationId, contractId,
-    inspectionId, chargeId, accessToken, accessLinkId,
+    inspectionId, chargeId, paymentChannelId: paymentChannel.id, accessToken, accessLinkId,
   };
 }
 
@@ -326,6 +333,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
 
     // Submit the payment proof through the real browser form and production route implementation.
     const paymentReference = "RF-PERSIST-" + randomBytes(4).toString("hex");
+    await page.getByLabel("Canal utilizado").selectOption(first.paymentChannelId);
     await page.getByLabel("Valor transferido").fill("2000");
     await page.getByLabel("Referência bancária").fill(paymentReference);
     await page.getByLabel("Comprovativo (PDF, JPEG ou PNG)").setInputFiles({
@@ -469,6 +477,7 @@ test("M3 portal Web journey: real UI, authenticated businesses, Postgres/Storage
     crossPayment.set("charge_id", second.chargeId);
     crossPayment.set("amount", "1000");
     crossPayment.set("reference", "CROSS-BUSINESS");
+    crossPayment.set("payment_channel_id", first.paymentChannelId);
     crossPayment.set("file", new Blob([pdf], { type: "application/pdf" }), "cross.pdf");
     const crossPaymentResponse = await api("/api/rental/" + first.accessToken + "/payments", { method: "POST", body: crossPayment });
     expect(crossPaymentResponse.status).toBe(404);

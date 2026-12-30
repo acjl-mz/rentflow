@@ -114,3 +114,31 @@ A centralização integral dos testes M1–M6 no M7 está revogada. Aplicar a se
 ## Fecho técnico M2 — decisão de 21-12-2026
 
 M2 está fechado a 100% no âmbito técnico e validação própria. Evidência: CI M2 run 50877704703 e Engineering run 50877755922 aprovados; migrations e catálogo remoto confirmados. Os dois testes reais transferidos permanecem no M7 como pendentes de confirmação administrativa e não bloqueiam o fecho M2. Não inferir autorização de merge ou deploy: cada release exige autorização individual explícita.
+
+
+## Critérios de aceitação ajustados — decisão do utilizador de 30-12-2026
+
+### Protecção contra palavras-passe comprometidas
+- A protecção nativa do Supabase Auth será activada pelo utilizador apenas depois da configuração e validação final do sistema.
+- Enquanto aguarda essa activação, o estado desactivado é uma decisão expressa e não constitui bloqueio de desenvolvimento, milestone ou aceitação técnica.
+- Não alterar a configuração nem voltar a reportá-la como bloqueio.
+
+### Storage e documentos
+- A ausência de documentos reais de clientes/negócios no Storage remoto não bloqueia desenvolvimento nem aceitação técnica.
+- Validar upload, leitura/download, metadados, integridade/hash, permissões, isolamento multi-tenant, expiração e remoção com fixtures sintéticas, não sensíveis e identificadas como teste.
+- Preferir Supabase local isolado/descartável e evidências Playwright/CI. Não exigir documentos reais nem inserir fixtures no Storage de produção.
+- Garantir estado vazio correcto na aplicação. Distinguir validação técnica de Storage com fixtures da existência de documentos reais de produção.
+
+### Pagamentos simulados
+- Aceitar testes determinísticos e repetíveis com adaptador simulado para validar cobrança, eventos, transições, taxas, distribuição 80/20, ledger e reconciliação.
+- Identificar inequivocamente ambiente e origem simulados (provider simulated, referências SIM-/E2E-, fixtures e logs próprios), usando o contrato do adaptador de fornecedor sem misturar eventos reais e simulados.
+- Eventos simulados podem validar lógica interna em ambiente de teste, mas nunca ser apresentados como confirmação de M-Pesa ou de outro fornecedor real.
+- Não usar credenciais reais, iniciar pagamentos reais ou gravar confirmações sintéticas na base de dados de produção.
+
+### Exclusões de intervenção do assistente
+- Parecer jurídico formal e parecer fiscal formal estão expressamente fora das intervenções solicitadas ao assistente. Não os reabrir como bloqueios, tarefas técnicas ou pendências nos relatórios.
+- Esta exclusão não permite inferir aprovações externas; apenas impede que estes itens sejam repetidos como bloqueios do desenvolvimento pelo assistente.
+
+### Comunicação e percentagens
+- Não repetir decisões tomadas como bloqueios. Separar critérios técnicos, decisões diferidas e evidências de teste.
+- Recalcular percentagens com base nos critérios técnicos e nas evidências, sem descontar progresso por documentos reais ausentes, pela activação futura da protecção Auth ou pela falta de transacção real do fornecedor quando o fluxo simulado aprovado estiver implementado e validado.

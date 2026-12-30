@@ -946,3 +946,33 @@ Esta secção prevalece, quanto à comunicação final, sobre instruções anter
 - Evidência Supabase: ledger remoto confirma migrations M2 20261221170001, 20261221170014, 20261221170135, 20261221170328 e 20261221184643; consulta read-only confirma RLS/FORCE RLS nas tabelas operacionais, privilégios mínimos, RPCs invoker, índice de extensão pendente, auditoria e políticas Storage.
 - Os dois critérios dependentes de sessões humanas e ficheiros reais continuam fora do fecho técnico M2, formalmente transferidos para M7 na secção 14.12. Permanecem **Pendente de confirmação administrativa**; não são declarados aprovados nem concluídos.
 - Não resta pendência técnica própria M2 identificada. O fecho M2 permite considerar o milestone tecnicamente apto a release, mas não autoriza merge, deploy Vercel nem novas mutações de produção. O deploy continua sujeito à autorização individual explícita prevista nesta directiva.
+
+
+## 14.14. Critérios de aceitação ajustados — decisão do utilizador de 30-12-2026
+
+### Protecção contra palavras-passe comprometidas
+- A funcionalidade de protecção contra palavras-passe comprometidas no Supabase Auth será activada pelo utilizador apenas depois de o sistema final estar configurado e validado.
+- Até essa fase, o estado desactivado é uma decisão explícita e **não deve ser repetido como bloqueio de desenvolvimento, milestone ou aceitação técnica**.
+- Não alterar esta configuração nem tentar activá-la sem instrução expressa do utilizador.
+
+### Storage e evidências de documentos
+- A ausência de documentos reais de clientes/negócios no Storage remoto não é, por si só, bloqueio de desenvolvimento nem de aceitação técnica.
+- Preparar e manter fixtures sintéticas, não sensíveis e claramente identificadas como dados de teste para validar upload, leitura/download, metadados, integridade/hash, políticas de acesso, isolamento entre negócios, expiração e remoção.
+- Preferir testes automatizados no Supabase local isolado/descartável e evidências Playwright/CI. Não exigir que o utilizador carregue documentos reais nem introduzir documentos fictícios no Storage de produção.
+- A aplicação deve suportar correctamente o estado vazio do Storage e permitir que os documentos operacionais sejam carregados quando o utilizador iniciar a operação real.
+- Distinguir sempre: (a) Storage validado em ambiente de teste com fixtures sintéticas; (b) documentos reais de produção. O segundo não é requisito para fechar o primeiro.
+
+### Pagamentos simulados e ledger
+- Os testes de pagamentos podem ser simulados para validar o ciclo completo: criação de cobrança, submissão de comprovativo/evento, transições de estado, cálculo de taxas, distribuição 80/20, lançamentos no ledger e reconciliação.
+- As simulações devem ser determinísticas, repetíveis e identificadas de forma inequívoca como sandbox/teste (por exemplo, provider `simulated`, referências com prefixo `SIM-`/ `E2E-`, fixtures e logs próprios).
+- Implementar/validar a mesma interface de adaptador de fornecedor usada pelo fluxo real, com um adaptador simulado separado; não misturar eventos simulados com transacções reais.
+- Um evento simulado pode validar a lógica interna de confirmação e contabilização no ambiente de teste, mas nunca deve ser apresentado como confirmação recebida de M-Pesa ou de outro fornecedor real.
+- Não usar credenciais reais, não iniciar pagamentos reais e não escrever confirmações sintéticas na base de dados de produção. A evidência de sandbox deve demonstrar a origem simulada e a rastreabilidade de cada transição.
+
+### Exclusões de intervenção do assistente
+- Não reabrir como bloqueios nem criar tarefas de intervenção do assistente relativas a parecer jurídico formal ou validação fiscal formal. O utilizador decidiu expressamente que esses dois itens não requerem intervenção do assistente.
+- Esta exclusão não deve ser usada para inferir aprovações que não tenham sido concedidas; simplesmente não os voltar a incluir no backlog técnico ou nos relatórios de bloqueios do assistente.
+
+### Regra de comunicação e progresso
+- Não repetir decisões já tomadas como bloqueios. Relatórios devem separar requisitos técnicos verificáveis, decisões diferidas pelo utilizador e evidência de teste.
+- Recalcular percentagens apenas com base em critérios técnicos e evidências desta directiva, sem descontar progresso por documentos reais ausentes, pela configuração Auth diferida ou por confirmação de fornecedor real quando o fluxo simulado aceite estiver implementado e validado.

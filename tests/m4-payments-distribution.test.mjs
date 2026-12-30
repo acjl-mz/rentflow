@@ -237,8 +237,8 @@ test("customer payment access token returns business context without exposing in
   assert.ok(fn.includes("'contract_number'"), "customer portal should receive the human contract reference");
   assert.ok(fn.includes("'business_id'") && fn.includes("'contract_id'"), "trusted server-side upload context must retain tenant and contract identifiers");
   const route = read("../app/api/rental/[token]/payments/route.ts");
-  assert.ok(route.includes("business_id: _businessId, contract_id: _contractId"), "customer GET response must strip internal identifiers");
-  assert.ok(route.includes("NextResponse.json(customerData"), "only the sanitized projection may be returned to the customer");
+  assert.ok(route.includes("const { business_id, contract_id: _contractId"), "tenant identifiers must be retained only in the trusted server scope");
+  assert.ok(route.includes("lessor_payment:") && route.includes("NextResponse.json({"), "customer response must return the sanitized payment projection and lessor instructions");
   assert.ok(route.includes("const businessId=(ctx as {business_id?:string}).business_id"), "proof upload must derive storage scope from the trusted server-side context");
 });
 
@@ -295,4 +295,83 @@ test("native customer proof flow uses JPEG compression and preserves pending man
   assert.ok(mobile.includes("Comprovativo submetido. O pagamento aguarda validação manual do locador."), "success must state that manual review is pending");
   assert.ok(endpoint.includes("status:'confirmed'") === false, "customer upload must never auto-confirm payment");
   assert.ok(endpoint.includes("rentflow-payment-proofs"), "server upload must continue using the private proof bucket");
+});
+
+
+test("M4 separates RentFlow M-Pesa API fee policy from 80/20 distribution", () => {
+  const policy = read("../supabase/migrations/20261229143000_m4_payment_channels_api_fee_policy.sql");
+  assert.ok(policy.includes("rental_business_payment_settings"));
+  assert.ok(policy.includes("rental_business_payment_channels"));
+  assert.ok(policy.includes("rental_platform_payment_channels"));
+  assert.ok(policy.includes("business_type when 'individual_owner' then 1000 when 'rental_operator' then 1200"));
+  assert.ok(policy.includes("Payment fee snapshot is immutable"));
+  assert.ok(policy.includes("Payment principal is immutable after creation"));
+  assert.ok(policy.includes("new.api_fee_rate_bps:=v_rate"));
+  assert.ok(policy.includes("new.api_fee_payer:=v_settings.api_fee_payer"));
+  assert.ok(policy.includes("new.tenant_total_amount:=new.amount+new.api_fee_amount"));
+  assert.ok(policy.includes("new.lessor_net_amount:=new.amount-new.api_fee_amount"));
+  assert.ok(policy.includes("foreign key (payment_channel_id,business_id)"));
+  assert.ok(policy.includes("collection_mode='rentflow_mpesa_api'"));
+  assert.ok(policy.includes("api_fee_rate_bps=0 and api_fee_amount=0"));
+  assert.ok(policy.includes("fee_policy_snapshot"));
+  assert.ok(policy.includes("rental_payment_fee_policy_audit"));
+  assert.ok(policy.includes("private.has_business_role"));
+  assert.ok(policy.includes("public.is_global_admin()"));
+  assert.ok(!policy.includes("update public.rental_platform_distribution_rules"));
+});
+
+test("M4 payment APIs and interfaces expose separate lessor and platform channels", () => {
+  const settingsApi = read("../app/api/core/payment-settings/route.ts");
+  const lessorApi = read("../app/api/core/payment-channels/route.ts");
+  const lessorPatch = read("../app/api/core/payment-channels/[channelId]/route.ts");
+  const platformApi = read("../app/api/core/admin/platform-payment-channels/route.ts");
+  const platformPatch = read("../app/api/core/admin/platform-payment-channels/[channelId]/route.ts");
+  const platformManager = read("../components/workspace/platform-payment-channel-manager.tsx");
+  const adminPage = read("../app/app/admin/page.tsx");
+  assert.ok(settingsApi.includes("lessor_channels") && settingsApi.includes("platform_channels"));
+  assert.ok(settingsApi.includes("api_fee_payer"));
+  assert.ok(lessorApi.includes("owner") && lessorApi.includes("admin"));
+  assert.ok(lessorPatch.includes("eq(\"business_id\",c.business.id)"));
+  assert.ok(platformApi.includes("is_global_admin"));
+  assert.ok(platformPatch.includes("is_global_admin"));
+  assert.ok(platformManager.includes("Canais oficiais RentFlow"));
+  assert.ok(adminPage.includes("PlatformPaymentChannelManager"));
+});
+
+test("tenant portal displays the selected lessor payment route and does not charge API fee for own channels", () => {
+  assert.ok(customerApi.includes("rental_business_payment_channels"));
+  assert.ok(customerApi.includes("collection_mode"));
+  assert.ok(customer.includes("lessorPayment.collection_mode"));
+  assert.ok(customer.includes("não têm a taxa da API RentFlow"));
+  assert.ok(customer.includes("lessorPayment.channels.map"));
+});
+
+test("rounded-zero M-Pesa API fees keep a balanced two-line 80/20 distribution", () => {
+  const feeDistribution = read("../supabase/migrations/20261229153000_m4_api_fee_distribution_m5_ledger.sql");
+  const calcStart = feeDistribution.indexOf("create or replace function private.calculate_rental_payment_distribution");
+  const calcEnd = feeDistribution.indexOf("create or replace function public.calculate_rental_payment_distribution", calcStart);
+  const calc = feeDistribution.slice(calcStart, calcEnd);
+  assert.ok(calc.includes("v_api_fee<0"), "zero fee after currency rounding must remain valid");
+  assert.ok(calc.includes("v_expected_count:=case when v_api_fee>0 then 3 else 2 end"), "zero fee must not require a third distribution row");
+  assert.ok(calc.includes("if v_api_fee>0 then"), "platform fee row must only be created for a positive fee");
+  const ledgerStart = feeDistribution.indexOf("create or replace function private.post_rental_payment_to_ledger");
+  const ledgerEnd = feeDistribution.indexOf("create or replace function public.post_rental_payment_to_ledger", ledgerStart);
+  const ledger = feeDistribution.slice(ledgerStart, ledgerEnd);
+  assert.ok(ledger.includes("and v_payment.api_fee_amount>0 then 3 else 2 end"), "ledger posting must expect the same number of distribution rows");
+});
+
+test("M4/M5 keep 80/20 on principal and account for the API fee separately", () => {
+  const feeDistribution = read("../supabase/migrations/20261229153000_m4_api_fee_distribution_m5_ledger.sql");
+  const ledger = read("../supabase/migrations/20261225180000_m5_accounting_ledger_settlement.sql");
+  assert.ok(feeDistribution.includes("'platform_api_fee'"));
+  assert.ok(feeDistribution.includes("v_lessor:=round(v_payment.amount*v_rule.lessor_share_bps/10000.0,2)"));
+  assert.ok(feeDistribution.includes("v_platform:=v_payment.amount-v_lessor"));
+  assert.ok(feeDistribution.includes("v_lessor:=v_lessor-v_api_fee"));
+  assert.ok(feeDistribution.includes("v_expected_total:=case when v_payment.payment_route='rentflow_mpesa_api' and v_payment.api_fee_payer='tenant_added'"));
+  assert.ok(feeDistribution.includes("v_beneficiary_type:=case when v_dist.beneficiary_type='platform_api_fee' then 'platform'"));
+  assert.ok(feeDistribution.includes("'api_fee_separate_from_80_20',true"));
+  assert.ok(feeDistribution.includes("'api_fee_separate_from_distribution',true"));
+  assert.ok(ledger.includes("post_rental_payment_to_ledger"));
+  assert.ok(!feeDistribution.includes("update public.rental_platform_distribution_rules"));
+  assert.ok(!feeDistribution.includes("funds_moved',true"));
 });

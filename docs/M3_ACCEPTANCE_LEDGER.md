@@ -56,6 +56,18 @@ No run M3 aprovado (`51763651505`), terminaram com sucesso: testes M3 de contrat
 
 A validação CI não equivale a teste físico em dispositivos nem a sessão real de múltiplos utilizadores; estes permanecem no M7.
 
+## Validação integrada adicional — 29-12-2026
+
+A execução M7 na PR #31 voltou a executar a jornada M3 completa num Supabase local isolado e descartável, sem ligação ao projecto remoto:
+
+- Workflow M7 — run [52621077958](https://github.com/acjl-mz/rentflow/actions/runs/52621077958), job `acceptance`: SUCCESS.
+- Playwright: teste `e2e/customer-portal-persistence.spec.ts` — **passou em 27,0 s**. O cenário autenticou dois negócios isolados, emitiu e consultou contratos versionados, percorreu o portal Customer, carregou comprovativo e fotografia de inspecção para buckets privados, confirmou metadados/hash e download byte-a-byte, registou revisão, preservou o original, verificou isolamento cruzado e testou expiração/revogação do link.
+- Suite transversal: **30/30 testes Playwright aprovados**, incluindo a jornada M3.
+- O mesmo job concluiu `npm test`, TypeScript, ESLint e `npm run build` com sucesso.
+- O workflow M3 de domínio no commit `f3423e5792f9c2b22a09a8b092c2589a0cc30b8d` também terminou SUCCESS no run [52621077943](https://github.com/acjl-mz/rentflow/actions/runs/52621077943).
+
+**Classificação correcta:** estes resultados fecham a validação técnica e de domínio M3. Não são prova de operação no Supabase principal nem de sessões das contas reais existentes. A confirmação administrativa com sessões reais, Storage no projecto principal e dispositivos físicos permanece no M7, conforme a secção 9 e 14.12 da directiva. Não é um bloqueio para o M3 técnico.
+
 ## Regras de aceitação preservadas
 
 - O locador regista os relatórios de entrega/devolução e evidências; o locatário é notificado.

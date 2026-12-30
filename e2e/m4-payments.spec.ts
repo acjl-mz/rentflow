@@ -51,6 +51,8 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
     const method = request.method();
     if (path === "/api/core/contracts" && method === "GET")
       return route.fulfill({ json: { contracts: [{ id: contractId, contract_number: "RF-E2E-001", status: "issued" }] } });
+    if (path === "/api/core/payment-settings" && method === "GET")
+      return route.fulfill({ json: { settings: { collection_mode: "lessor_channels", api_fee_payer: "lessor_deducted" }, lessor_channels: [], platform_channels: [], business_type: "rental_operator", api_fee_rate_bps: 1200 } });
     if (path === "/api/core/charges" && method === "GET")
       return route.fulfill({ json: { charges: chargeExists ? [charge()] : [], rules: ruleExists ? [{ id: "rule-e2e", lessor_share_bps: 8000, platform_share_bps: 2000, valid_from: "2026-01-01T00:00:00.000Z", valid_until: null, currency_code: "MZN" }] : [] } });
     if (path === "/api/core/charges" && method === "POST") {
@@ -82,13 +84,15 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   });
   await page.route(`**/api/rental/${token}/payments`, async (route) => {
     if (route.request().method() === "GET")
-      return route.fulfill({ json: { charges: chargeExists ? [customerCharge()] : [] } });
+      return route.fulfill({ json: { charges: chargeExists ? [customerCharge()] : [], lessor_payment: { collection_mode: "lessor_channels", channels: [{ id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", channel_type: "mpesa", label: "M-Pesa GHL", account_name: "GHL Holdings SA", account_number: "841234567", bank_name: null, branch_name: null, instructions: "Pagamento de teste" }], api_fee_payer: null, api_fee_rate_bps: 0, api_provider: null } } });
     if (route.request().method() === "POST") {
       const form = await route.request().postDataBuffer();
       expect(form).not.toBeNull();
       if (!form) throw new Error("Customer proof multipart payload is missing.");
       expect(form.toString("utf8")).toContain("charge_id");
       expect(form.toString("utf8")).toContain(chargeId);
+      expect(form.toString("utf8")).toContain("payment_channel_id");
+      expect(form.toString("utf8")).toContain("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
       customerSubmissionCount += 1;
       proofCount += 1;
       paymentStatus = "proof_submitted";
@@ -119,6 +123,7 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   await page.reload();
   await expect(page.getByTestId("m4-payments-e2e")).toBeVisible();
   const customer = page.getByRole("region", { name: "Customer payments" });
+  await customer.getByLabel("Canal utilizado").selectOption("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
   await customer.getByLabel("Valor transferido").fill("1000");
   await customer.getByLabel("Referência bancária").fill("E2E-TRANSFER-001");
   await customer.getByLabel("Comprovativo (PDF, JPEG ou PNG)").setInputFiles({
@@ -135,6 +140,7 @@ test("M4 end-to-end: issue charge, submit proof, reject with reason, resubmit, c
   await page.reload();
   await expect(customer.getByText("Motivo indicado pelo locador:")).toBeVisible();
   await expect(customer.getByText(/Comprovativo ilegível/)).toBeVisible();
+  await customer.getByLabel("Canal utilizado").selectOption("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
   await customer.getByLabel("Valor transferido").fill("1000");
   await customer.getByLabel("Referência bancária").fill("E2E-TRANSFER-002");
   await customer.getByLabel("Comprovativo (PDF, JPEG ou PNG)").setInputFiles({

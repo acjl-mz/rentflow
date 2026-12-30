@@ -48,3 +48,30 @@ test("M2 reservation and customer interfaces expose actionable empty, search and
  assert.ok(customers.includes("Registe clientes para os associar"),"customer empty state should guide the business workflow");
  assert.ok(styles.includes(".customer-search") && styles.includes(".reservation-status-summary"),"responsive business styling should cover M2 list improvements");
 });
+
+
+test("M2 business settings and member mutations go through server-validated RPCs", () => {
+  const settingsRoute = read("../app/api/core/business-settings/route.ts");
+  const memberRoute = read("../app/api/core/business-members/route.ts");
+  const settingsComponent = read("../components/workspace/business-settings.tsx");
+  assert.match(settingsRoute, /supabase\.rpc\("update_business_settings"/);
+  assert.match(settingsRoute, /\["owner", "admin"\]/);
+  assert.match(memberRoute, /supabase\.rpc\("manage_business_member"/);
+  assert.match(memberRoute, /\["owner", "admin"\]/);
+  assert.match(settingsComponent, /method: "PATCH"/);
+});
+
+test("M2 vehicle status reservation guard conflicts are returned as HTTP 409", () => {
+  const vehicleRoute = read("../app/api/core/vehicles/route.ts");
+  assert.match(vehicleRoute, /updateError\.code === "23P01"/);
+  assert.match(vehicleRoute, /updateError\.code === "23514"/);
+  assert.match(vehicleRoute, /status: updateError\.code === "23505" \|\| updateError\.code === "23514" \|\| updateError\.code === "23P01" \? 409 : 400/);
+});
+
+test("M2 partial business settings updates preserve omitted fields", () => {
+  const route = read("../app/api/core/business-settings/route.ts");
+  assert.match(route, /p_name: merged\.name/);
+  assert.match(route, /p_business_type: merged\.business_type/);
+  assert.match(route, /p_currency_code: merged\.currency_code/);
+  assert.match(route, /patch\.legal_name === null[\s\S]*current\.legal_name/);
+});

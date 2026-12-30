@@ -98,8 +98,8 @@ test("tenant web portal includes contract, inspection review and payment workflo
   assert.match(payments, /Submeter comprovativo/);
   assert.match(payments, /O pagamento é feito directamente ao locador/);
   assert.match(paymentApi, /register_rental_customer_payment_proof/);
-  assert.match(paymentApi, /business_id: _businessId/);
-  assert.match(paymentApi, /contract_id: _contractId/);
+  assert.match(paymentApi, /const \{ business_id, contract_id: _contractId/);
+  assert.match(paymentApi, /lessor_payment:/);
 });
 
 test("business finance screen explains commission policy is platform-controlled", () => {

@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PlatformGovernanceManager } from "@/components/workspace/platform-governance-manager";
+import { PlatformDocumentLibrary } from "@/components/workspace/platform-document-library";
+import { PlatformPaymentChannelManager } from "@/components/workspace/platform-payment-channel-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +28,12 @@ export default async function AdminPage() {
           <p>A autorização é validada pela função segura do RentFlow Core. Não depende de metadata editável pelo utilizador nem de memberships empresariais.</p>
           <small>Conta autenticada: {user.email}</small>
         </article>
+      </section>
+      <section className="workspace-section">
+        <PlatformDocumentLibrary />
+      </section>
+      <section className="workspace-section">
+        <PlatformPaymentChannelManager />
       </section>
       <section className="workspace-section">
         <div className="workspace-section-heading">

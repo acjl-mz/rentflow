@@ -25,7 +25,10 @@ export async function POST(request: NextRequest) {
   const parsed = parseVehicleInput(body);
   if (!parsed) return NextResponse.json({ error: "Dados da viatura inválidos." }, { status: 422 });
   const { data, error: insertError } = await supabase.from("vehicles").insert({ ...parsed, business_id: business.id }).select("*").single();
-  if (insertError) return NextResponse.json({ error: insertError.code === "23505" ? "Já existe uma viatura com essa matrícula neste negócio." : "Não foi possível registar a viatura." }, { status: insertError.code === "23505" ? 409 : 400 });
+  if (insertError) return NextResponse.json({
+    error: insertError.code === "23505" ? "Já existe uma viatura com essa matrícula neste negócio." : "Não foi possível registar a viatura.",
+    code: insertError.code ?? null,
+  }, { status: insertError.code === "23505" ? 409 : 400 });
   return NextResponse.json({ vehicle: data }, { status: 201 });
 }
 
@@ -48,7 +51,14 @@ export async function PATCH(request: NextRequest) {
   const parsed = buildVehiclePatch(current, patch);
   if (!parsed) return NextResponse.json({ error: "Dados da viatura inválidos." }, { status: 422 });
   const { data, error: updateError } = await supabase.from("vehicles").update(parsed).eq("id", value.id).eq("business_id", business.id).select("*").maybeSingle();
-  if (updateError) return NextResponse.json({ error: updateError.code === "23505" ? "Já existe uma viatura com essa matrícula neste negócio." : "Não foi possível actualizar a viatura." }, { status: updateError.code === "23505" ? 409 : 400 });
+  if (updateError) return NextResponse.json({
+    error: updateError.code === "23505"
+      ? "Já existe uma viatura com essa matrícula neste negócio."
+      : (updateError.code === "23514" || updateError.code === "23P01")
+        ? "Não é possível alterar a disponibilidade enquanto existirem reservas pendentes ou confirmadas futuras."
+        : "Não foi possível actualizar a viatura.",
+    code: updateError.code ?? null,
+  }, { status: updateError.code === "23505" || updateError.code === "23514" || updateError.code === "23P01" ? 409 : 400 });
   if (!data) return NextResponse.json({ error: "Viatura não encontrada." }, { status: 404 });
   return NextResponse.json({ vehicle: data });
 }
