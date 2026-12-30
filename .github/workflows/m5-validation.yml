@@ -9,6 +9,7 @@ on:
       - feat/m5-accounting-ledger-settlement
       - feat/m4-payments-distribution
       - feat/m7-super-admin-and-business-web
+      - main
 permissions:
   contents: read
 concurrency:
