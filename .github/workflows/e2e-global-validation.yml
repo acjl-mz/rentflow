@@ -47,7 +47,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: rentflow-e2e-global-${{ github.event.pull_request.number }}
+  group: rentflow-e2e-global-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   tenant-and-navigation:
