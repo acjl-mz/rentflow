@@ -2,6 +2,7 @@ name: RentFlow M4 — Payments and Distribution
 on:
   push:
     branches:
+      - main
       - feat/m4-payments-distribution
   pull_request:
     branches:
