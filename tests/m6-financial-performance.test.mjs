@@ -115,3 +115,15 @@ test("M6 reports outstanding balance as global position after all confirmed paym
  assert.equal(result.summary.outstanding_amount,3500);
  assert.ok(result.limitations.some(item=>item.includes("posição global das cobranças")));
 });
+
+test("M6 utilization includes reservations without currency while financial totals exclude them",()=>{
+ const result=calculateFinancialPerformance({
+  from:"2026-12-01",to:"2026-12-05",currencyCode:"MZN",
+  vehicles:[{id:"v1",registration_number:"MZ-01",make:"Toyota",model:"Corolla",status:"available"}],
+  reservations:[{id:"legacy",vehicle_id:"v1",status:"confirmed",start_at:"2026-12-02T08:00:00Z",end_at:"2026-12-03T08:00:00Z",total_amount:9000}],
+  expenses:[],charges:[],payments:[],settlements:[]
+ });
+ assert.equal(result.summary.contracted_revenue,0);
+ assert.equal(result.by_vehicle[0].reserved_days,2);
+ assert.equal(result.by_vehicle[0].utilization_rate,40);
+});
