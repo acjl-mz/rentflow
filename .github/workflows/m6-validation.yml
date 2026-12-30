@@ -2,6 +2,7 @@ name: RentFlow M6 — Micro-management, BI and Commercial
 on:
   push:
     branches:
+      - main
       - feat/m6-microgestion-bi-commercial
   pull_request:
     branches:
