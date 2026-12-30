@@ -20,10 +20,17 @@ export async function GET(request:Request){
   supabase.from("business_expenses").select("id,vehicle_id,category,amount,currency_code,expense_date").eq("business_id",business.id).gte("expense_date",from).lte("expense_date",to).is("deleted_at",null).limit(5000),
   supabase.from("vehicles").select("id,registration_number,make,model,status").eq("business_id",business.id).limit(2000),
   supabase.from("rental_charges").select("id,amount,currency_code,status,due_at").eq("business_id",business.id).in("status",["unpaid","partially_paid","paid"]).limit(5000),
-  supabase.from("rental_settlements").select("id,amount,currency_code,status,created_at,settled_at,beneficiary:rental_financial_beneficiaries!inner(beneficiary_type)").eq("business_id",business.id).not("settled_at","is",null).gte("settled_at",from+"T00:00:00.000Z").lt("settled_at",endExclusive).limit(5000)
+  supabase.from("rental_settlements").select("id,beneficiary_id,amount,currency_code,status,created_at,settled_at").eq("business_id",business.id).not("settled_at","is",null).gte("settled_at",from+"T00:00:00.000Z").lt("settled_at",endExclusive).limit(5000)
  ]);
  const failure=[reservations,expenses,vehicles,charges,settlements].find(x=>x.error);
  if(failure)return NextResponse.json({error:"Não foi possível consolidar os indicadores financeiros."},{status:500});
+ const beneficiaryIds=[...new Set((settlements.data??[]).map(s=>s.beneficiary_id))];
+ const beneficiaryTypes=new Map<string,string>();
+ if(beneficiaryIds.length){
+  const result=await supabase.from("rental_financial_beneficiaries").select("id,beneficiary_type").eq("business_id",business.id).in("id",beneficiaryIds);
+  if(result.error)return NextResponse.json({error:"Não foi possível identificar os beneficiários das liquidações."},{status:500});
+  for(const beneficiary of result.data??[])beneficiaryTypes.set(beneficiary.id,beneficiary.beneficiary_type);
+ }
  const chargeIds=(charges.data??[]).map(c=>c.id);
  let payments:Array<{id:string;charge_id:string;amount:number;currency_code:string;status:string;confirmed_at:string|null}>=[];
  if(chargeIds.length){
@@ -31,6 +38,6 @@ export async function GET(request:Request){
   if(result.error)return NextResponse.json({error:"Não foi possível reconciliar os pagamentos confirmados."},{status:500});
   payments=result.data??[];
  }
- const report=calculateFinancialPerformance({from,to,currencyCode,vehicles:vehicles.data??[],reservations:reservations.data??[],expenses:expenses.data??[],charges:charges.data??[],payments,settlements:(settlements.data??[]).map(s=>({...s,beneficiary_type:(s.beneficiary as {beneficiary_type:string}).beneficiary_type}))});
+ const report=calculateFinancialPerformance({from,to,currencyCode,vehicles:vehicles.data??[],reservations:reservations.data??[],expenses:expenses.data??[],charges:charges.data??[],payments,settlements:(settlements.data??[]).map(s=>({...s,beneficiary_type:beneficiaryTypes.get(s.beneficiary_id)??"unknown"}))});
  return NextResponse.json(report,{headers:{"Cache-Control":"private, no-store"}});
 }
