@@ -36,9 +36,10 @@ test("M6 expense creation and profitability report use the exact selected period
  await expect(page.getByText("Abastecimento de teste").first()).toBeVisible();
  await expect.poll(()=>calls).toContain("POST");
 
- await page.getByLabel("De",{exact:true}).fill("2026-12-01");
- await page.getByLabel("Até",{exact:true}).fill("2026-12-28");
- await page.getByRole("button",{name:"Actualizar relatório"}).click();
+ const report=page.getByRole("main").filter({hasText:"RENTFLOW BUSINESS · BUSINESS"});
+ await report.getByLabel("De",{exact:true}).fill("2026-12-01");
+ await report.getByLabel("Até",{exact:true}).fill("2026-12-28");
+ await report.getByRole("button",{name:"Actualizar relatório"}).click();
  await expect(page.getByText("Período analisado: 2026-12-01 a 2026-12-28")).toBeVisible();
  await expect.poll(()=>reportRequests).toContainEqual({from:"2026-12-01",to:"2026-12-28"});
  await expect(page.getByRole("heading",{name:"Rentabilidade por viatura"}).first()).toBeVisible();
