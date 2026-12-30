@@ -4,10 +4,10 @@ const ci = Boolean(process.env.CI);
 
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  fullyParallel: false,
   forbidOnly: ci,
   retries: 0,
-  workers: ci ? 2 : undefined,
+  workers: ci ? 1 : undefined,
   outputDir: "test-results",
   reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
   use: {
