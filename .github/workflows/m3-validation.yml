@@ -3,6 +3,7 @@ name: RentFlow M3 — Contract Domain Validation
 on:
   push:
     branches:
+      - main
       - feat/m7-super-admin-and-business-web
       - feat/m3-shared-native-api-auth
       - feat/m3-web-core-api-unification
