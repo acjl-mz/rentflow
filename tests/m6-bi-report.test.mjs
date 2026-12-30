@@ -41,5 +41,5 @@ test("M6 BI aggregates utilisation, downtime snapshot, operating result and conf
 test("M6 CSV quotes delimiters and neutralises spreadsheet formulas",()=>{
  assert.equal(csvCell('A;"B"'),'"A;""B"""');
  assert.equal(csvCell("=HYPERLINK(1)"), "\"'=HYPERLINK(1)\"");
- assert.ok(csvDocument([["Name","Value"],["rentflow",1]]).startsWith("\\uFEFF"));
+ assert.ok(csvDocument([["Name","Value"],["rentflow",1]]).startsWith("\uFEFF"));
 });
