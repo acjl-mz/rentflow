@@ -8,6 +8,7 @@ export type PerformanceVehicle = { id:string; registration_number:string; make:s
 const money=(value:number|string)=>{const n=Number(value);if(!Number.isFinite(n)||n<0)throw new Error("Invalid financial amount");return Math.round((n+Number.EPSILON)*100)/100;};
 const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
 const inPeriod=(value:string|null|undefined,from:string,to:string)=>!!value&&value.slice(0,10)>=from&&value.slice(0,10)<=to;
+const validDate=(value:string)=>{if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;const date=new Date(value+"T00:00:00.000Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;};
 
 export function calculateFinancialPerformance(input:{
  from:string;to:string;currencyCode:string;vehicles:PerformanceVehicle[];reservations:PerformanceReservation[];
@@ -15,7 +16,7 @@ export function calculateFinancialPerformance(input:{
 }) {
  if(!/^\d{4}-\d{2}-\d{2}$/.test(input.from)||!/^\d{4}-\d{2}-\d{2}$/.test(input.to)||input.from>input.to)throw new Error("Invalid reporting period");
  const sameCurrency=(currency:string)=>currency===input.currencyCode;
- const reservations=input.reservations.filter(r=>!r.currency_code||sameCurrency(r.currency_code));
+ const reservations=input.reservations.filter(r=>!!r.currency_code&&sameCurrency(r.currency_code));
  const expenses=input.expenses.filter(e=>sameCurrency(e.currency_code));
  const charges=input.charges.filter(c=>sameCurrency(c.currency_code));
  const payments=input.payments.filter(p=>sameCurrency(p.currency_code)&&p.status==="confirmed");
@@ -29,10 +30,20 @@ export function calculateFinancialPerformance(input:{
  const completedRevenue=reservations.filter(r=>r.status==="completed"&&inPeriod(r.end_at,input.from,input.to)).reduce((s,r)=>s+money(r.total_amount),0);
  const periodStart=Date.parse(input.from+"T00:00:00.000Z"),periodEnd=Date.parse(input.to+"T23:59:59.999Z");
  const periodDays=Math.floor((periodEnd-periodStart)/86400000)+1;
- const reservedDays=(vehicleId:string)=>Math.min(periodDays,reservations.filter(r=>r.vehicle_id===vehicleId&&["confirmed","completed"].includes(r.status)).reduce((sum,r)=>{
-  const start=Math.max(periodStart,Date.parse(r.start_at)),end=Math.min(periodEnd,Date.parse(r.end_at));
-  return sum+(Number.isFinite(start)&&Number.isFinite(end)&&end>=start?Math.floor((end-start)/86400000)+1:0);
- },0));
+ const reservedDays=(vehicleId:string)=>{
+  const intervals=reservations.filter(r=>r.vehicle_id===vehicleId&&["confirmed","completed"].includes(r.status)).map(r=>({
+   start:Math.max(periodStart,Date.parse(r.start_at)),
+   end:Math.min(periodEnd,Date.parse(r.end_at))
+  })).filter(r=>Number.isFinite(r.start)&&Number.isFinite(r.end)&&r.end>=r.start).sort((a,b)=>a.start-b.start);
+  let total=0,current:typeof intervals[number]|null=null;
+  for(const interval of intervals){
+   if(!current){current={...interval};continue;}
+   if(interval.start<=current.end+86400000)current.end=Math.max(current.end,interval.end);
+   else{total+=Math.floor((current.end-current.start)/86400000)+1;current={...interval};}
+  }
+  if(current)total+=Math.floor((current.end-current.start)/86400000)+1;
+  return Math.min(periodDays,total);
+ };
  const outstanding=charges.filter(c=>!["cancelled","expired"].includes(c.status)).reduce((s,c)=>s+Math.max(0,money(c.amount)-(confirmedByCharge.get(c.id)??0)),0);
  const vehicleRows=input.vehicles.map(v=>{
   const income=reservations.filter(r=>r.vehicle_id===v.id&&r.status==="completed"&&inPeriod(r.end_at,input.from,input.to)).reduce((s,r)=>s+money(r.total_amount),0);
@@ -45,7 +56,7 @@ export function calculateFinancialPerformance(input:{
   period:{from:input.from,to:input.to},currency_code:input.currencyCode,
   summary:{contracted_revenue:round(contracted),confirmed_charges:round(charged),settled_revenue:round(settled),outstanding_amount:round(outstanding),expenses:round(expenseTotal),estimated_operating_result:round(completedRevenue-expenseTotal)},
   by_vehicle:vehicleRows,fleet:{period_days:periodDays,vehicles:vehicleRows.length,average_utilization_rate:round(vehicleRows.length?vehicleRows.reduce((s,v)=>s+v.utilization_rate,0)/vehicleRows.length:0),inactive_vehicle_count:vehicleRows.filter(v=>v.reserved_days===0).length},expenses_by_category:categoryTotals,
-  semantics:{contracted_revenue:"Reservas confirmadas/concluídas; não representa dinheiro recebido.",confirmed_charges:"Transacções de pagamento com estado confirmed; não implica liquidação ao locador.",settled_revenue:"Liquidações do beneficiário lessor com estado settled e settled_at preenchido.",estimated_operating_result:"Receita contratada de reservas concluídas menos despesas registadas; não é lucro líquido."},
+  semantics:{contracted_revenue:"Reservas confirmadas/concluídas; não representa dinheiro recebido.",confirmed_charges:"Transacções de pagamento com estado confirmed; não implica liquidação ao locador.",settled_revenue:"Liquidações do beneficiário lessor com estado settled e settled_at preenchido.",estimated_operating_result:"Receita de alugueres concluídos menos despesas registadas no período; não é lucro líquido."},
   limitations:["As métricas agregadas usam apenas a moeda do negócio; não há conversão cambial.","A receita por viatura usa alugueres concluídos e despesas associadas à viatura; despesas sem viatura só entram no total global.","O resultado operacional é estimado e não inclui impostos, depreciações, financiamento nem custos não registados.","A receita contratada, cobranças confirmadas e liquidações são grandezas distintas e não devem ser somadas."]
  };
 }
