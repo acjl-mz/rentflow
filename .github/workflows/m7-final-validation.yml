@@ -1,5 +1,8 @@
 name: RentFlow M7 — Integrated Acceptance
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - feat/m7-super-admin-and-business-web
