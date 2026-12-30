@@ -47,3 +47,21 @@ test("M6 rejects invalid reporting periods and negative financial values",()=>{
  assert.throws(()=>calculateFinancialPerformance({...base,from:"2026-13-01"}),/Invalid reporting period/);
  assert.throws(()=>calculateFinancialPerformance({...base,expenses:[{id:"e",vehicle_id:null,category:"fuel",amount:-1,currency_code:"MZN",expense_date:"2026-12-01"}]}),/Invalid financial amount/);
 });
+
+test("M6 reports fleet utilization and inactive days for the selected period",()=>{
+ const result=calculateFinancialPerformance({
+  from:"2026-12-01",to:"2026-12-10",currencyCode:"MZN",
+  vehicles:[
+   {id:"v1",registration_number:"MZ-01",make:"Toyota",model:"Corolla",status:"available"},
+   {id:"v2",registration_number:"MZ-02",make:"Honda",model:"Fit",status:"available"}
+  ],
+  reservations:[
+   {id:"r1",vehicle_id:"v1",status:"completed",start_at:"2026-12-01T00:00:00Z",end_at:"2026-12-03T00:00:00Z",total_amount:3000,currency_code:"MZN"}
+  ],expenses:[],charges:[],payments:[],settlements:[]
+ });
+ assert.equal(result.fleet.period_days,10);
+ assert.equal(result.fleet.average_utilization_rate,15);
+ assert.equal(result.fleet.inactive_vehicle_count,1);
+ assert.equal(result.by_vehicle.find(v=>v.vehicle_id==="v1").reserved_days,3);
+ assert.equal(result.by_vehicle.find(v=>v.vehicle_id==="v2").inactive_days,10);
+});
