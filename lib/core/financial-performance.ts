@@ -16,7 +16,9 @@ export function calculateFinancialPerformance(input:{
 }) {
  if(!validDate(input.from)||!validDate(input.to)||input.from>input.to)throw new Error("Invalid reporting period");
  const sameCurrency=(currency:string)=>currency===input.currencyCode;
- const reservations=input.reservations.filter(r=>!!r.currency_code&&sameCurrency(r.currency_code));
+ // Currency filters apply to monetary aggregates, never to physical fleet utilization.
+ const allReservations=input.reservations;
+ const reservations=allReservations.filter(r=>!!r.currency_code&&sameCurrency(r.currency_code));
  const expenses=input.expenses.filter(e=>sameCurrency(e.currency_code));
  const charges=input.charges.filter(c=>sameCurrency(c.currency_code));
  const payments=input.payments.filter(p=>sameCurrency(p.currency_code)&&p.status==="confirmed");
@@ -31,7 +33,7 @@ export function calculateFinancialPerformance(input:{
  const periodStart=Date.parse(input.from+"T00:00:00.000Z"),periodEnd=Date.parse(input.to+"T00:00:00.000Z");
  const periodDays=Math.floor((periodEnd-periodStart)/86400000)+1;
  const reservedDays=(vehicleId:string)=>{
-  const intervals=reservations.filter(r=>r.vehicle_id===vehicleId&&["confirmed","completed"].includes(r.status)).map(r=>({
+  const intervals=allReservations.filter(r=>r.vehicle_id===vehicleId&&["confirmed","completed"].includes(r.status)).map(r=>({
    start:Math.max(periodStart,Date.parse(r.start_at)),
    end:Math.min(periodEnd+86399999,Date.parse(r.end_at))
   })).filter(r=>Number.isFinite(r.start)&&Number.isFinite(r.end)&&r.end>=r.start).map(r=>({start:Math.floor(r.start/86400000)*86400000,end:Math.floor(r.end/86400000)*86400000})).sort((a,b)=>a.start-b.start);
