@@ -14,6 +14,9 @@ test("M6 expense filters validate real calendar dates, ranges and pagination",()
 test("M6 expense mutations reject unknown fields, invalid money and malformed references",()=>{
  const base={vehicle_id:null,category:"fuel",description:"Abastecimento",amount:125.5,expense_date:"2026-12-20",reference:"REC-001"};
  assert.equal(validateExpenseMutation(base).ok,true);
+ assert.equal(validateExpenseMutation({...base,amount:0.29}).ok,true);
+ assert.equal(validateExpenseMutation({...base,amount:999999999999.99}).ok,true);
+ assert.equal(validateExpenseMutation({...base,amount:1000000000000}).ok,false);
  assert.equal(validateExpenseMutation({...base,amount:0}).ok,false);
  assert.equal(validateExpenseMutation({...base,amount:1.234}).ok,false);
  assert.equal(validateExpenseMutation({...base,expense_date:"2026-02-31"}).ok,false);
