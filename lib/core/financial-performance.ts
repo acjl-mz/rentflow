@@ -37,7 +37,8 @@ export function calculateFinancialPerformance(input:{
  const vehicleRows=input.vehicles.map(v=>{
   const income=reservations.filter(r=>r.vehicle_id===v.id&&r.status==="completed"&&inPeriod(r.end_at,input.from,input.to)).reduce((s,r)=>s+money(r.total_amount),0);
   const cost=expenses.filter(e=>e.vehicle_id===v.id).reduce((s,e)=>s+money(e.amount),0);
-  const rentedDays=reservedDays(v.id);\n  return {vehicle_id:v.id,registration_number:v.registration_number,make:v.make,model:v.model,status:v.status,completed_rentals:reservations.filter(r=>r.vehicle_id===v.id&&r.status==="completed"&&inPeriod(r.end_at,input.from,input.to)).length,contracted_revenue:income,expenses:cost,operating_result:round(income-cost),reserved_days:rentedDays,period_days:periodDays,utilization_rate:round(periodDays?100*rentedDays/periodDays:0),inactive_days:Math.max(0,periodDays-rentedDays)};
+  const rentedDays=reservedDays(v.id);
+  return {vehicle_id:v.id,registration_number:v.registration_number,make:v.make,model:v.model,status:v.status,completed_rentals:reservations.filter(r=>r.vehicle_id===v.id&&r.status==="completed"&&inPeriod(r.end_at,input.from,input.to)).length,contracted_revenue:income,expenses:cost,operating_result:round(income-cost),reserved_days:rentedDays,period_days:periodDays,utilization_rate:round(periodDays?100*rentedDays/periodDays:0),inactive_days:Math.max(0,periodDays-rentedDays)};
  }).sort((a,b)=>b.utilization_rate-a.utilization_rate);
  const categoryTotals=[...new Set(expenses.map(e=>e.category))].map(category=>({category,total:round(expenses.filter(e=>e.category===category).reduce((s,e)=>s+money(e.amount),0))}));
  return {
