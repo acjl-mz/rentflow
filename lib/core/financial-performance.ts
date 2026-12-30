@@ -8,7 +8,6 @@ export type PerformanceVehicle = { id:string; registration_number:string; make:s
 const money=(value:number|string)=>{const n=Number(value);if(!Number.isFinite(n)||n<0)throw new Error("Invalid financial amount");return Math.round((n+Number.EPSILON)*100)/100;};
 const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
 const inPeriod=(value:string|null|undefined,from:string,to:string)=>!!value&&value.slice(0,10)>=from&&value.slice(0,10)<=to;
-const overlaps=(a:string,b:string,from:string,to:string)=>Date.parse(a)<Date.parse(to+"T23:59:59.999Z")+1&&Date.parse(b)>Date.parse(from+"T00:00:00.000Z");
 
 export function calculateFinancialPerformance(input:{
  from:string;to:string;currencyCode:string;vehicles:PerformanceVehicle[];reservations:PerformanceReservation[];
@@ -27,16 +26,17 @@ export function calculateFinancialPerformance(input:{
  const charged=payments.filter(p=>inPeriod(p.confirmed_at,input.from,input.to)).reduce((s,p)=>s+money(p.amount),0);
  const settled=settlements.filter(s=>s.status==="settled"&&s.settled_at!==null).reduce((s,sx)=>s+money(sx.amount),0);
  const expenseTotal=expenses.reduce((s,e)=>s+money(e.amount),0);
+ const completedRevenue=reservations.filter(r=>r.status==="completed"&&inPeriod(r.end_at,input.from,input.to)).reduce((s,r)=>s+money(r.total_amount),0);
  const outstanding=charges.filter(c=>!["cancelled","expired"].includes(c.status)).reduce((s,c)=>s+Math.max(0,money(c.amount)-(confirmedByCharge.get(c.id)??0)),0);
  const vehicleRows=input.vehicles.map(v=>{
   const income=reservations.filter(r=>r.vehicle_id===v.id&&r.status==="completed"&&inPeriod(r.end_at,input.from,input.to)).reduce((s,r)=>s+money(r.total_amount),0);
   const cost=expenses.filter(e=>e.vehicle_id===v.id).reduce((s,e)=>s+money(e.amount),0);
-  return {vehicle_id:v.id,registration_number:v.registration_number,make:v.make,model:v.model,completed_rentals:reservations.filter(r=>r.vehicle_id===v.id&&r.status==="completed").length,contracted_revenue:income,expenses:cost,operating_result:round(income-cost)};
+  return {vehicle_id:v.id,registration_number:v.registration_number,make:v.make,model:v.model,completed_rentals:reservations.filter(r=>r.vehicle_id===v.id&&r.status==="completed"&&inPeriod(r.end_at,input.from,input.to)).length,contracted_revenue:income,expenses:cost,operating_result:round(income-cost)};
  }).filter(v=>v.completed_rentals>0||v.expenses>0).sort((a,b)=>b.operating_result-a.operating_result);
  const categoryTotals=[...new Set(expenses.map(e=>e.category))].map(category=>({category,total:round(expenses.filter(e=>e.category===category).reduce((s,e)=>s+money(e.amount),0))}));
  return {
   period:{from:input.from,to:input.to},currency_code:input.currencyCode,
-  summary:{contracted_revenue:round(contracted),confirmed_charges:round(charged),settled_revenue:round(settled),outstanding_amount:round(outstanding),expenses:round(expenseTotal),estimated_operating_result:round(contracted-expenseTotal)},
+  summary:{contracted_revenue:round(contracted),confirmed_charges:round(charged),settled_revenue:round(settled),outstanding_amount:round(outstanding),expenses:round(expenseTotal),estimated_operating_result:round(completedRevenue-expenseTotal)},
   by_vehicle:vehicleRows,expenses_by_category:categoryTotals,
   semantics:{contracted_revenue:"Reservas confirmadas/concluídas; não representa dinheiro recebido.",confirmed_charges:"Transacções de pagamento com estado confirmed; não implica liquidação ao locador.",settled_revenue:"Liquidações do beneficiário lessor com estado settled e settled_at preenchido.",estimated_operating_result:"Receita contratada de reservas concluídas menos despesas registadas; não é lucro líquido."},
   limitations:["As métricas agregadas usam apenas a moeda do negócio; não há conversão cambial.","A receita por viatura usa alugueres concluídos e despesas associadas à viatura; despesas sem viatura só entram no total global.","O resultado operacional é estimado e não inclui impostos, depreciações, financiamento nem custos não registados.","A receita contratada, cobranças confirmadas e liquidações são grandezas distintas e não devem ser somadas."]
