@@ -65,3 +65,27 @@ test("M6 reports fleet utilization and inactive days for the selected period",()
  assert.equal(result.by_vehicle.find(v=>v.vehicle_id==="v1").reserved_days,3);
  assert.equal(result.by_vehicle.find(v=>v.vehicle_id==="v2").inactive_days,10);
 });
+
+test("M6 utilization counts overlapping reservations once per calendar day",()=>{
+ const result=calculateFinancialPerformance({
+  from:"2026-12-01",to:"2026-12-10",currencyCode:"MZN",
+  vehicles:[{id:"v1",registration_number:"MZ-01",make:"Toyota",model:"Corolla",status:"available"}],
+  reservations:[
+   {id:"r1",vehicle_id:"v1",status:"confirmed",start_at:"2026-12-01T00:00:00Z",end_at:"2026-12-04T00:00:00Z",total_amount:1000,currency_code:"MZN"},
+   {id:"r2",vehicle_id:"v1",status:"completed",start_at:"2026-12-03T00:00:00Z",end_at:"2026-12-06T00:00:00Z",total_amount:1000,currency_code:"MZN"}
+  ],expenses:[],charges:[],payments:[],settlements:[]
+ });
+ assert.equal(result.by_vehicle[0].reserved_days,6);
+ assert.equal(result.by_vehicle[0].inactive_days,4);
+ assert.equal(result.by_vehicle[0].utilization_rate,60);
+});
+
+test("M6 rejects impossible calendar dates and ignores reservations without a currency",()=>{
+ const base={from:"2026-12-01",to:"2026-12-31",currencyCode:"MZN",vehicles:[],reservations:[],expenses:[],charges:[],payments:[],settlements:[]};
+ assert.throws(()=>calculateFinancialPerformance({...base,from:"2026-02-30"}),/Invalid reporting period/);
+ const result=calculateFinancialPerformance({...base,reservations:[
+  {id:"missing-currency",vehicle_id:null,status:"completed",start_at:"2026-12-01T00:00:00Z",end_at:"2026-12-02T00:00:00Z",total_amount:100}
+ ]});
+ assert.equal(result.summary.contracted_revenue,0);
+ assert.equal(result.summary.estimated_operating_result,0);
+});
