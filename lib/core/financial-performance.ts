@@ -8,13 +8,13 @@ export type PerformanceVehicle = { id:string; registration_number:string; make:s
 const money=(value:number|string)=>{const n=Number(value);if(!Number.isFinite(n)||n<0)throw new Error("Invalid financial amount");return Math.round((n+Number.EPSILON)*100)/100;};
 const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
 const inPeriod=(value:string|null|undefined,from:string,to:string)=>!!value&&value.slice(0,10)>=from&&value.slice(0,10)<=to;
-const validDate=(value:string)=>{if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;const date=new Date(value+"T00:00:00.000Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;};
+const validDate=(value:string)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const date=new Date(value+"T00:00:00.000Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;};
 
 export function calculateFinancialPerformance(input:{
  from:string;to:string;currencyCode:string;vehicles:PerformanceVehicle[];reservations:PerformanceReservation[];
  expenses:PerformanceExpense[];charges:PerformanceCharge[];payments:PerformancePayment[];settlements:PerformanceSettlement[];
 }) {
- if(!/^\d{4}-\d{2}-\d{2}$/.test(input.from)||!/^\d{4}-\d{2}-\d{2}$/.test(input.to)||input.from>input.to)throw new Error("Invalid reporting period");
+ if(!validDate(input.from)||!validDate(input.to)||input.from>input.to)throw new Error("Invalid reporting period");
  const sameCurrency=(currency:string)=>currency===input.currencyCode;
  const reservations=input.reservations.filter(r=>!!r.currency_code&&sameCurrency(r.currency_code));
  const expenses=input.expenses.filter(e=>sameCurrency(e.currency_code));
