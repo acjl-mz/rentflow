@@ -28,13 +28,13 @@ export function calculateFinancialPerformance(input:{
  const settled=settlements.filter(s=>s.status==="settled"&&s.settled_at!==null).reduce((s,sx)=>s+money(sx.amount),0);
  const expenseTotal=expenses.reduce((s,e)=>s+money(e.amount),0);
  const completedRevenue=reservations.filter(r=>r.status==="completed"&&inPeriod(r.end_at,input.from,input.to)).reduce((s,r)=>s+money(r.total_amount),0);
- const periodStart=Date.parse(input.from+"T00:00:00.000Z"),periodEnd=Date.parse(input.to+"T23:59:59.999Z");
+ const periodStart=Date.parse(input.from+"T00:00:00.000Z"),periodEnd=Date.parse(input.to+"T00:00:00.000Z");
  const periodDays=Math.floor((periodEnd-periodStart)/86400000)+1;
  const reservedDays=(vehicleId:string)=>{
   const intervals=reservations.filter(r=>r.vehicle_id===vehicleId&&["confirmed","completed"].includes(r.status)).map(r=>({
    start:Math.max(periodStart,Date.parse(r.start_at)),
-   end:Math.min(periodEnd,Date.parse(r.end_at))
-  })).filter(r=>Number.isFinite(r.start)&&Number.isFinite(r.end)&&r.end>=r.start).sort((a,b)=>a.start-b.start);
+   end:Math.min(periodEnd+86399999,Date.parse(r.end_at))
+  })).filter(r=>Number.isFinite(r.start)&&Number.isFinite(r.end)&&r.end>=r.start).map(r=>({start:Math.floor(r.start/86400000)*86400000,end:Math.floor(r.end/86400000)*86400000})).sort((a,b)=>a.start-b.start);
   let total=0,current:typeof intervals[number]|null=null;
   for(const interval of intervals){
    if(!current){current={...interval};continue;}
@@ -57,6 +57,6 @@ export function calculateFinancialPerformance(input:{
   summary:{contracted_revenue:round(contracted),confirmed_charges:round(charged),settled_revenue:round(settled),outstanding_amount:round(outstanding),expenses:round(expenseTotal),estimated_operating_result:round(completedRevenue-expenseTotal)},
   by_vehicle:vehicleRows,fleet:{period_days:periodDays,vehicles:vehicleRows.length,average_utilization_rate:round(vehicleRows.length?vehicleRows.reduce((s,v)=>s+v.utilization_rate,0)/vehicleRows.length:0),inactive_vehicle_count:vehicleRows.filter(v=>v.reserved_days===0).length},expenses_by_category:categoryTotals,
   semantics:{contracted_revenue:"Reservas confirmadas/concluídas; não representa dinheiro recebido.",confirmed_charges:"Transacções de pagamento com estado confirmed; não implica liquidação ao locador.",settled_revenue:"Liquidações do beneficiário lessor com estado settled e settled_at preenchido.",estimated_operating_result:"Receita de alugueres concluídos menos despesas registadas no período; não é lucro líquido."},
-  limitations:["As métricas agregadas usam apenas a moeda do negócio; não há conversão cambial.","A receita por viatura usa alugueres concluídos e despesas associadas à viatura; despesas sem viatura só entram no total global.","O resultado operacional é estimado e não inclui impostos, depreciações, financiamento nem custos não registados.","A receita contratada, cobranças confirmadas e liquidações são grandezas distintas e não devem ser somadas."]
+  limitations:["As métricas agregadas usam apenas a moeda do negócio; não há conversão cambial.","O saldo em aberto é a posição global das cobranças não canceladas/não expiradas, deduzida dos pagamentos confirmados históricos; não é limitado ao período seleccionado.","A utilização conta dias de calendário UTC em que existe intersecção com uma reserva confirmada ou concluída; sobreposições no mesmo dia são contadas uma única vez.","A receita por viatura usa alugueres concluídos e despesas associadas à viatura; despesas sem viatura só entram no total global.","O resultado operacional é estimado e não inclui impostos, depreciações, financiamento nem custos não registados.","A receita contratada, cobranças confirmadas e liquidações são grandezas distintas e não devem ser somadas."]
  };
 }
