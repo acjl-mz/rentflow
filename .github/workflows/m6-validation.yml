@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - feat/m6-microgestion-bi-commercial
+      - feat/m6-phase3-executive-dashboard
   pull_request:
     branches:
       - feat/m7-super-admin-and-business-web
@@ -46,6 +47,8 @@ jobs:
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rentflow_m6_expenses_contract.sql
       - name: M6 permission and navigation contracts
         run: node --experimental-strip-types --test tests/m6-expenses-permissions.test.mjs tests/m6-expense-validation.test.mjs
+      - name: M6 executive dashboard model contracts
+        run: node --experimental-strip-types --test tests/m6-executive-dashboard.test.mjs
       - name: Full unit suite
         run: npm test
       - name: TypeScript
@@ -64,11 +67,16 @@ jobs:
         env:
           CI: "true"
           RENTFLOW_E2E: "1"
+      - name: M6 executive dashboard desktop and mobile E2E
+        run: npm run test:e2e -- e2e/m6-executive-dashboard.spec.ts
+        env:
+          CI: "true"
+          RENTFLOW_E2E: "1"
       - name: Upload M6 visual and trace evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m6-expense-phase1-evidence
+          name: m6-executive-dashboard-phase3-evidence
           path: |
             test-results/
             playwright-report/
