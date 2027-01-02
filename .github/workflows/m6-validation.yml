@@ -31,7 +31,7 @@ jobs:
         with:
           version: 2.67.1
       - name: Start isolated local Supabase
-        run: supabase start -x studio,inbucket,storage-api,imgproxy,edge-runtime,logflare,vector
+        run: supabase start -x studio,mailpit,storage-api,imgproxy,edge-runtime,logflare,vector
       - name: Apply repository migrations locally
         run: supabase migration up --local
       - name: Export isolated local Supabase credentials
