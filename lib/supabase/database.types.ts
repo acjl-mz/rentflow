@@ -97,6 +97,18 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      rental_financial_beneficiaries: {
+        Row: { id:string; business_id:string; beneficiary_type:string; verification_status:string; verification_note:string|null; verified_by:string|null; verified_at:string|null; created_at:string; updated_at:string }
+        Insert: { id?:string; business_id:string; beneficiary_type:string; verification_status?:string; verification_note?:string|null; verified_by?:string|null; verified_at?:string|null; created_at?:string; updated_at?:string }
+        Update: { verification_status?:string; verification_note?:string|null; verified_by?:string|null; verified_at?:string|null; updated_at?:string }
+        Relationships: []
+      }
+      rental_settlements: {
+        Row: { id:string; business_id:string; beneficiary_id:string; distribution_id:string; amount:number; currency_code:string; status:string; execution_mode:string; idempotency_key:string; attempt_count:number; settled_at:string|null; last_failure_code:string|null; created_at:string; updated_at:string }
+        Insert: { id?:string; business_id:string; beneficiary_id:string; distribution_id:string; amount:number; currency_code:string; status?:string; execution_mode?:string; idempotency_key:string; attempt_count?:number; settled_at?:string|null; last_failure_code?:string|null; created_at?:string; updated_at?:string }
+        Update: { status?:string; attempt_count?:number; settled_at?:string|null; last_failure_code?:string|null; updated_at?:string }
+        Relationships: [{ foreignKeyName:"rental_settlements_beneficiary_business_fkey"; columns:["beneficiary_id","business_id"]; isOneToOne:false; referencedRelation:"rental_financial_beneficiaries"; referencedColumns:["id","business_id"] }]
+      }
       rental_payment_transactions: {
         Row: {
           id: string
