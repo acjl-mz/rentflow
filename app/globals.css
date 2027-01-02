@@ -417,3 +417,6 @@
 .customer-portal-form small{font-size:11px;line-height:1.55;color:#788792}
 .customer-portal-form .auth-submit{width:100%;min-height:46px;font-size:13px}
 @media(max-width:560px){.customer-portal-form{gap:14px}.customer-portal-form label{font-size:13px}.customer-portal-form input:not([type=file]),.customer-portal-form textarea{font-size:16px}.customer-portal-form input[type=file]{font-size:12px}}
+
+/* M6 phase 3 — executive dashboard */
+@import "./executive-dashboard.css";
