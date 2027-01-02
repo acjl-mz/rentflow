@@ -1,5 +1,6 @@
 export type ExecutiveVehicle = {
  vehicle_id:string;registration_number:string;make:string;model:string;utilization_rate:number;completed_rentals:number;
+ contracted_revenue:number;expenses:number;operating_result:number;
 };
 export type ExecutivePerformanceReport = {
  period:{from:string;to:string};currency_code:string;
